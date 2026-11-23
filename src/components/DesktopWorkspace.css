@@ -127,9 +127,19 @@
   .desktop-workspace__content .store-admin > main { padding-top: 0; }
   .desktop-workspace__content .orders-page-root { height: 100% !important; }
   .desktop-workspace__content .orders-page-header { margin-top: 0 !important; }
-  .desktop-workspace__content .wh-root { --status-h: 0px; min-height: 100%; }
-  .desktop-workspace__content .wh-bottom-nav { left: 244px; }
-  .desktop-workspace__content .wh-main { max-width: 1100px; }
+  .desktop-workspace__content .wh-root { --status-h: 0px; --header-h: 80px; display: flex; height: 100%; min-height: 0; flex-direction: column; padding: 0; background: #f6f8fc; }
+  .desktop-workspace__content .wh-root > .wh-header { position: relative; top: auto; order: 0; flex-shrink: 0; padding: 0 28px; background: #fff; backdrop-filter: none; box-shadow: none; }
+  .desktop-workspace__content .wh-back,
+  .desktop-workspace__content .wh-home,
+  .desktop-workspace__content .wh-spacer { display: none; }
+  .desktop-workspace__content .wh-title-block { align-items: flex-start; justify-content: center; flex-direction: column; padding: 0; text-align: left; }
+  .desktop-workspace__content .wh-title { color: #18243a; font-size: 22px; font-weight: 750; letter-spacing: -.03em; }
+  .desktop-workspace__content .wh-header-right { width: auto; }
+  .desktop-workspace__content .wh-root > .wh-bottom-nav { position: static; order: 1; display: flex; flex-shrink: 0; height: 48px; gap: 6px; padding: 0 28px; border-top: 0; border-bottom: 1px solid #e5eaf2; background: #fff; box-shadow: none; backdrop-filter: none; }
+  .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item { flex-direction: row; gap: 8px; min-height: 48px; padding: 0 14px; border-bottom: 2px solid transparent; font-size: 13px; }
+  .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item.active { border-bottom-color: #2563eb; }
+  .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item:hover { background: #f8faff; }
+  .desktop-workspace__content .wh-root > .wh-main { order: 2; flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px 28px 32px; overflow-y: auto; overscroll-behavior: contain; }
   .desktop-workspace__content a[aria-label="CatShare Support on WhatsApp"] { left: 264px; }
   .desktop-workspace__content .catalogue-app-shell { background: #f6f8fc; }
   .desktop-workspace__content .catalogues-page-scroll { padding: 0 !important; background: #f6f8fc; }
@@ -164,7 +174,8 @@
   .desktop-workspace__content .catalogue-products-toolbar .catalogue-products-search-toggle { display: none !important; }
   .desktop-workspace__content .catalogue-products-page-title { display: block; margin: 0; color: #18243a; font-size: 22px; font-weight: 750; letter-spacing: -.03em; white-space: nowrap; }
   .desktop-workspace__content .catalogue-products-toolbar__inner > .flex-1 { display: none; }
-  .desktop-workspace__content .catalogue-products-search { width: min(38vw, 430px) !important; min-width: 220px; opacity: 1 !important; transform: none !important; }
+  .desktop-workspace__content .catalogue-products-search { width: min(38vw, 430px) !important; min-width: 220px; overflow: visible !important; opacity: 1 !important; transform: none !important; }
+  .desktop-workspace__content .catalogue-products-search > .relative { height: 40px; }
   .desktop-workspace__content .catalogue-products-search input { height: 40px; border-color: #dce3ee; border-radius: 9px; background: #f8faff; box-shadow: none; }
   .desktop-workspace__content .catalogue-products-actions { margin-left: auto; gap: 8px; }
   .desktop-workspace__content .catalogue-products-actions > button:not(.catalogue-products-add):not(.catalogue-products-bulk-add) { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 9px; background: white; font-size: 17px; }
