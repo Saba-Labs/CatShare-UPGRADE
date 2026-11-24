@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiSearch, FiArrowLeft } from 'react-icons/fi';
@@ -6,7 +6,7 @@ import { MdOutlineHome } from 'react-icons/md';
 import { useAuth } from './context/AuthContext';
 import { syncCategories, syncProducts } from './services/supabaseSync';
 import { logCategoryManaged } from './config/analyticsEvents';
-import { readProductsWithLegacyFallback, safeSetProductsCache, safeSetInStorage, getStorageKey } from './utils/safeStorage';
+import { readProductsWithLegacyFallback, safeSetProductsCache, safeSetInStorage, safeGetFromStorage, getStorageKey } from './utils/safeStorage';
 import { readCategoriesList, persistCategoriesList } from './utils/categoriesStorage';
 import { productImageDisplayUrl } from './utils/imageUrl';
 import { recordBulkProductHistory } from './utils/productHistory';
@@ -17,6 +17,33 @@ import {
   removeProductCategory,
   renameProductCategory,
 } from './utils/productCategoryUtils';
+
+function resizeImageToDataUrl(file: File, maxSize: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Image could not be read'));
+    };
+    img.src = url;
+  });
+}
+
+function categoryHue(name: string) {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return hash;
+}
 
 export default function ManageCategories() {
   const navigate = useNavigate();
@@ -31,9 +58,17 @@ export default function ManageCategories() {
   const [pendingProducts, setPendingProducts] = useState<any[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  const [categoryImages, setCategoryImages] = useState<Record<string, string>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCategories(readCategoriesList(user?.uid ?? null));
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    setCategoryImages(safeGetFromStorage<Record<string, string>>(getStorageKey('categoryImages', user.uid), {}));
   }, [user?.uid]);
 
   const persistProducts = async (updatedProducts: any[], trackHistory = false) => {
@@ -86,6 +121,35 @@ export default function ManageCategories() {
     }
   };
 
+  const saveCategoryImages = (next: Record<string, string>) => {
+    setCategoryImages(next);
+    if (user?.uid) safeSetInStorage(getStorageKey('categoryImages', user.uid), next);
+  };
+
+  const pickImage = (cat: string) => {
+    imageTargetRef.current = cat;
+    fileInputRef.current?.click();
+  };
+
+  const removeImage = (cat: string) => {
+    const next = { ...categoryImages };
+    delete next[cat];
+    saveCategoryImages(next);
+  };
+
+  const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    const cat = imageTargetRef.current;
+    e.target.value = '';
+    if (!file || !cat) return;
+    try {
+      const dataUrl = await resizeImageToDataUrl(file, 480);
+      saveCategoryImages({ ...categoryImages, [cat]: dataUrl });
+    } catch (err) {
+      console.warn('⚠️ Failed to load category image:', err);
+    }
+  };
+
   const add = () => {
     const c = newCat.trim();
     if (c && !categories.includes(c)) {
@@ -102,6 +166,12 @@ export default function ManageCategories() {
     list[editIndex!] = newName;
     save(list);
     logCategoryManaged('edited', newName);
+
+    if (oldName !== newName && categoryImages[oldName]) {
+      const next = { ...categoryImages, [newName]: categoryImages[oldName] };
+      delete next[oldName];
+      saveCategoryImages(next);
+    }
 
     if (oldName !== newName && user?.uid) {
       const updatedProducts = products.map((p) => ({
@@ -122,6 +192,7 @@ export default function ManageCategories() {
     const list = categories.filter((_, idx) => idx !== i);
     save(list);
     logCategoryManaged('deleted', removedCat);
+    if (categoryImages[removedCat]) removeImage(removedCat);
 
     if (user?.uid) {
       const updatedProducts = products.map((p) => ({
@@ -205,10 +276,10 @@ export default function ManageCategories() {
 
       {/* Content */}
       <div className="flex-1 overflow-auto">
-        <div className="p-6 max-w-2xl mx-auto w-full lg:max-w-[1040px] lg:p-7 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6 lg:items-start">
+        <div className="p-6 max-w-2xl mx-auto w-full lg:max-w-[1320px] lg:p-7 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6 lg:items-start">
           {/* Add new category section */}
-          <div className="mb-8 lg:mb-0 lg:p-5 lg:bg-white lg:border lg:border-[#e1e6ed] lg:rounded-xl">
-            <label className="block text-sm font-semibold text-gray-700 mb-3">Add New Category</label>
+          <div className="mb-8 lg:mb-0 lg:p-6 lg:rounded-2xl lg:bg-[linear-gradient(135deg,#142542_0%,#1d355c_65%,#284978_100%)] lg:shadow-xl">
+            <label className="block text-sm font-semibold text-gray-700 mb-3 lg:text-white lg:text-[17px] lg:tracking-[-0.02em]">Add New Category</label>
             <div className="flex gap-2">
               <input
                 value={newCat}
@@ -280,7 +351,54 @@ export default function ManageCategories() {
                                     autoFocus
                                   />
                                 ) : (
-                                  <span className="flex-1 min-w-0 truncate text-sm text-gray-900 font-medium">{cat}</span>
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        pickImage(cat);
+                                      }}
+                                      className="relative w-12 h-12 lg:w-14 lg:h-14 shrink-0 rounded-xl overflow-hidden border border-black/5 shadow-sm"
+                                      style={categoryImages[cat] ? undefined : { background: `linear-gradient(135deg, hsl(${categoryHue(cat)} 65% 58%), hsl(${categoryHue(cat)} 60% 36%))` }}
+                                      title={categoryImages[cat] ? 'Change photo' : 'Add photo'}
+                                      aria-label={`${categoryImages[cat] ? 'Change' : 'Add'} photo for ${cat}`}
+                                    >
+                                      {categoryImages[cat] ? (
+                                        <img src={categoryImages[cat]} alt="" className="w-full h-full object-cover" />
+                                      ) : (
+                                        <span className="absolute inset-0 flex items-center justify-center text-lg font-bold text-white">
+                                          {cat.charAt(0).toUpperCase()}
+                                        </span>
+                                      )}
+                                    </button>
+                                    <div className="flex-1 min-w-0 flex flex-col gap-1">
+                                      <span className="truncate text-sm text-gray-900 font-medium lg:text-[15px] lg:font-semibold">{cat}</span>
+                                      <span className="flex gap-3 text-xs font-medium">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            pickImage(cat);
+                                          }}
+                                          className="text-blue-600 hover:underline"
+                                        >
+                                          {categoryImages[cat] ? 'Change photo' : 'Add photo'}
+                                        </button>
+                                        {categoryImages[cat] && (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              removeImage(cat);
+                                            }}
+                                            className="text-gray-500 hover:text-red-600 hover:underline"
+                                          >
+                                            Remove photo
+                                          </button>
+                                        )}
+                                      </span>
+                                    </div>
+                                  </>
                                 )}
                               </div>
 
@@ -341,6 +459,8 @@ export default function ManageCategories() {
           </div>
         </div>
       </div>
+
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageFile} />
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm !== null && (
