@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiSearch, FiArrowLeft } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiSearch, FiArrowLeft } from 'react-icons/fi';
 import { MdOutlineHome } from 'react-icons/md';
 import { useAuth } from './context/AuthContext';
 import { syncCategories, syncProducts } from './services/supabaseSync';
@@ -17,6 +17,8 @@ import {
   removeProductCategory,
   renameProductCategory,
 } from './utils/productCategoryUtils';
+
+type FormState = { mode: 'add' } | { mode: 'edit'; index: number } | null;
 
 function resizeImageToDataUrl(file: File, maxSize: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -45,13 +47,18 @@ function categoryHue(name: string) {
   return hash;
 }
 
+function initialTileStyle(name: string) {
+  const hue = categoryHue(name || 'new');
+  return { background: `linear-gradient(135deg, hsl(${hue} 65% 58%), hsl(${hue} 60% 36%))` };
+}
+
 export default function ManageCategories() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [categories, setCategories] = useState<string[]>([]);
-  const [newCat, setNewCat] = useState('');
-  const [editIndex, setEditIndex] = useState<number | null>(null);
-  const [editText, setEditText] = useState('');
+  const [form, setForm] = useState<FormState>(null);
+  const [draftName, setDraftName] = useState('');
+  const [draftImage, setDraftImage] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [products, setProducts] = useState<any[]>([]);
@@ -60,7 +67,6 @@ export default function ManageCategories() {
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [categoryImages, setCategoryImages] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageTargetRef = useRef<string | null>(null);
 
   useEffect(() => {
     setCategories(readCategoriesList(user?.uid ?? null));
@@ -105,6 +111,15 @@ export default function ManageCategories() {
     }
   }, [user?.uid]);
 
+  useEffect(() => {
+    if (!form) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeForm();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [form]);
+
   const save = (list: string[]) => {
     setCategories(list);
     persistCategoriesList(user?.uid ?? null, list);
@@ -126,65 +141,71 @@ export default function ManageCategories() {
     if (user?.uid) safeSetInStorage(getStorageKey('categoryImages', user.uid), next);
   };
 
-  const pickImage = (cat: string) => {
-    imageTargetRef.current = cat;
-    fileInputRef.current?.click();
+  const openAdd = () => {
+    setDraftName('');
+    setDraftImage(null);
+    setForm({ mode: 'add' });
   };
 
-  const removeImage = (cat: string) => {
-    const next = { ...categoryImages };
-    delete next[cat];
-    saveCategoryImages(next);
+  const openEdit = (index: number) => {
+    const cat = categories[index];
+    setDraftName(cat);
+    setDraftImage(categoryImages[cat] ?? null);
+    setForm({ mode: 'edit', index });
   };
 
-  const handleImageFile = async (e: ChangeEvent<HTMLInputElement>) => {
+  const closeForm = () => setForm(null);
+
+  const trimmedName = draftName.trim();
+  const isDuplicate =
+    trimmedName !== '' &&
+    categories.some((c, i) => c === trimmedName && !(form?.mode === 'edit' && form.index === i));
+  const canSave = trimmedName !== '' && !isDuplicate;
+
+  const handleDraftFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    const cat = imageTargetRef.current;
     e.target.value = '';
-    if (!file || !cat) return;
+    if (!file) return;
     try {
-      const dataUrl = await resizeImageToDataUrl(file, 480);
-      saveCategoryImages({ ...categoryImages, [cat]: dataUrl });
+      setDraftImage(await resizeImageToDataUrl(file, 480));
     } catch (err) {
       console.warn('⚠️ Failed to load category image:', err);
     }
   };
 
-  const add = () => {
-    const c = newCat.trim();
-    if (c && !categories.includes(c)) {
-      save([...categories, c]);
-      logCategoryManaged('added', c);
-      setNewCat('');
-    }
-  };
+  const saveForm = () => {
+    if (!form || !canSave) return;
 
-  const update = () => {
-    const oldName = categories[editIndex!];
-    const newName = editText.trim();
+    if (form.mode === 'add') {
+      save([...categories, trimmedName]);
+      logCategoryManaged('added', trimmedName);
+      if (draftImage) saveCategoryImages({ ...categoryImages, [trimmedName]: draftImage });
+      closeForm();
+      return;
+    }
+
+    const oldName = categories[form.index];
     const list = [...categories];
-    list[editIndex!] = newName;
+    list[form.index] = trimmedName;
     save(list);
-    logCategoryManaged('edited', newName);
+    logCategoryManaged('edited', trimmedName);
 
-    if (oldName !== newName && categoryImages[oldName]) {
-      const next = { ...categoryImages, [newName]: categoryImages[oldName] };
-      delete next[oldName];
-      saveCategoryImages(next);
-    }
+    const nextImages = { ...categoryImages };
+    delete nextImages[oldName];
+    if (draftImage) nextImages[trimmedName] = draftImage;
+    saveCategoryImages(nextImages);
 
-    if (oldName !== newName && user?.uid) {
+    if (oldName !== trimmedName && user?.uid) {
       const updatedProducts = products.map((p) => ({
         ...p,
-        category: renameProductCategory(p.category, oldName, newName),
+        category: renameProductCategory(p.category, oldName, trimmedName),
       }));
       persistProducts(updatedProducts, true).catch((err) => {
         console.warn('⚠️ Failed to rename category on products:', err);
       });
     }
 
-    setEditIndex(null);
-    setEditText('');
+    closeForm();
   };
 
   const remove = (i: number) => {
@@ -192,7 +213,12 @@ export default function ManageCategories() {
     const list = categories.filter((_, idx) => idx !== i);
     save(list);
     logCategoryManaged('deleted', removedCat);
-    if (categoryImages[removedCat]) removeImage(removedCat);
+
+    if (categoryImages[removedCat]) {
+      const next = { ...categoryImages };
+      delete next[removedCat];
+      saveCategoryImages(next);
+    }
 
     if (user?.uid) {
       const updatedProducts = products.map((p) => ({
@@ -246,221 +272,283 @@ export default function ManageCategories() {
     return productHasCategory(product, categoryName);
   };
 
+  const countProducts = (cat: string) => products.filter((p) => productHasCategory(p, cat)).length;
+
+  const formIsEdit = form?.mode === 'edit';
+
   return (
-    <div className="min-h-screen bg-white overflow-auto flex flex-col">
+    <div className="min-h-screen bg-[#f5f7fb] overflow-auto flex flex-col">
       <div className="sticky top-0 h-[40px] bg-black z-50"></div>
-      <header className="hidden lg:flex lg:sticky lg:top-0 lg:z-40 h-20 items-center px-7 bg-white border-b border-[#e5eaf2]">
-        <h1 className="text-[22px] font-bold text-[#18243a] tracking-[-0.03em]">Categories</h1>
+      <header className="hidden lg:flex lg:sticky lg:top-0 lg:z-40 h-20 items-center justify-between px-8 bg-white border-b border-[#e5eaf2]">
+        <div>
+          <h1 className="text-[22px] font-bold text-[#18243a] tracking-[-0.03em]">Categories</h1>
+          <p className="text-xs text-[#78869a]">
+            {categories.length} {categories.length === 1 ? 'category' : 'categories'} · {products.length} {products.length === 1 ? 'product' : 'products'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openAdd}
+          className="bg-[#18243a] hover:bg-[#223357] text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
+        >
+          <FiPlus size={18} />
+          New category
+        </button>
       </header>
-      {/* Header */}
       <header className="sticky top-[40px] z-40 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative lg:hidden">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="relative w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-md transition"
-            aria-label="Go back"
-            title="Go back"
-          >
-            <FiArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-xl font-bold flex-1 text-center truncate whitespace-nowrap">Categories</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="w-8 h-8 flex items-center justify-center rounded-md text-gray-600 hover:text-blue-600 hover:bg-gray-100 transition"
-            title="Go to Home"
-          >
-            <MdOutlineHome size={24} />
-          </button>
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="relative w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-md transition"
+          aria-label="Go back"
+          title="Go back"
+        >
+          <FiArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-xl font-bold flex-1 text-center truncate whitespace-nowrap">Categories</h1>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="w-8 h-8 flex items-center justify-center rounded-md text-gray-600 hover:text-blue-600 hover:bg-gray-100 transition"
+          title="Go to Home"
+        >
+          <MdOutlineHome size={24} />
+        </button>
       </header>
 
-      {/* Content */}
       <div className="flex-1 overflow-auto">
-        <div className="p-6 max-w-2xl mx-auto w-full lg:max-w-[1320px] lg:p-7 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-6 lg:items-start">
-          {/* Add new category section */}
-          <div className="mb-8 lg:mb-0 lg:p-6 lg:rounded-2xl lg:bg-[linear-gradient(135deg,#142542_0%,#1d355c_65%,#284978_100%)] lg:shadow-xl">
-            <label className="block text-sm font-semibold text-gray-700 mb-3 lg:text-white lg:text-[17px] lg:tracking-[-0.02em]">Add New Category</label>
-            <div className="flex gap-2">
-              <input
-                value={newCat}
-                onChange={(e) => setNewCat(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && add()}
-                placeholder="Enter category name..."
-                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-              <button
-                type="button"
-                onClick={add}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
-              >
-                <FiPlus size={18} />
-                Add
-              </button>
-            </div>
+        <div className="w-full max-w-[1200px] mx-auto px-4 py-5 lg:px-8 lg:py-8">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <p className="text-sm font-medium text-gray-600 lg:text-[#78869a] lg:text-xs lg:uppercase lg:tracking-[.1em] lg:font-bold">
+              {categories.length > 0 && `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`}
+            </p>
+            <button
+              type="button"
+              onClick={openAdd}
+              className="lg:hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
+            >
+              <FiPlus size={18} />
+              Add
+            </button>
           </div>
 
-          {/* Categories list section */}
-          <div className="lg:bg-white lg:border lg:border-[#e1e6ed] lg:rounded-xl lg:overflow-hidden">
-            <h2 className="text-sm font-semibold text-gray-700 mb-4 lg:mb-0 lg:px-5 lg:py-3 lg:border-b lg:border-[#e1e6ed] lg:bg-[#f8fafc] lg:text-[10px] lg:font-bold lg:uppercase lg:tracking-[.1em] lg:text-[#78869a] lg:empty:hidden">
-              {categories.length > 0 && `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`}
-            </h2>
-            {categories.length === 0 ? (
-              <div className="text-center py-12">
-                <div className="text-gray-400 mb-2 text-4xl">📁</div>
-                <p className="text-gray-500 font-medium">No categories yet</p>
-                <p className="text-gray-400 text-sm">Add your first category above</p>
-              </div>
-            ) : (
-              <DragDropContext onDragEnd={handleDragEnd}>
-                <Droppable droppableId="category-list">
-                  {(provided) => (
-                    <div
-                      ref={provided.innerRef}
-                      {...provided.droppableProps}
-                      className="space-y-2.5 lg:space-y-0"
-                    >
-                      {categories.map((cat, i) => (
+          {categories.length === 0 ? (
+            <div className="text-center py-20 bg-white border border-dashed border-gray-300 rounded-2xl">
+              <div className="text-gray-400 mb-2 text-4xl">📁</div>
+              <p className="text-gray-700 font-semibold">No categories yet</p>
+              <p className="text-gray-500 text-sm mb-5">Create categories to organise your products</p>
+              <button
+                type="button"
+                onClick={openAdd}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2"
+              >
+                <FiPlus size={18} />
+                Create first category
+              </button>
+            </div>
+          ) : (
+            <DragDropContext onDragEnd={handleDragEnd}>
+              <Droppable droppableId="category-list">
+                {(provided) => (
+                  <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-3">
+                    {categories.map((cat, i) => {
+                      const count = countProducts(cat);
+                      const hasPhoto = Boolean(categoryImages[cat]);
+                      return (
                         <Draggable key={cat} draggableId={cat} index={i}>
                           {(provided, snapshot) => (
                             <div
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              className={`flex items-center justify-between px-4 py-3 rounded-lg border transition-all lg:px-5 lg:py-3.5 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:last:border-b-0 ${
+                              className={`flex items-center gap-3 px-4 py-3 rounded-xl border bg-white transition-all lg:px-5 lg:py-3.5 ${
                                 snapshot.isDragging
-                                  ? 'bg-blue-50 border-blue-300 shadow-lg'
-                                  : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md lg:shadow-none lg:hover:shadow-none lg:hover:bg-[#f8faff]'
+                                  ? 'border-blue-300 shadow-lg'
+                                  : 'border-gray-200 shadow-sm hover:shadow-md hover:border-gray-300'
                               }`}
                             >
-                              <div
-                                className="flex items-center gap-3 flex-grow min-w-0 cursor-pointer"
-                                onClick={() => !editIndex && setSelectedCategory(cat)}
+                              <span
+                                {...provided.dragHandleProps}
+                                className="cursor-move text-gray-400 hover:text-gray-600 shrink-0 text-lg transition-colors"
+                                title="Drag to reorder"
                               >
-                                <span
-                                  {...provided.dragHandleProps}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="cursor-move text-gray-400 hover:text-gray-600 shrink-0 text-lg transition-colors"
-                                  title="Drag to reorder"
-                                >
-                                  ☰
+                                ☰
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openEdit(i)}
+                                className="relative w-14 h-14 lg:w-16 lg:h-16 shrink-0 rounded-xl overflow-hidden border border-black/5 shadow-sm"
+                                style={hasPhoto ? undefined : initialTileStyle(cat)}
+                                title="Edit category and photo"
+                                aria-label={`Edit ${cat}`}
+                              >
+                                {hasPhoto ? (
+                                  <img src={categoryImages[cat]} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-white">
+                                    {cat.charAt(0).toUpperCase()}
+                                  </span>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCategory(cat)}
+                                className="flex-1 min-w-0 text-left"
+                              >
+                                <span className="block truncate text-sm lg:text-[15px] font-semibold text-gray-900">{cat}</span>
+                                <span className="block text-xs text-gray-500 mt-0.5">
+                                  {count} {count === 1 ? 'product' : 'products'}
+                                  {' · '}
+                                  {hasPhoto ? 'Photo added' : 'No photo'}
                                 </span>
-                                {editIndex === i ? (
-                                  <input
-                                    value={editText}
-                                    onChange={(e) => setEditText(e.target.value)}
-                                    className="flex-1 min-w-0 px-3 py-1.5 border border-blue-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    autoFocus
-                                  />
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        pickImage(cat);
-                                      }}
-                                      className="relative w-12 h-12 lg:w-14 lg:h-14 shrink-0 rounded-xl overflow-hidden border border-black/5 shadow-sm"
-                                      style={categoryImages[cat] ? undefined : { background: `linear-gradient(135deg, hsl(${categoryHue(cat)} 65% 58%), hsl(${categoryHue(cat)} 60% 36%))` }}
-                                      title={categoryImages[cat] ? 'Change photo' : 'Add photo'}
-                                      aria-label={`${categoryImages[cat] ? 'Change' : 'Add'} photo for ${cat}`}
-                                    >
-                                      {categoryImages[cat] ? (
-                                        <img src={categoryImages[cat]} alt="" className="w-full h-full object-cover" />
-                                      ) : (
-                                        <span className="absolute inset-0 flex items-center justify-center text-lg font-bold text-white">
-                                          {cat.charAt(0).toUpperCase()}
-                                        </span>
-                                      )}
-                                    </button>
-                                    <div className="flex-1 min-w-0 flex flex-col gap-1">
-                                      <span className="truncate text-sm text-gray-900 font-medium lg:text-[15px] lg:font-semibold">{cat}</span>
-                                      <span className="flex gap-3 text-xs font-medium">
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            pickImage(cat);
-                                          }}
-                                          className="text-blue-600 hover:underline"
-                                        >
-                                          {categoryImages[cat] ? 'Change photo' : 'Add photo'}
-                                        </button>
-                                        {categoryImages[cat] && (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              removeImage(cat);
-                                            }}
-                                            className="text-gray-500 hover:text-red-600 hover:underline"
-                                          >
-                                            Remove photo
-                                          </button>
-                                        )}
-                                      </span>
-                                    </div>
-                                  </>
-                                )}
-                              </div>
-
-                              <div className="flex gap-1.5 shrink-0 ml-3">
-                                {editIndex === i ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={update}
-                                      className="p-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded-lg transition-colors"
-                                      title="Save"
-                                    >
-                                      <FiCheck size={16} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditIndex(null)}
-                                      className="p-1.5 bg-gray-100 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
-                                      title="Cancel"
-                                    >
-                                      <FiX size={16} />
-                                    </button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditIndex(i);
-                                        setEditText(cat);
-                                      }}
-                                      className="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                                      title="Edit category"
-                                    >
-                                      <FiEdit2 size={16} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setDeleteConfirm(i)}
-                                      className="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
-                                      title="Delete category"
-                                    >
-                                      <FiTrash2 size={16} />
-                                    </button>
-                                  </>
-                                )}
+                              </button>
+                              <div className="flex gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => openEdit(i)}
+                                  className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                                  title="Edit category"
+                                  aria-label={`Edit ${cat}`}
+                                >
+                                  <FiEdit2 size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteConfirm(i)}
+                                  className="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
+                                  title="Delete category"
+                                  aria-label={`Delete ${cat}`}
+                                >
+                                  <FiTrash2 size={16} />
+                                </button>
                               </div>
                             </div>
                           )}
                         </Draggable>
-                      ))}
-                      {provided.placeholder}
-                    </div>
-                  )}
-                </Droppable>
-              </DragDropContext>
-            )}
-          </div>
+                      );
+                    })}
+                    {provided.placeholder}
+                  </div>
+                )}
+              </Droppable>
+            </DragDropContext>
+          )}
         </div>
       </div>
 
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageFile} />
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleDraftFile} />
+
+      {/* Add / Edit Category Modal */}
+      {form && (
+        <div
+          className="fixed inset-0 bg-black/50 z-[65] flex items-end lg:items-center lg:justify-center"
+          onClick={closeForm}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={formIsEdit ? 'Edit category' : 'New category'}
+            className="bg-white w-full rounded-t-2xl lg:rounded-2xl lg:max-w-md shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-bold text-gray-900">{formIsEdit ? 'Edit category' : 'New category'}</h3>
+              <button
+                type="button"
+                onClick={closeForm}
+                className="p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+                aria-label="Close"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              <div className="flex items-center gap-5">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="group relative w-28 h-28 shrink-0 rounded-2xl overflow-hidden border border-black/5 shadow-sm"
+                  style={draftImage ? undefined : initialTileStyle(trimmedName)}
+                  aria-label={draftImage ? 'Replace photo' : 'Upload photo'}
+                >
+                  {draftImage ? (
+                    <img src={draftImage} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="absolute inset-0 flex items-center justify-center text-4xl font-bold text-white">
+                      {trimmedName ? trimmedName.charAt(0).toUpperCase() : <FiPlus size={32} />}
+                    </span>
+                  )}
+                  <span className="absolute inset-x-0 bottom-0 bg-black/60 text-white text-xs font-medium py-1.5 text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    {draftImage ? 'Replace' : 'Upload'}
+                  </span>
+                </button>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <p className="text-sm font-semibold text-gray-900">Category photo</p>
+                  <p className="text-xs text-gray-500 leading-relaxed">
+                    Shown on the category card. Images are resized automatically.
+                  </p>
+                  <div className="flex gap-4 text-xs font-medium pt-1">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {draftImage ? 'Replace photo' : 'Upload photo'}
+                    </button>
+                    {draftImage && (
+                      <button
+                        type="button"
+                        onClick={() => setDraftImage(null)}
+                        className="text-gray-500 hover:text-red-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="category-name" className="block text-sm font-semibold text-gray-900 mb-1.5">
+                  Category name
+                </label>
+                <input
+                  id="category-name"
+                  autoFocus
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && saveForm()}
+                  placeholder="e.g. T-shirts"
+                  className={`w-full px-4 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    isDuplicate ? 'border-red-400' : 'border-gray-300'
+                  }`}
+                />
+                {isDuplicate && (
+                  <p className="mt-1.5 text-xs text-red-600">A category with this name already exists.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={closeForm}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-white font-medium text-sm transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveForm}
+                disabled={!canSave}
+                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
+              >
+                {formIsEdit ? 'Save changes' : 'Create category'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm !== null && (
@@ -497,7 +585,6 @@ export default function ManageCategories() {
       {selectedCategory && (
         <div className="fixed inset-0 bg-black/50 z-[60] flex items-end lg:items-center lg:justify-center">
           <div className="bg-white w-full rounded-t-2xl h-[90vh] flex flex-col lg:h-[80vh] lg:max-w-2xl lg:rounded-2xl">
-            {/* Detail Header */}
             <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between z-40">
               <h2 className="text-xl font-bold text-gray-900">{selectedCategory}</h2>
               <div className="flex items-center gap-2">
@@ -523,7 +610,6 @@ export default function ManageCategories() {
               </div>
             </div>
 
-            {/* Search */}
             <div className="px-4 py-3 border-b border-gray-200">
               <div className="relative">
                 <FiSearch className="absolute left-3 top-3 text-gray-400" size={18} />
@@ -537,7 +623,6 @@ export default function ManageCategories() {
               </div>
             </div>
 
-            {/* Product List */}
             <div className="flex-1 overflow-auto">
               {(() => {
                 const displayProducts = pendingProducts.length > 0 ? pendingProducts : products;
