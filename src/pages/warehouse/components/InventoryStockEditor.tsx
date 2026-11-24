@@ -281,6 +281,9 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
           <div className="wh-product-text">
             <div className="wh-product-name">{product.name}</div>
             {product.subtitle ? <div className="wh-product-sub">{product.subtitle}</div> : null}
+            <div className="wh-product-options">
+              {groups.map((g) => `${g.name}: ${g.options.join(', ')}`).join(' · ')}
+            </div>
             <div className="wh-variant-meta">
               <span className="wh-variant-meta-pill">
                 {combos.length} variant{combos.length === 1 ? '' : 's'}
