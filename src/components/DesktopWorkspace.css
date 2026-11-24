@@ -1,5 +1,4 @@
 .desktop-workspace__sidebar,
-.desktop-workspace__header,
 .store-admin__nav,
 .catalogue-products-table-head,
 .catalogues-page__table-head,
@@ -105,16 +104,6 @@
   .desktop-workspace__account { margin-top: 15px; padding: 15px 3px 0; border-top: 1px solid #2a3b59; }
   .desktop-workspace__avatar { display: grid; width: 34px; height: 34px; flex-shrink: 0; place-items: center; border-radius: 10px; background: #dbe8ff; color: #3158a2; font-weight: 700; }
   .desktop-workspace__main { display: flex; height: 100dvh; min-width: 0; flex-direction: column; margin-left: 244px; }
-  .desktop-workspace__header { display: flex; height: 72px; flex-shrink: 0; align-items: center; justify-content: space-between; padding: 0 32px; border-bottom: 1px solid #e5eaf2; background: #fff; }
-  .desktop-workspace__header--products,
-  .desktop-workspace__header--catalogues,
-  .desktop-workspace__header--orders,
-  .desktop-workspace__header--order-detail { display: none; }
-  .desktop-workspace__header strong { display: block; margin-top: 3px; font-size: 16px; font-weight: 700; }
-  .desktop-workspace__eyebrow { display: block; color: #9aa7b8; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
-  .desktop-workspace__header-actions { display: flex; align-items: center; gap: 12px; }
-  .desktop-workspace__upgrade { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border-radius: 8px; background: #edf3ff; color: #315fbd; font-size: 12px; font-weight: 700; text-decoration: none; }
-  .desktop-workspace__header-account { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #e5eaf2; border-radius: 10px; color: #53657f; }
   .desktop-workspace__content { flex: 1; min-height: 0; overflow: auto; }
   .desktop-workspace__content > [class*="h-[100dvh]"],
   .desktop-workspace__content > [class*="h-screen"],
@@ -310,8 +299,6 @@
 }
 
 @media (min-width: 1024px) {
-  .desktop-workspace__header--store,
-  .desktop-workspace__header--store-homepage { display: none; }
   .desktop-workspace__content .store-admin { background: #f4f6fa; }
   .desktop-workspace__content .store-admin > main { padding-top: 0 !important; padding-bottom: 24px !important; }
   .desktop-workspace__content .store-admin__dashboard-container { width: 100%; max-width: 1320px; padding: 28px 32px 32px; }
