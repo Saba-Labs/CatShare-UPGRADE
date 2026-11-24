@@ -2,11 +2,13 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { MdOutlineHome } from "react-icons/md";
+import { FiSun, FiLayout, FiDroplet, FiSliders, FiDollarSign, FiTrash2, FiStar, FiChevronRight } from "react-icons/fi";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { logThemeChanged } from "./config/analyticsEvents";
 import { useSubscription } from "./context/SubscriptionContext";
 import SideDrawer from "./SideDrawer";
+import "./components/SettingsDesktop.css";
 
 export default function Settings({
   darkMode = false,
@@ -139,15 +141,15 @@ export default function Settings({
   }, []);
 
   return (
-    <div className="w-full h-screen flex flex-col bg-white dark:bg-gray-950 relative">
+    <div className="w-full h-screen flex flex-col bg-white dark:bg-gray-950 relative sd-page">
       {/* Status bar placeholder */}
       <div className="sticky top-0 h-[40px] bg-black z-50"></div>
 
       {/* Desktop Header */}
-      <header className="hidden lg:flex sticky top-[40px] z-40 h-20 items-center px-7 bg-white dark:bg-gray-900 border-b border-[#e5eaf2] dark:border-gray-800">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-bold text-[#18243a] dark:text-white tracking-[-0.03em]">Settings</h1>
-          <p className="text-xs text-[#78869a] dark:text-gray-400">Appearance, product defaults and your plan</p>
+      <header className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <h1 className="sd-title">Settings</h1>
+          <p className="sd-subtitle">Appearance, product defaults and your plan</p>
         </div>
       </header>
 
@@ -180,16 +182,17 @@ export default function Settings({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 lg:px-7 lg:py-7 lg:pb-10">
-        <div className="w-full max-w-4xl mx-auto lg:max-w-[1320px] lg:grid lg:grid-cols-2 lg:gap-4">
+      <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 lg:p-0">
+        <div className="w-full max-w-4xl mx-auto lg:max-w-[1080px] lg:grid lg:grid-cols-2 lg:gap-4 lg:p-7 lg:pb-12">
           {/* Settings List */}
           <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 lg:contents">
             {/* Dark Mode Setting */}
             <div
               onClick={() => navigate("/settings/appearance")}
-              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
             >
               <div className="flex items-center justify-between gap-3">
+                <span className="sd-tile hidden lg:grid"><FiSun /></span>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Appearance</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Choose between dark and light mode</p>
@@ -218,11 +221,15 @@ export default function Settings({
             {/* Themes Setting */}
             <div
               onClick={() => navigate("/settings/themes")}
-              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
             >
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Themes</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Choose product card layout and design</p>
+              <div className="flex items-center gap-3">
+                <span className="sd-tile hidden lg:grid"><FiLayout /></span>
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Themes</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Choose product card layout and design</p>
+                </div>
+                <FiChevronRight className="sd-chevron hidden lg:block" />
               </div>
             </div>
 
@@ -232,11 +239,15 @@ export default function Settings({
             {/* Watermark Setting */}
             <div
               onClick={() => navigate("/settings/watermark")}
-              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
             >
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Watermark</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Add custom text to your product images</p>
+              <div className="flex items-center gap-3">
+                <span className="sd-tile hidden lg:grid"><FiDroplet /></span>
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Watermark</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Add custom text to your product images</p>
+                </div>
+                <FiChevronRight className="sd-chevron hidden lg:block" />
               </div>
             </div>
 
@@ -246,11 +257,15 @@ export default function Settings({
             {/* Fields Setting */}
             <div
               onClick={() => navigate("/settings/fields")}
-              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
             >
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Product Fields</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Configure custom fields and units for your products</p>
+              <div className="flex items-center gap-3">
+                <span className="sd-tile hidden lg:grid"><FiSliders /></span>
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Product Fields</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Configure custom fields and units for your products</p>
+                </div>
+                <FiChevronRight className="sd-chevron hidden lg:block" />
               </div>
             </div>
 
@@ -260,11 +275,15 @@ export default function Settings({
             {/* Currency Setting */}
             <div
               onClick={() => navigate("/settings/currency")}
-              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
             >
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Currency</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Set default currency for your products</p>
+              <div className="flex items-center gap-3">
+                <span className="sd-tile hidden lg:grid"><FiDollarSign /></span>
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Currency</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Set default currency for your products</p>
+                </div>
+                <FiChevronRight className="sd-chevron hidden lg:block" />
               </div>
             </div>
           </div>
@@ -273,12 +292,13 @@ export default function Settings({
           <div className="mt-4 lg:mt-0 lg:h-full">
             <button
               onClick={clearLocalStorageCache}
-              className="w-full h-full bg-gray-50 dark:bg-gray-800 rounded-lg lg:rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition p-4 lg:p-5 text-left"
+              className="w-full h-full bg-gray-50 dark:bg-gray-800 rounded-lg lg:rounded-xl border border-gray-200 dark:border-gray-700 lg:border-[#e1e6ed] shadow-sm hover:shadow-md transition p-4 lg:p-5 text-left"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <span className="sd-tile sd-tile--red hidden lg:grid"><FiTrash2 /></span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-base flex-shrink-0">🗑️</span>
+                    <span className="text-base flex-shrink-0 lg:hidden">🗑️</span>
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Clear Cache</h3>
                   </div>
                   <p className="text-xs text-gray-600 dark:text-gray-400">Free up storage space by removing cached rendered images</p>
@@ -291,23 +311,26 @@ export default function Settings({
           <div className="mt-4 lg:mt-0 lg:col-span-2">
             <div
               onClick={() => navigate("/settings/pro?from=settings")}
-              className="w-full bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800 shadow-[0_0_15px_rgba(34,197,94,0.2)] hover:shadow-[0_0_20px_rgba(34,197,94,0.4)] transition cursor-pointer text-left p-4"
+              className="w-full bg-green-50 dark:bg-green-900/20 rounded-lg lg:rounded-xl border border-green-200 dark:border-green-800 shadow-[0_0_15px_rgba(34,197,94,0.2)] hover:shadow-[0_0_20px_rgba(34,197,94,0.4)] transition cursor-pointer text-left p-4 lg:p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-base flex-shrink-0">✨</span>
-                    <h3 className="text-sm font-semibold text-green-900 dark:text-green-100">
-                      {isPaidPro ? "Pro Plan Active" : isTrialActive ? "On Free Trial" : "Free Plan"}
-                    </h3>
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <span className="sd-tile sd-tile--green hidden lg:grid"><FiStar /></span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 mb-0.5">
+                      <span className="text-base flex-shrink-0 lg:hidden">✨</span>
+                      <h3 className="text-sm font-semibold text-green-900 dark:text-green-100">
+                        {isPaidPro ? "Pro Plan Active" : isTrialActive ? "On Free Trial" : "Free Plan"}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-green-700 dark:text-green-300">
+                      {isPaidPro
+                        ? "You have access to all premium features"
+                        : isTrialActive
+                        ? `Trial expires ${new Date(trialEndsAt).toLocaleDateString('en-GB')}`
+                        : "Subscribe to unlock premium features"}
+                    </p>
                   </div>
-                  <p className="text-xs text-green-700 dark:text-green-300">
-                    {isPaidPro
-                      ? "You have access to all premium features"
-                      : isTrialActive
-                      ? `Trial expires ${new Date(trialEndsAt).toLocaleDateString('en-GB')}`
-                      : "Subscribe to unlock premium features"}
-                  </p>
                 </div>
                 <div className="flex-shrink-0">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${

@@ -16,6 +16,8 @@ import {
   TRIAL_DAYS_UI_FALLBACK,
 } from "../config/freeTierLimits";
 import SupportWhatsAppFab from "../components/SupportWhatsAppFab";
+import "../components/SettingsDesktop.css";
+import "./ProInfo.desktop.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
 const ANDROID_PACKAGE_NAME = "com.catshare.official";
@@ -309,13 +311,28 @@ useEffect(() => {
   ];
 
   return (
-    <div className="w-full min-h-screen flex flex-col bg-gradient-to-br from-white via-gray-50 to-gray-100 relative">
+    <div className="w-full min-h-screen flex flex-col bg-gradient-to-br from-white via-gray-50 to-gray-100 relative pro-info-root">
       <SupportWhatsAppFab bottomOffsetPx={0} alignCenterWithHeightPx={0} />
       {/* Status bar placeholder */}
-      <div className="sticky top-0 h-[40px] bg-black z-50"></div>
+      <div className="sticky top-0 h-[40px] bg-black z-50 lg:hidden"></div>
+
+      {/* Desktop header */}
+      <div className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <nav className="sd-crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate(referrer === 'account' ? '/account' : '/settings')}>
+              {referrer === 'account' ? 'Account' : 'Settings'}
+            </button>
+            <span aria-hidden="true">›</span>
+            <span>Pro Plan</span>
+          </nav>
+          <h1 className="sd-title">Pricing Plans</h1>
+          <p className="sd-subtitle">Select the plan that fits your needs. Upgrade anytime to unlock unlimited features.</p>
+        </div>
+      </div>
 
       {/* Header */}
-      <header className="sticky top-[40px] z-40 bg-white/70 backdrop-blur-md border-b border-gray-200/50 h-14 flex items-center gap-3 px-4 relative">
+      <header className="sticky top-[40px] z-40 bg-white/70 backdrop-blur-md border-b border-gray-200/50 h-14 flex items-center gap-3 px-4 relative lg:hidden">
         <button
           onClick={() => navigate(referrer === 'account' ? '/account' : '/settings')}
           className="w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:bg-gray-200 rounded-md transition"
@@ -333,11 +350,11 @@ useEffect(() => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-4 py-8 pb-24">
-        <div className="space-y-8 max-w-6xl mx-auto">
+      <main className="sd-page flex-1 overflow-y-auto px-4 py-8 pb-24 lg:p-0">
+        <div className="space-y-8 max-w-6xl mx-auto sd-body pro-info-body lg:space-y-0 lg:max-w-none">
 
         {/* CURRENT PLAN STATUS CARD - FROM CURRENT CODE */}
-        <div style={{
+        <div className="pro-info-status" style={{
           background: "white",
           borderRadius: 20,
           padding: "20px",
@@ -365,7 +382,7 @@ useEffect(() => {
           </div>
 
           {/* Info rows */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="pro-info-status__rows" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 
             {/* Status */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px", background: "#f8f9fb", borderRadius: 12 }}>
@@ -390,7 +407,7 @@ useEffect(() => {
                   <span style={{ fontSize: 13, fontWeight: 700, color: daysLeft <= 3 ? "#dc2626" : "#92400e" }}>{daysLeft} days</span>
                 </div>
                 {/* Progress bar */}
-                <div style={{ padding: "10px 14px", background: "#f8f9fb", borderRadius: 12 }}>
+                <div className="pro-info-status__progress" style={{ padding: "10px 14px", background: "#f8f9fb", borderRadius: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                     <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 500 }}>Trial progress</span>
                     <span style={{ fontSize: 11, color: "#9ca3af", fontWeight: 600 }}>{Math.round(trialProgress)}% used</span>
@@ -411,7 +428,7 @@ useEffect(() => {
             )}
 
             {/* What's included */}
-            <div style={{ padding: "12px 14px", background: isPro ? "#eff6ff" : "#f8f9fb", borderRadius: 12, border: isPro ? "1px solid #bfdbfe" : "1px solid #e5e7eb" }}>
+            <div className="pro-info-status__benefits" style={{ padding: "12px 14px", background: isPro ? "#eff6ff" : "#f8f9fb", borderRadius: 12, border: isPro ? "1px solid #bfdbfe" : "1px solid #e5e7eb" }}>
               <p style={{ fontSize: 11, fontWeight: 700, color: isPro ? "#1d4ed8" : "#9ca3af", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
                 {isPro ? "Your benefits" : "Free plan includes"}
               </p>
@@ -435,9 +452,9 @@ useEffect(() => {
         </div>
 
         {/* HERO SECTION - FROM OLD CODE */}
-          <div className="text-center space-y-3 mb-8">
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-gray-900">Choose Your Plan</h2>
-            <p className="text-gray-600 text-sm sm:text-base md:text-lg max-w-2xl mx-auto">
+          <div className="pro-info-hero text-center space-y-3 mb-8">
+            <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-gray-900 lg:hidden">Choose Your Plan</h2>
+            <p className="text-gray-600 text-sm sm:text-base md:text-lg max-w-2xl mx-auto lg:hidden">
               Select the plan that fits your needs. Upgrade anytime to unlock unlimited features.
             </p>
             {isTrialActive && trialEndsAt && (
@@ -460,14 +477,14 @@ useEffect(() => {
           </div>
 
           {error && (
-            <div className="p-4 bg-red-100 border border-red-300 rounded-lg mb-6">
+            <div className="pro-info-error p-4 bg-red-100 border border-red-300 rounded-lg mb-6">
               <p className="text-sm text-red-700 font-medium">{error}</p>
             </div>
           )}
 
           {/* BILLING FREQUENCY SELECTOR — show until user has a paid subscription (trial users can still buy) — desktop only */}
           {!isPaidPro && isAndroid && (
-            <div className="hidden md:flex gap-3 justify-center mb-8">
+            <div className="pro-info-toggle hidden md:flex gap-3 justify-center mb-8">
               <button
                 onClick={() => setBillingFrequency("monthly")}
                 className={`px-6 py-3 rounded-lg font-semibold transition ${
@@ -495,9 +512,9 @@ useEffect(() => {
           )}
 
           {/* PLAN CARDS SECTION */}
-          <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <div className="grid md:grid-cols-2 gap-6 mb-8 lg:contents">
             {/* FREE PLAN CARD */}
-            <div className="relative group">
+            <div className="relative group pro-info-free">
               <div className="absolute inset-0 bg-gradient-to-br from-gray-100 to-gray-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative h-full p-5 sm:p-8 bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 flex flex-col">
                 {/* Badge */}
@@ -584,7 +601,7 @@ useEffect(() => {
             </div>
 
             {/* PRO PLAN CARD */}
-            <div className="relative group md:scale-105 md:origin-center">
+            <div className="relative group md:scale-105 md:origin-center lg:scale-100 pro-info-pro">
               {/* Glow Effect */}
               <div className="absolute inset-0 bg-gradient-to-br from-blue-400/30 to-purple-400/30 rounded-2xl blur-xl opacity-75 group-hover:opacity-100 transition-opacity duration-300"></div>
 
@@ -712,7 +729,7 @@ useEffect(() => {
                 {/* Features */}
                 <div className="relative z-10 space-y-3 sm:space-y-4 flex-1">
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Everything in Free, plus:</p>
-                  <ul className="space-y-2 sm:space-y-3 text-xs sm:text-sm">
+                  <ul className="space-y-2 sm:space-y-3 text-xs sm:text-sm lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-3">
                     <li className="flex items-start gap-3">
                       <span className="text-blue-600 font-bold text-lg leading-none mt-0.5">✓</span>
                       <span className="text-gray-700">Unlimited Products</span>
@@ -784,7 +801,7 @@ useEffect(() => {
           </div>
 
           {/* FEATURE COMPARISON TABLE */}
-          <div className="mt-12 mb-8">
+          <div className="pro-info-compare mt-12 mb-8">
             <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 text-center">Feature Comparison</h3>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
@@ -819,7 +836,7 @@ useEffect(() => {
 
           {/* PURCHASE OPTIONS - Only show if not Pro */}
           {!isPro && (
-            <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-8 space-y-6">
+            <div className="pro-info-purchase bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-2xl p-8 space-y-6">
               <div>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">Choose Your Billing Plan</h3>
                 <p className="text-gray-600">Select the subscription option that works best for you.</p>
@@ -909,7 +926,7 @@ useEffect(() => {
               )}
             </div>
           )}
-<div className="pt-4 border-t border-gray-200 flex gap-3">
+<div className="pt-4 border-t border-gray-200 flex gap-3 lg:hidden">
     <button
       onClick={() => navigate(referrer === 'account' ? '/account' : '/settings')}
       className="flex-1 py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg transition"

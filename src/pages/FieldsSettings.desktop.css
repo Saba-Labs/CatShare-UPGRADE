@@ -1,0 +1,62 @@
+/* Desktop-only styles for the Product Fields settings page. Mobile is untouched. */
+@media (min-width: 1024px) {
+  .fields-page.sd-page,
+  .dark .fields-page.sd-page {
+    height: 100vh;
+    background: #f6f8fc;
+    color: #18243a;
+  }
+
+  main.fields-desktop-main {
+    padding: 28px 28px 48px;
+  }
+
+  /* Column labels above the field list. Must match .fields-row__head below. */
+  .fields-table-head {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr) 120px;
+    gap: 16px;
+    padding: 0 16px;
+    color: #78869a;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fields-table-head > :last-child {
+    text-align: right;
+  }
+
+  .fields-row {
+    border-radius: 14px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .fields-row:hover {
+    border-color: #93b4f5;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+  }
+
+  .fields-row__head {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr) 120px;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .fields-row__name {
+    min-width: 0;
+  }
+
+  .fields-row__name h3 {
+    max-width: none;
+  }
+
+  .fields-row__actions {
+    justify-self: end;
+  }
+
+  .fields-units-card {
+    border-radius: 14px;
+  }
+}

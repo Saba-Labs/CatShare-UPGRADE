@@ -16,6 +16,8 @@ import { useToast } from "../context/ToastContext";
 import { useAuth } from "../context/AuthContext";
 import { useCloudWriteGate } from "../hooks/useCloudWriteGate";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import "../components/SettingsDesktop.css";
+import "./FieldsSettings.desktop.css";
 
 function parseUnitOptionsString(unitsString) {
   return String(unitsString ?? "")
@@ -557,12 +559,40 @@ export default function FieldsSettings() {
   const activeProductFieldsCount = productFields.filter(f => f.enabled).length;
 
   return (
-    <div className="w-full h-screen flex flex-col bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 overflow-hidden font-sans">
-      {/* iOS-style Status Bar Area */}
-      <div className="h-10 bg-black shrink-0"></div>
+    <div className="w-full h-screen flex flex-col bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 overflow-hidden font-sans sd-page fields-page">
+      {/* iOS-style Status Bar Area (mobile only) */}
+      <div className="h-10 bg-black shrink-0 lg:hidden"></div>
 
-      {/* Modern Header */}
-      <header className="px-4 py-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+      {/* Desktop Header */}
+      <header className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <div className="sd-crumbs">
+            <button type="button" onClick={() => navigate("/settings")}>Settings</button>
+            <span aria-hidden="true">›</span>
+            <span>Product Fields</span>
+          </div>
+          <h1 className="sd-title">Product Fields</h1>
+          <p className="sd-subtitle">Set field labels, units and visibility for your products</p>
+        </div>
+        <div className="sd-header__actions">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="sd-btn sd-btn--ghost"
+            title="Go to Home"
+          >
+            <MdOutlineHome size={18} />
+            Home
+          </button>
+          <button type="button" onClick={handleSave} className="sd-btn sd-btn--primary">
+            <MdSave size={16} />
+            Save
+          </button>
+        </div>
+      </header>
+
+      {/* Modern Header (mobile only) */}
+      <header className="lg:hidden px-4 py-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -600,7 +630,7 @@ export default function FieldsSettings() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4" ref={scrollContainerRef}>
+      <main className="flex-1 overflow-y-auto px-4 sd-body fields-desktop-main" ref={scrollContainerRef}>
 
         {/* Current Configuration Summary Card - Shows SAVED configuration */}
         {savedDefinition && searchParams.get("view") !== "configure" && (
@@ -666,7 +696,7 @@ export default function FieldsSettings() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
                 {INDUSTRY_PRESETS.filter(p => p.name !== (savedDefinition?.industry || "General Products (Custom)")).map((preset) => (
                   <button
                     key={preset.name}
@@ -738,6 +768,13 @@ export default function FieldsSettings() {
                 </div>
               </div>
 
+              {/* Column labels for the desktop table layout (hidden on mobile) */}
+              <div className="hidden lg:grid fields-table-head">
+                <span>Name</span>
+                <span>Units</span>
+                <span>Actions</span>
+              </div>
+
               <DragDropContext onDragEnd={onDragEnd}>
                 <Droppable droppableId="fields">
                   {(provided) => (
@@ -766,7 +803,7 @@ export default function FieldsSettings() {
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
                                   layout={!snapshot.isDragging}
-                                  className={`bg-white dark:bg-gray-900 rounded-2xl border transition-all ${
+                                  className={`fields-row bg-white dark:bg-gray-900 rounded-2xl border transition-all ${
                                     snapshot.isDragging ? "shadow-2xl ring-2 ring-blue-500 z-50 scale-[1.02]" : ""
                                   } ${
                                     field.enabled
@@ -778,8 +815,8 @@ export default function FieldsSettings() {
                                     className="p-4 cursor-pointer"
                                     onClick={() => setExpandedKey(expandedKey === field.key ? null : field.key)}
                                   >
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center gap-3">
+                                    <div className="flex items-center justify-between fields-row__head">
+                                      <div className="flex items-center gap-3 fields-row__name">
                                         <div
                                           {...provided.dragHandleProps}
                                           onClick={(e) => e.stopPropagation()}
@@ -856,7 +893,13 @@ export default function FieldsSettings() {
                                         </div>
                                       </div>
 
-                                      <div className="flex items-center gap-3">
+                                      <div className="hidden lg:block fields-row__units min-w-0">
+                                        <span className="block truncate text-sm text-gray-600 dark:text-gray-300">
+                                          {field.unitsEnabled ? (field.unitOptions?.join(", ") || "No options yet") : "No units"}
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-3 fields-row__actions">
                                         <motion.button
                                           onClick={(e) => {
                                             e.stopPropagation();
@@ -1108,7 +1151,7 @@ export default function FieldsSettings() {
               </DragDropContext>
 
               {/* Price Field Units - Below Field Configuration */}
-              <div className="mt-8 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
+              <div className="fields-units-card mt-8 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
                 <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Price Units</h3>
@@ -1266,7 +1309,7 @@ export default function FieldsSettings() {
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-sm w-full p-7 border border-gray-200 dark:border-gray-800"
+            className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-sm lg:max-w-lg w-full p-7 border border-gray-200 dark:border-gray-800"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Warning Icon */}

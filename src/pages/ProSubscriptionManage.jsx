@@ -21,6 +21,8 @@ import {
   subscriptionSubscribedSinceLabel,
 } from "../utils/subscriptionDisplay";
 import SupportWhatsAppFab from "../components/SupportWhatsAppFab";
+import "../components/SettingsDesktop.css";
+import "./ProSubscriptionManage.desktop.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "";
 const ANDROID_PACKAGE_NAME = "com.catshare.official";
@@ -194,11 +196,25 @@ export default function ProSubscriptionManage() {
         : "#6b7280";
 
   return (
-    <div className="w-full min-h-screen flex flex-col bg-gradient-to-br from-white via-gray-50 to-gray-100 relative">
+    <div className="w-full min-h-screen flex flex-col bg-gradient-to-br from-white via-gray-50 to-gray-100 relative pro-manage-root">
       <SupportWhatsAppFab bottomOffsetPx={0} alignCenterWithHeightPx={0} />
-      <div className="sticky top-0 h-[40px] bg-black z-50" />
+      <div className="sticky top-0 h-[40px] bg-black z-50 lg:hidden" />
 
-      <header className="sticky top-[40px] z-40 bg-white/70 backdrop-blur-md border-b border-gray-200/50 h-14 flex items-center gap-3 px-4 relative">
+      {/* Desktop header */}
+      <div className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <nav className="sd-crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate(referrer === "account" ? "/account" : "/settings")}>
+              {referrer === "account" ? "Account" : "Settings"}
+            </button>
+            <span aria-hidden="true">›</span>
+            <span>Manage Plan</span>
+          </nav>
+          <h1 className="sd-title">Manage subscription</h1>
+        </div>
+      </div>
+
+      <header className="sticky top-[40px] z-40 bg-white/70 backdrop-blur-md border-b border-gray-200/50 h-14 flex items-center gap-3 px-4 relative lg:hidden">
         <button
           type="button"
           onClick={backToPro}
@@ -217,17 +233,18 @@ export default function ProSubscriptionManage() {
         </button>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-8 pb-24">
-        <div className="space-y-5 max-w-2xl mx-auto">
+      <main className="sd-page flex-1 overflow-y-auto px-4 py-8 pb-24 lg:p-0">
+        <div className="space-y-5 max-w-2xl mx-auto sd-body pro-manage-body lg:space-y-0 lg:max-w-none">
 
           {error ? (
-            <div className="p-4 bg-red-100 border border-red-300 rounded-xl">
+            <div className="pro-manage-error p-4 bg-red-100 border border-red-300 rounded-xl">
               <p className="text-sm text-red-700 font-medium">{error}</p>
             </div>
           ) : null}
 
           {/* Hero plan card */}
           <div
+            className="pro-manage-hero"
             style={{
               ...cardStyle,
               background: "linear-gradient(135deg, #ffffff 0%, #f8faff 50%, #f5f3ff 100%)",
@@ -303,7 +320,7 @@ export default function ProSubscriptionManage() {
                 Loading subscription details…
               </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div className="pro-manage-rows" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <InfoRow label="Status" value={statusLabel} valueColor={statusColor} />
                 {subscription ? (
                   <>
@@ -347,7 +364,7 @@ export default function ProSubscriptionManage() {
                 )}
 
                 {isPaidPro && periodProgress && daysUntilRenewal != null && daysUntilRenewal > 0 ? (
-                  <div style={{ padding: "12px 14px", background: "#eff6ff", borderRadius: 12, border: "1px solid #bfdbfe" }}>
+                  <div className="pro-manage-progress" style={{ padding: "12px 14px", background: "#eff6ff", borderRadius: 12, border: "1px solid #bfdbfe" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                       <span style={{ fontSize: 13, color: "#1d4ed8", fontWeight: 500 }}>Billing period</span>
                       <span style={{ fontSize: 13, fontWeight: 700, color: daysUntilRenewal <= 7 ? "#dc2626" : "#1d4ed8" }}>
@@ -384,7 +401,7 @@ export default function ProSubscriptionManage() {
 
           {/* Benefits */}
           {isPaidPro ? (
-            <div style={cardStyle}>
+            <div style={cardStyle} className="pro-manage-benefits">
               <p
                 style={{
                   fontSize: 11,
@@ -409,7 +426,10 @@ export default function ProSubscriptionManage() {
           ) : null}
 
           {/* Actions */}
-          <div style={cardStyle}>
+          <div
+            style={cardStyle}
+            className={`pro-manage-actions${isPaidPro ? "" : " pro-manage-actions--full"}`}
+          >
             <p
               style={{
                 fontSize: 11,
@@ -466,7 +486,7 @@ export default function ProSubscriptionManage() {
           <button
             type="button"
             onClick={backToPro}
-            className="w-full py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold text-sm rounded-xl transition shadow-sm"
+            className="pro-manage-back w-full py-3 px-4 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold text-sm rounded-xl transition shadow-sm"
           >
             ← Back to pricing plans
           </button>
