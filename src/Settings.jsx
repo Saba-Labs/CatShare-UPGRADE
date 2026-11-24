@@ -143,8 +143,16 @@ export default function Settings({
       {/* Status bar placeholder */}
       <div className="sticky top-0 h-[40px] bg-black z-50"></div>
 
+      {/* Desktop Header */}
+      <header className="hidden lg:flex sticky top-[40px] z-40 h-20 items-center px-7 bg-white dark:bg-gray-900 border-b border-[#e5eaf2] dark:border-gray-800">
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold text-[#18243a] dark:text-white tracking-[-0.03em]">Settings</h1>
+          <p className="text-xs text-[#78869a] dark:text-gray-400">Appearance, product defaults and your plan</p>
+        </div>
+      </header>
+
       {/* Header */}
-      <header className="sticky top-[40px] z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 h-14 flex items-center gap-3 px-4 relative">
+      <header className="lg:hidden sticky top-[40px] z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 h-14 flex items-center gap-3 px-4 relative">
         <button
           onClick={() => setMenuOpen(true)}
           className="relative w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition"
@@ -172,14 +180,14 @@ export default function Settings({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-4 py-4 pb-24">
-        <div className="w-full max-w-4xl mx-auto">
+      <main className="flex-1 overflow-y-auto px-4 py-4 pb-24 lg:px-7 lg:py-7 lg:pb-10">
+        <div className="w-full max-w-4xl mx-auto lg:max-w-[1320px] lg:grid lg:grid-cols-2 lg:gap-4">
           {/* Settings List */}
-          <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800">
+          <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 lg:contents">
             {/* Dark Mode Setting */}
             <div
               onClick={() => navigate("/settings/appearance")}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
@@ -205,12 +213,12 @@ export default function Settings({
             </div>
 
             {/* Divider */}
-            <div className="border-t border-gray-200 dark:border-gray-800"></div>
+            <div className="lg:hidden border-t border-gray-200 dark:border-gray-800"></div>
 
             {/* Themes Setting */}
             <div
               onClick={() => navigate("/settings/themes")}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Themes</h3>
@@ -219,12 +227,12 @@ export default function Settings({
             </div>
 
             {/* Divider */}
-            <div className="border-t border-gray-200 dark:border-gray-800"></div>
+            <div className="lg:hidden border-t border-gray-200 dark:border-gray-800"></div>
 
             {/* Watermark Setting */}
             <div
               onClick={() => navigate("/settings/watermark")}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Watermark</h3>
@@ -233,12 +241,12 @@ export default function Settings({
             </div>
 
             {/* Divider */}
-            <div className="border-t border-gray-200 dark:border-gray-800"></div>
+            <div className="lg:hidden border-t border-gray-200 dark:border-gray-800"></div>
 
             {/* Fields Setting */}
             <div
               onClick={() => navigate("/settings/fields")}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Product Fields</h3>
@@ -247,12 +255,12 @@ export default function Settings({
             </div>
 
             {/* Divider */}
-            <div className="border-t border-gray-200 dark:border-gray-800"></div>
+            <div className="lg:hidden border-t border-gray-200 dark:border-gray-800"></div>
 
             {/* Currency Setting */}
             <div
               onClick={() => navigate("/settings/currency")}
-              className="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition cursor-pointer text-left"
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-blue-300 lg:hover:shadow-sm transition cursor-pointer text-left"
             >
               <div className="flex flex-col gap-1">
                 <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Currency</h3>
@@ -262,10 +270,10 @@ export default function Settings({
           </div>
 
           {/* Clear Cache Button */}
-          <div className="mt-4">
+          <div className="mt-4 lg:mt-0 lg:h-full">
             <button
               onClick={clearLocalStorageCache}
-              className="w-full bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition p-4 text-left"
+              className="w-full h-full bg-gray-50 dark:bg-gray-800 rounded-lg lg:rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition p-4 lg:p-5 text-left"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0">
@@ -280,7 +288,7 @@ export default function Settings({
           </div>
 
           {/* Pro Plan Card */}
-          <div className="mt-4">
+          <div className="mt-4 lg:mt-0 lg:col-span-2">
             <div
               onClick={() => navigate("/settings/pro?from=settings")}
               className="w-full bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800 shadow-[0_0_15px_rgba(34,197,94,0.2)] hover:shadow-[0_0_20px_rgba(34,197,94,0.4)] transition cursor-pointer text-left p-4"
