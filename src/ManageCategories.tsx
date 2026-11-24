@@ -178,8 +178,11 @@ export default function ManageCategories() {
   return (
     <div className="min-h-screen bg-white overflow-auto flex flex-col">
       <div className="sticky top-0 h-[40px] bg-black z-50"></div>
+      <header className="hidden lg:flex lg:sticky lg:top-0 lg:z-40 h-20 items-center px-7 bg-white border-b border-[#e5eaf2]">
+        <h1 className="text-[22px] font-bold text-[#18243a] tracking-[-0.03em]">Categories</h1>
+      </header>
       {/* Header */}
-      <header className="sticky top-[40px] z-40 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative">
+      <header className="sticky top-[40px] z-40 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative lg:hidden">
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -202,9 +205,9 @@ export default function ManageCategories() {
 
       {/* Content */}
       <div className="flex-1 overflow-auto">
-        <div className="p-6 max-w-2xl mx-auto w-full">
+        <div className="p-6 max-w-2xl mx-auto w-full lg:max-w-[1040px] lg:p-7 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6 lg:items-start">
           {/* Add new category section */}
-          <div className="mb-8">
+          <div className="mb-8 lg:mb-0 lg:p-5 lg:bg-white lg:border lg:border-[#e1e6ed] lg:rounded-xl">
             <label className="block text-sm font-semibold text-gray-700 mb-3">Add New Category</label>
             <div className="flex gap-2">
               <input
@@ -226,8 +229,8 @@ export default function ManageCategories() {
           </div>
 
           {/* Categories list section */}
-          <div>
-            <h2 className="text-sm font-semibold text-gray-700 mb-4">
+          <div className="lg:bg-white lg:border lg:border-[#e1e6ed] lg:rounded-xl lg:overflow-hidden">
+            <h2 className="text-sm font-semibold text-gray-700 mb-4 lg:mb-0 lg:px-5 lg:py-3 lg:border-b lg:border-[#e1e6ed] lg:bg-[#f8fafc] lg:text-[10px] lg:font-bold lg:uppercase lg:tracking-[.1em] lg:text-[#78869a] lg:empty:hidden">
               {categories.length > 0 && `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`}
             </h2>
             {categories.length === 0 ? (
@@ -243,7 +246,7 @@ export default function ManageCategories() {
                     <div
                       ref={provided.innerRef}
                       {...provided.droppableProps}
-                      className="space-y-2.5"
+                      className="space-y-2.5 lg:space-y-0"
                     >
                       {categories.map((cat, i) => (
                         <Draggable key={cat} draggableId={cat} index={i}>
@@ -251,10 +254,10 @@ export default function ManageCategories() {
                             <div
                               ref={provided.innerRef}
                               {...provided.draggableProps}
-                              className={`flex items-center justify-between px-4 py-3 rounded-lg border transition-all ${
+                              className={`flex items-center justify-between px-4 py-3 rounded-lg border transition-all lg:px-5 lg:py-3.5 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:last:border-b-0 ${
                                 snapshot.isDragging
                                   ? 'bg-blue-50 border-blue-300 shadow-lg'
-                                  : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
+                                  : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md lg:shadow-none lg:hover:shadow-none lg:hover:bg-[#f8faff]'
                               }`}
                             >
                               <div
@@ -372,8 +375,8 @@ export default function ManageCategories() {
 
       {/* Category Detail Modal */}
       {selectedCategory && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-end">
-          <div className="bg-white w-full rounded-t-2xl h-[90vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/50 z-[60] flex items-end lg:items-center lg:justify-center">
+          <div className="bg-white w-full rounded-t-2xl h-[90vh] flex flex-col lg:h-[80vh] lg:max-w-2xl lg:rounded-2xl">
             {/* Detail Header */}
             <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between z-40">
               <h2 className="text-xl font-bold text-gray-900">{selectedCategory}</h2>
