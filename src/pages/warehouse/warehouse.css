@@ -600,6 +600,7 @@
   background: #fff;
 }
 .wh-product-list { display: flex; flex-direction: column; gap: 10px; }
+.wh-stock-table-head { display: none; }
 .wh-product-group {
   background: var(--card);
   border: 1px solid var(--border);

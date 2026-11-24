@@ -348,6 +348,10 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
         </div>
       ) : (
         <div className="wh-product-list">
+          <div className="wh-stock-table-head" aria-hidden="true">
+            <span>Product</span>
+            <span>Stock</span>
+          </div>
           {filteredProducts.map((product) => {
             const groups = getProductVariantGroups(product.raw);
             const combos = groups.length > 0 ? getAllVariantCombinations(groups) : [];
