@@ -62,6 +62,7 @@ import { normalizeQuantitySlabs } from "../utils/quantityPricingUtils";
 import ProductVariantsEditor from "../components/ProductVariantsEditor";
 import VariantCombinationEditor from "../components/VariantCombinationEditor";
 import {
+  countConfiguredCombinationsForCatalogue,
   getProductVariantGroups,
   pruneVariantGroupsForSave,
   type ProductVariantGroup,
@@ -423,7 +424,9 @@ export default function CreateProduct() {
 
   const y = useMotionValue(DRAG_RANGE);
   const [isDragging, setIsDragging] = useState(false);
-  const [formSection, setFormSection] = useState<'basic' | 'catalogue' | 'variants' | 'variantDetails'>('basic');
+  const [formSection, setFormSection] = useState<'basic' | 'catalogue' | 'variants'>('basic');
+  const [openMenuIdx, setOpenMenuIdx] = useState<number | null>(null);
+  const [showManageVariants, setShowManageVariants] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [variantGroups, setVariantGroups] = useState<ProductVariantGroup[]>([]);
   const [variantConfig, setVariantConfig] = useState<ProductVariantsConfig>({ groups: [] });
@@ -1939,16 +1942,6 @@ if (migratedProduct.suggestedColors?.length > 0) {
             Basic Info
           </button>
           <button
-            onClick={() => setFormSection('variants')}
-            className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
-              formSection === 'variants'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
-            }`}
-          >
-            Variants
-          </button>
-          <button
             onClick={() => setFormSection('catalogue')}
             className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
               formSection === 'catalogue'
@@ -1957,6 +1950,16 @@ if (migratedProduct.suggestedColors?.length > 0) {
             }`}
           >
             Details
+          </button>
+          <button
+            onClick={() => setFormSection('variants')}
+            className={`flex-1 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
+              formSection === 'variants'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+            }`}
+          >
+            Variants
           </button>
         </div>
 
@@ -1997,68 +2000,134 @@ if (migratedProduct.suggestedColors?.length > 0) {
               </div>
             </div>
 
-              <div className="mb-5 space-y-2 pb-4 border-b border-gray-200 dark:border-gray-800">
-                <div className="flex items-center gap-2">
-                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-400">
-                    Gallery (max {!isPro ? FREE_MAX_IMAGES : MAX_PRODUCT_IMAGES})
-                  </label>
-                  {!isPro && imageSlots.length >= FREE_MAX_IMAGES && <ProLockIndicator show />}
+              <div className="mb-5 pb-4 border-b border-gray-200 dark:border-gray-800">
+                <div className="flex items-baseline justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <div>
+                      <label className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
+                        Gallery
+                      </label>
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                        {imageSlots.length} of {!isPro ? FREE_MAX_IMAGES : MAX_PRODUCT_IMAGES} images
+                      </p>
+                    </div>
+                    <ProLockIndicator show={!isPro && imageSlots.length >= FREE_MAX_IMAGES} />
+                  </div>
                 </div>
-                <p className="text-[10px] text-gray-500 dark:text-gray-400">
-                  Mark one image as Primary for lists, share links, and catalogue renders.
-                </p>
                 <div className="flex flex-wrap gap-3">
                   {imageSlots.map((src, idx) => (
-                    <div key={`slot-${idx}`} className="w-[88px] shrink-0 space-y-1">
-                      <div className="relative h-20 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600">
-                        <img src={src} alt="" className="w-full h-full object-cover" />
+                    <div key={`slot-${idx}`} className="relative">
+                      <div className="relative h-24 w-24 rounded-xl overflow-hidden border-2 transition-all duration-200"
+                        style={{
+                          borderColor: primarySlotIndex === idx ? '#2563eb' : '#e5e7eb',
+                        }}
+                      >
+                        <img src={src} alt={`Product ${idx + 1}`} className="w-full h-full object-cover" />
+
+                        {primarySlotIndex === idx && (
+                          <div className="absolute inset-0 bg-blue-600/10 pointer-events-none flex items-center justify-center">
+                            <div className="bg-blue-600 text-white rounded-full p-1" style={{ width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            </div>
+                          </div>
+                        )}
                       </div>
+
                       <button
                         type="button"
-                        onClick={() => setPrimarySlotIndex(idx)}
-                        className={`w-full text-[10px] py-1 rounded font-semibold ${
-                          primarySlotIndex === idx
-                            ? "bg-blue-600 text-white"
-                            : "bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200"
-                        }`}
+                        onClick={() => setOpenMenuIdx(openMenuIdx === idx ? null : idx)}
+                        className="absolute -top-2 -right-2 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 text-gray-900 dark:text-gray-100 rounded-full w-6 h-6 flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                        title="More actions"
                       >
-                        Primary
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10.5 1.5H9.5V.5h1v1zm0 5H9.5v-1h1v1zm0 5H9.5v-1h1v1zm0 5H9.5v-1h1v1z" />
+                        </svg>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => openReplaceSlot(idx)}
-                        className="w-full text-[10px] py-1 rounded bg-gray-100 dark:bg-gray-600 text-gray-800 dark:text-gray-100"
-                      >
-                        Replace
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeImageAt(idx)}
-                        className="w-full text-[10px] py-1 rounded bg-red-50 dark:bg-red-900/40 text-red-800 dark:text-red-200"
-                      >
-                        Remove
-                      </button>
+
+                      {openMenuIdx === idx && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9, y: -10 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.9, y: -10 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute top-10 left-0 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50"
+                          style={{ minWidth: '140px' }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPrimarySlotIndex(idx);
+                              setOpenMenuIdx(null);
+                            }}
+                            className={`w-full text-left px-4 py-2.5 text-sm font-medium flex items-center gap-2 transition-colors ${
+                              primarySlotIndex === idx
+                                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                            }`}
+                          >
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                            Primary
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              openReplaceSlot(idx);
+                              setOpenMenuIdx(null);
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 border-t border-gray-200 dark:border-gray-700"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Replace
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeImageAt(idx);
+                              setOpenMenuIdx(null);
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-2 border-t border-gray-200 dark:border-gray-700"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            Remove
+                          </button>
+                        </motion.div>
+                      )}
+
+                      <div className="absolute -bottom-2 -left-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center shadow-md">
+                        {idx + 1}
+                      </div>
                     </div>
                   ))}
+                  {imageSlots.length < MAX_PRODUCT_IMAGES && (isPro || imageSlots.length < FREE_MAX_IMAGES) && (
+                    <button
+                      type="button"
+                      onClick={handleSelectImage}
+                      className="h-24 w-24 rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center hover:border-blue-400 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                    >
+                      <svg className="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                    </button>
+                  )}
+                  {!isPro && imageSlots.length >= FREE_MAX_IMAGES && (
+                    <div className="h-24 w-24 rounded-xl border-2 border-dashed border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-900/20 flex flex-col items-center justify-center p-2 cursor-not-allowed">
+                      <svg className="w-5 h-5 text-amber-600 dark:text-amber-400 mb-1" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M5 2a1 1 0 011 1v1h1a1 1 0 010 2H6v1a1 1 0 01-2 0V6H3a1 1 0 010-2h1V3a1 1 0 011-1zm0 10a1 1 0 011 1v1h1a1 1 0 110 2H6v1a1 1 0 11-2 0v-1H3a1 1 0 110-2h1v-1a1 1 0 011-1zM14 4a1 1 0 01.82.4l.6.8.6-.8A1 1 0 1115 7v1a1 1 0 11-2 0V7a1 1 0 01.18-1.6zM17 13a1 1 0 01.82.4l.6.8.6-.8a1 1 0 11.76 1.6L19 15v1a1 1 0 11-2 0v-1a1 1 0 01.18-1.6z" clipRule="evenodd" />
+                      </svg>
+                      <p className="text-[10px] font-medium text-amber-700 dark:text-amber-300 text-center leading-tight">
+                        Upgrade to add more
+                      </p>
+                    </div>
+                  )}
                 </div>
-                {imageSlots.length < MAX_PRODUCT_IMAGES && (isPro || imageSlots.length < FREE_MAX_IMAGES) && (
-                  <button
-                    type="button"
-                    onClick={handleSelectImage}
-                    className="mt-2 text-xs font-medium text-blue-600 hover:underline"
-                  >
-                    + Add another image
-                  </button>
-                )}
-                {!isPro && imageSlots.length >= FREE_MAX_IMAGES && (
-                  <button
-                    type="button"
-                    disabled
-                    className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400 cursor-not-allowed"
-                  >
-                    Upgrade to Pro to add more images
-                  </button>
-                )}
                 <ProductGalleryVideoEditor
                   className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-800"
                   videoUrls={videoUrls}
@@ -2513,7 +2582,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
                         onInStockChange={(next) =>
                           updateCatalogueData({ [activeCat.stockField]: next })
                         }
-                        theme="glass"
+                        theme="classic"
                       />
                     );
                   })()}
@@ -2540,7 +2609,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
                         <div className="opacity-50 pointer-events-none">
                           <QuantitySlabEditor
                             key={selectedCatalogue}
-                            theme="glass"
+                            theme="classic"
                             value={getCatalogueFormData().quantitySlabs}
                             onChange={() => {}}
                           />
@@ -2548,7 +2617,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
                       ) : (
                         <QuantitySlabEditor
                           key={selectedCatalogue}
-                          theme="glass"
+                          theme="classic"
                           value={getCatalogueFormData().quantitySlabs}
                           onChange={(slabs) => updateCatalogueData({ quantitySlabs: slabs })}
                         />
@@ -2581,7 +2650,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
           )}
 
           {formSection === 'variants' && (
-            <div className="mb-5">
+            <motion.div className="mb-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
               {!isPro && (
                 <div className="mb-5 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <div className="flex items-start gap-3">
@@ -2601,90 +2670,80 @@ if (migratedProduct.suggestedColors?.length > 0) {
                   </div>
                 </div>
               )}
-              <h3 className="text-sm font-semibold mb-3 text-gray-800 dark:text-gray-100" style={!isPro ? { opacity: 0.6 } : {}}>
-                Product variants
-              </h3>
-              <div style={!isPro ? { opacity: 0.6, pointerEvents: 'none' } : {}}>
-                <ProductVariantsEditor
-                  groups={variantGroups}
-                  onChange={isPro ? setVariantGroups : () => {}}
-                  theme="glass"
-                />
-                {variantGroups.length > 0 && (
-                  <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-800">
-                    <button
-                      onClick={() => {
-                        if (!isPro) {
-                          navigate('/settings/pro');
-                          return;
-                        }
-                        setVariantConfig({ ...variantConfig, groups: variantGroups });
-                        setFormSection('variantDetails');
-                      }}
-                      disabled={!isPro}
-                      className={`py-2 px-4 rounded text-xs font-medium ${
-                        !isPro
-                          ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
-                          : 'bg-green-600 hover:bg-green-700 text-white'
-                      }`}
-                    >
-                      Manage Variant Details
-                    </button>
+              <div className="flex items-center justify-between mb-5 gap-3" style={!isPro ? { opacity: 0.6, pointerEvents: 'none' } : {}}>
+                <div className="flex-1">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 mb-3">
+                    Product Variants
+                  </h3>
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/50">
+                      <span className="text-[10px] font-semibold text-gray-600 dark:text-gray-400 tracking-wider uppercase">{variantGroups.length} Group{variantGroups.length !== 1 ? 's' : ''}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/50">
+                      <span className="text-[10px] font-semibold text-gray-600 dark:text-gray-400 tracking-wider uppercase">
+                        {countConfiguredCombinationsForCatalogue(
+                          variantConfig.combinations ?? [],
+                          selectedCatalogue
+                        )}{' '}
+                        configured
+                      </span>
+                    </div>
                   </div>
-                )}
+                </div>
+                <motion.button
+                  onClick={() => !isPro ? navigate('/settings/pro') : setShowManageVariants(!showManageVariants)}
+                  disabled={!isPro}
+                  className={`flex items-center gap-2 py-2 px-3.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                    !isPro
+                      ? 'bg-gray-400 text-gray-600 cursor-not-allowed'
+                      : showManageVariants
+                      ? 'bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white'
+                      : 'bg-gray-700 hover:bg-gray-800 dark:bg-gray-600 dark:hover:bg-gray-500 text-white'
+                  }`}
+                  whileHover={!isPro ? {} : { scale: 1.02, y: -0.5 }}
+                  whileTap={!isPro ? {} : { scale: 0.98 }}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    {showManageVariants ? (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
+                    ) : (
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    )}
+                  </svg>
+                  <span className="hidden sm:inline">{showManageVariants ? 'View List' : 'Edit'}</span>
+                  <span className="sm:hidden">{showManageVariants ? 'List' : 'Edit'}</span>
+                </motion.button>
               </div>
-            </div>
-          )}
-
-          {formSection === 'variantDetails' && (
-            <div className="mb-5">
-              <h3 className="text-sm font-semibold mb-3 text-gray-800 dark:text-gray-100">
-                Variant Details
-              </h3>
-              <VariantCombinationEditor
-  variantConfig={{
-    groups: variantGroups,
-    combinations: variantConfig.combinations,
-  }}
-  onChange={isPro ? (updated) => setVariantConfig(updated) : () => {}}
-  theme="glass"
-  catalogues={catalogues}
-  selectedCatalogue={selectedCatalogue}
-  onCatalogueChange={isPro ? setSelectedCatalogue : () => {}}
-  productId={stockProductId}
-  baseProductImages={imageSlots}
-  onSave={(updatedConfig) => {
-    if (!editingId) return;
-    const authUserIdNow = getPersistedAuthUserId();
-    if (!authUserIdNow) return;
-    const productsStorageKeyNow = getStorageKey("products", authUserIdNow);
-    const all = safeGetFromStorage(productsStorageKeyNow, []);
-    const existingProduct = all.find((p: any) => p.id === editingId);
-    const updated = all.map((p: any) => {
-      if (p.id !== editingId) return p;
-      const savedVariants = pruneVariantGroupsForSave(variantGroups);
-      savedVariants.combinations = updatedConfig.combinations ?? [];
-      return { ...p, variants: savedVariants, updatedAt: new Date().toISOString() };
-    });
-    if (!safeSetInStorage(productsStorageKeyNow, updated)) return;
-    const savedProduct = updated.find((p: any) => p.id === editingId);
-    if (existingProduct && savedProduct) {
-      recordProductHistory({
-        userId: authUserIdNow,
-        productId: editingId,
-        before: existingProduct,
-        after: savedProduct,
-        source: "variants",
-      });
-    }
-    window.dispatchEvent(
-      new CustomEvent("product-added", {
-        detail: { onlyProductId: String(editingId), forceCloudSync: true },
-      })
-    );
-  }}
-/>
-            </div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                {showManageVariants ? (
+                  <div className="space-y-4">
+                    <VariantCombinationEditor
+                      variantConfig={{ ...variantConfig, groups: variantGroups }}
+                      onChange={isPro ? (updatedConfig) => {
+                        setVariantConfig(updatedConfig);
+                      } : () => {}}
+                      theme="classic"
+                      onBackClick={() => setShowManageVariants(false)}
+                      catalogues={catalogues}
+                      selectedCatalogue={selectedCatalogue}
+                      onCatalogueChange={isPro ? setSelectedCatalogue : () => {}}
+                      productId={stockProductId}
+                      baseProductImages={imageSlots}
+                    />
+                  </div>
+                ) : (
+                  <ProductVariantsEditor
+                    groups={variantGroups}
+                    onChange={isPro ? setVariantGroups : () => {}}
+                    theme="classic"
+                  />
+                )}
+              </motion.div>
+            </motion.div>
           )}
 
           {/* Save/Cancel Buttons */}
