@@ -1710,6 +1710,10 @@
   margin-top: 14px;
 }
 
+.sv-product-order-page .sv-drawer-done-row .sv-drawer-done {
+  margin-top: 0;
+}
+
 .sv-product-order-page .sv-qty {
   display: inline-flex;
   align-items: center;
