@@ -134,8 +134,11 @@ export function IconX(props: StorefrontIconProps) {
 export function IconShare(props: StorefrontIconProps) {
   const { size = 18, ...rest } = props;
   return (
-    <svg viewBox="0 0 24 24" {...svgProps({ size, ...rest })} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    <svg viewBox="0 0 24 24" {...svgProps({ size, ...rest })} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="17" cy="6" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="17" cy="18" r="3" />
+      <path d="M8.6 10.5l5.8-3M8.6 13.5l5.8 3" />
     </svg>
   );
 }
