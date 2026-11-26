@@ -1139,7 +1139,7 @@ const handleTouchEnd = useCallback(() => {
         status: store.customDomainStatus,
       });
       const ids = chosen.map((p) => encodeURIComponent(String(p.id))).join(",");
-      const url = `${base}?products=${ids}`;
+      const url = `${base}/collections/all?products=${ids}`;
 
       await shareLinkMessage({
         title: "Product Link",
