@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback, Dispatch, Set
 import { flushSync } from "react-dom";
 import { handleShare } from "./Share";
 import { HiCheck } from "react-icons/hi";
-import { FiPlus, FiEdit, FiImage, FiLink, FiMessageCircle, FiGlobe } from "react-icons/fi";
+import { FiPlus, FiEdit, FiImage, FiLink, FiMessageCircle, FiGlobe, FiAlertCircle } from "react-icons/fi";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { MdLayers } from "react-icons/md";
 import { RiEdit2Line } from "react-icons/ri";
@@ -499,6 +499,7 @@ export default React.memo(function CatalogueView({
   const [showShareLinkExpiryPopup, setShowShareLinkExpiryPopup] = useState(false);
   const [shareLinkExpiryPresetId, setShareLinkExpiryPresetId] = useState<ShareLinkExpiryPresetId>('24h');
   const [showWhatsAppRequiredForLink, setShowWhatsAppRequiredForLink] = useState(false);
+  const [webLinkNotice, setWebLinkNotice] = useState<{ title: string; message: string } | null>(null);
   const [linkWhatsappDial, setLinkWhatsappDial] = useState("");
   const [linkWhatsappLocal, setLinkWhatsappLocal] = useState("");
   const [linkWhatsappError, setLinkWhatsappError] = useState("");
@@ -1123,11 +1124,17 @@ const handleTouchEnd = useCallback(() => {
       const storeRes = await getSellerStore(user.uid);
       const store = storeRes.data;
       if (!storeRes.success || !store?.storeSlug) {
-        alert("Set up your online store first to share a web link.");
+        setWebLinkNotice({
+          title: "Set up your online store",
+          message: "Create your online store first to share a web link.",
+        });
         return;
       }
       if (store.isLive === false) {
-        alert("Your online store is paused. Turn it on in Store settings so the web link works.");
+        setWebLinkNotice({
+          title: "Your store is paused",
+          message: "Turn on your online store in Store settings so the web link works.",
+        });
         return;
       }
 
@@ -1149,7 +1156,10 @@ const handleTouchEnd = useCallback(() => {
       });
     } catch (err: any) {
       console.error("Failed to create web link:", err);
-      alert("Could not create web link. Please try again.");
+      setWebLinkNotice({
+        title: "Could not create web link",
+        message: "Something went wrong. Please try again.",
+      });
     }
   }, [user, allProducts, selected]);
 
@@ -2087,7 +2097,51 @@ const handleTouchEnd = useCallback(() => {
     )}
   </AnimatePresence>
 
-    
+  <AnimatePresence>
+    {webLinkNotice && (
+      <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          onClick={() => setWebLinkNotice(null)}
+        />
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0, y: 10 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.95, opacity: 0, y: 10 }}
+          className="relative w-full max-w-[340px] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden p-5 sm:p-6"
+          onClick={(e) => e.stopPropagation()}
+          role="alertdialog"
+          aria-labelledby="web-link-notice-title"
+          aria-describedby="web-link-notice-message"
+        >
+          <div className="flex items-start gap-3 mb-5">
+            <div className="shrink-0 w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 flex items-center justify-center">
+              <FiAlertCircle className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div className="min-w-0">
+              <h3 id="web-link-notice-title" className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                {webLinkNotice.title}
+              </h3>
+              <p id="web-link-notice-message" className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                {webLinkNotice.message}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setWebLinkNotice(null)}
+            className="w-full py-3 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold text-sm transition-colors touch-manipulation"
+          >
+            Got it
+          </button>
+        </motion.div>
+      </div>
+    )}
+  </AnimatePresence>
 
 <div className="px-0 pb-28 pt-10">
       {/* Grid */}
