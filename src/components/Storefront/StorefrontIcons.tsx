@@ -131,6 +131,15 @@ export function IconX(props: StorefrontIconProps) {
   );
 }
 
+export function IconShare(props: StorefrontIconProps) {
+  const { size = 18, ...rest } = props;
+  return (
+    <svg viewBox="0 0 24 24" {...svgProps({ size, ...rest })} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+    </svg>
+  );
+}
+
 export function IconVideo(props: StorefrontIconProps) {
   const { size = 48, ...rest } = props;
   return (
