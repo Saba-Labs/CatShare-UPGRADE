@@ -1436,6 +1436,12 @@ export default function StoreView() {
     reloadStoreInventory();
   }, [reloadStoreInventory]);
 
+  const sharedProductIds = useMemo(() => {
+    const raw = new URLSearchParams(location.search).get('products');
+    if (!raw) return null;
+    return new Set(raw.split(',').map((id) => id.trim()).filter(Boolean));
+  }, [location.search]);
+
   const storeProducts = useMemo(() => {
     if (!listingCatalogueId) return [];
 
@@ -1485,8 +1491,10 @@ export default function StoreView() {
       }
     }
 
-    return listed;
+    if (!sharedProductIds) return listed;
+    return listed.filter((p) => sharedProductIds.has(String(p.id)));
   }, [
+    sharedProductIds,
     listingCatalogueId,
     productsInTableOrder,
     effectiveCatalogue,
