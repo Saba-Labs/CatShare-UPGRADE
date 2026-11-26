@@ -85,10 +85,10 @@ async function shareLinkMessage(opts: {
       await navigator.share({ title: opts.title, text: opts.message });
       shared = true;
     } catch (shareErr: any) {
-      if (!(shareErr.name === "AbortError" || shareErr.name === "NotAllowedError")) {
-        console.error("Web share failed:", shareErr);
-      } else {
+      if (shareErr.name === "AbortError") {
         shared = true;
+      } else {
+        console.warn("Web share blocked or failed, falling back to clipboard:", shareErr);
       }
     }
   }
@@ -98,7 +98,7 @@ async function shareLinkMessage(opts: {
       await navigator.clipboard.writeText(opts.message);
       alert(opts.copiedNotice);
     } catch {
-      // Clipboard copy failed; silently continue.
+      alert(`Copy this link manually:\n\n${opts.message}`);
     }
   }
 }
