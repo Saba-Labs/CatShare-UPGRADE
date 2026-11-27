@@ -164,6 +164,7 @@ class OfflineSyncQueue {
       console.log(`🔄 Processing ${pendingItems.length} items from sync queue`);
 
       for (const item of pendingItems) {
+        if (!this.queue.has(item.id)) continue;
         await this.processSingleItem(item);
 
         // Small delay between items to avoid overwhelming the server
@@ -328,6 +329,7 @@ class OfflineSyncQueue {
       if (stored) {
         const items: SyncQueueItem[] = JSON.parse(stored);
         items.forEach(item => {
+          if (item.status === 'syncing') item.status = 'pending';
           this.queue.set(item.id, item);
         });
         console.log(`✅ Loaded ${items.length} items from sync queue storage`);

@@ -257,10 +257,10 @@ export function queueLocalProductHistoryBackfill(userId: string): void {
       const failedIds = new Set(
         syncQueue.getQueue()
           .filter((item) => item.type === "productHistory" && item.userId === userId && item.status === "failed")
-          .flatMap((item) => Array.isArray(item.data) ? item.data.map((entry: ProductHistoryEntry) => entry.id) : [])
+          .flatMap((item) => Array.isArray(item.data) ? item.data.map((entry: ProductHistoryEntry) => JSON.stringify([entry.productId, entry.id])) : [])
       );
       if (failedIds.size > 0) {
-        queueProductHistorySync(userId, entries.filter((entry) => failedIds.has(entry.id)));
+        queueProductHistorySync(userId, entries.filter((entry) => failedIds.has(JSON.stringify([entry.productId, entry.id]))));
       }
       return;
     }
@@ -289,9 +289,9 @@ export function queueProductHistorySync(
   const queuedIds = new Set(
     syncQueue.getQueue()
       .filter((item) => item.type === "productHistory" && item.userId === ownerId && item.status !== "failed")
-      .flatMap((item) => Array.isArray(item.data) ? item.data.map((entry: ProductHistoryEntry) => entry.id) : [])
+      .flatMap((item) => Array.isArray(item.data) ? item.data.map((entry: ProductHistoryEntry) => JSON.stringify([entry.productId, entry.id])) : [])
   );
-  const pendingEntries = entriesAllowedToSync.filter((entry) => !queuedIds.has(entry.id));
+  const pendingEntries = entriesAllowedToSync.filter((entry) => !queuedIds.has(JSON.stringify([entry.productId, entry.id])));
   for (let index = 0; index < pendingEntries.length; index += MAX_HISTORY_SYNC_BATCH_SIZE) {
     syncQueue.addToQueue(
       "productHistory",
