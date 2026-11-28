@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { type Catalogue } from "./config/catalogueConfig";
 import {
   addCatalogue,
@@ -398,7 +399,8 @@ export default React.memo(function ManageCatalogues({
     setFormError("");
   };
 
-  return (
+  return createPortal(
+    <>
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
       onClick={onClose}
@@ -744,6 +746,7 @@ export default React.memo(function ManageCatalogues({
         </div>
       </div>
 
+    </div>
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div
@@ -790,6 +793,7 @@ export default React.memo(function ManageCatalogues({
           </div>
         </div>
       )}
-    </div>
+    </>,
+    document.body
   );
 });

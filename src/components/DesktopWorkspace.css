@@ -56,23 +56,6 @@
 .store-dashboard__empty-orders p { margin: 5px 0 0; color: #8a97aa; font-size: 10px; }
 
 @media (min-width: 1024px) {
-  body:has(.desktop-workspace) :is(
-    .fixed.inset-0[class*="backdrop-blur"],
-    .fixed.inset-0 > .absolute.inset-0[class*="backdrop-blur"],
-    .fixed.inset-x-0.bottom-0[class*="backdrop-blur"],
-    .pve-modal-overlay,
-    .orders-filter-backdrop,
-    .cs-overlay,
-    .wh-rename-overlay,
-    .of-overlay,
-    .of-modal-overlay,
-    .ops-backdrop,
-    .trk-upi-modal-backdrop
-  ) {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-
   .desktop-workspace {
     min-height: 100dvh;
     background: #f6f8fc;
