@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PopupLayer from './PopupLayer';
 
 interface RatingModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export default function RatingModal({ isOpen, onClose, productCount = 10 }: Rati
   };
 
   return (
+    <PopupLayer>
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
       onClick={handleMaybeLater}
@@ -128,5 +130,6 @@ export default function RatingModal({ isOpen, onClose, productCount = 10 }: Rati
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }

@@ -29,6 +29,7 @@ import {
   isCatalogueLinkedToWarehouse,
 } from "./utils/catalogueWarehouseStock";
 import RatingModal from "./components/RatingModal";
+import PopupLayer from "./components/PopupLayer";
 import MainAppBottomNav from "./components/MainAppBottomNav";
 import SupportWhatsAppFab from "./components/SupportWhatsAppFab";
 import { useAuth } from "./context/AuthContext";
@@ -1985,6 +1986,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
       </main>
 
       {showShelfConfirm && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => {
@@ -2104,9 +2106,11 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {confirmToggleStock && (
+        <PopupLayer>
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
           <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Heads up!</h2>
@@ -2187,6 +2191,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {previewProduct && (

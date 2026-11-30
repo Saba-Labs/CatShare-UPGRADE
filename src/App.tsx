@@ -115,6 +115,7 @@ import { DEFAULT_CATALOGUES, getAllCatalogues, getCataloguesDefinition, setCatal
 import { ThemeProvider } from "./context/ThemeContext";
 import GlassThemeProGate from "./components/GlassThemeProGate";
 import { SyncProgressModal } from "./components/SyncProgressModal";
+import PopupLayer from "./components/PopupLayer";
 import { SyncBusyOverlay } from "./components/SyncBusyOverlay";
 import { resolveStoreSlugFromHostname } from "./utils/storefrontDomain";
 import { isSellerStorefrontHost } from "./utils/sellerStorefrontHost";

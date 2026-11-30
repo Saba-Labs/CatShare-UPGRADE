@@ -4,6 +4,7 @@ import { FiEdit2, FiPackage, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 import WarehouseShell from './components/WarehouseShell';
 import { useWarehouse } from './WarehouseContext';
 import type { InventoryRoom } from '../../types/inventory';
+import PopupLayer from '../../components/PopupLayer';
 import { getCardAccent } from './warehouseUtils';
 
 export default function WarehouseInventories() {
@@ -191,6 +192,7 @@ export default function WarehouseInventories() {
       </div>
 
       {editTarget ? (
+        <PopupLayer>
         <div className="wh-rename-overlay" role="presentation" onClick={closeEdit}>
           <div
             className="wh-rename-dialog"
@@ -307,6 +309,7 @@ export default function WarehouseInventories() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       ) : null}
     </WarehouseShell>
   );

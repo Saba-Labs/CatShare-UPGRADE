@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FiAlertTriangle, FiX } from 'react-icons/fi';
 import { STORE_SECTION_TITLE } from '../storeTypography';
+import { useDesktopPopupBlur } from '../../../hooks/useDesktopPopupBlur';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ export default function ConfirmDialog({
   const textMatches =
     !textRequired || confirmTextValue.trim().toUpperCase() === requireConfirmText?.trim().toUpperCase();
   const canConfirm = !loading && textMatches;
+  useDesktopPopupBlur(open);
 
   useEffect(() => {
     if (!open) return;

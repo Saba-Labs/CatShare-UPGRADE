@@ -10,9 +10,14 @@ html, body, #root {
   background: #fff;
 }
 
-.fixed.inset-0[class*="backdrop-blur"],
-.absolute.inset-0[class*="backdrop-blur"] {
-  inset: -64px;
+body.desktop-popup-open .desktop-workspace__sidebar,
+body.desktop-popup-open .desktop-workspace__main {
+  filter: blur(4px);
+}
+
+body.desktop-popup-open [class*="backdrop-blur"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* Keep global styles minimal. Components handle safe-area insets themselves. */
