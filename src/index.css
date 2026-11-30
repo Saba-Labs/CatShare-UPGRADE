@@ -10,6 +10,12 @@ html, body, #root {
   background: #fff;
 }
 
+.fixed[class*="backdrop-blur"],
+.absolute.inset-0[class*="backdrop-blur"] {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
 /* Keep global styles minimal. Components handle safe-area insets themselves. */
 
 /* Splash screen logo entrance */
