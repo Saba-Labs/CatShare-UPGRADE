@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useDesktopPopupBlur } from '../../../hooks/useDesktopPopupBlur';
 import { FiCalendar, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiGrid, FiPackage, FiPercent, FiPlus, FiShoppingBag, FiTag, FiTrash2, FiTruck, FiX } from 'react-icons/fi';
 import ToggleSwitch from './ToggleSwitch';
 import ConfirmDialog from './ConfirmDialog';
@@ -583,6 +584,7 @@ function StoreModal({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+  useDesktopPopupBlur(true);
 
   return createPortal(
     <div

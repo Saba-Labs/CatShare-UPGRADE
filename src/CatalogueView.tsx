@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback, Dispatch, Set
 import { flushSync } from "react-dom";
 import { handleShare } from "./Share";
 import { HiCheck } from "react-icons/hi";
-import { FiPlus, FiEdit, FiImage, FiLink, FiMessageCircle } from "react-icons/fi";
+import { FiPlus, FiEdit, FiImage, FiLink, FiMessageCircle, FiGlobe, FiAlertCircle } from "react-icons/fi";
 import { FaRegFilePdf } from "react-icons/fa6";
 import { MdLayers } from "react-icons/md";
 import { RiEdit2Line } from "react-icons/ri";
@@ -28,6 +28,7 @@ import {
 } from "./utils/catalogueWarehouseStock";
 import { getFieldConfig, getAllFields } from "./config/fieldConfig";
 import AddProductsModal from "./components/AddProductsModal";
+import PopupLayer from "./components/PopupLayer";
 import BulkEdit from "./BulkEdit";
 import { getCurrentCurrencySymbol, getSellerCurrencyForShareLink, onCurrencyChange } from "./utils/currencyUtils";
 import { generateProductPDF, downloadPDF, sharePDF, pdfFilenamePrefix } from "./utils/pdfUtils";
@@ -41,6 +42,8 @@ import {
   type ShareLinkExpiryPresetId,
 } from "./services/shareLinks";
 import { resolveListOfferEffective, STRUCK_LIST_PRICE_STYLE } from "./utils/offerPriceUtils";
+import { getSellerStore } from "./services/storeService";
+import { buildStorefrontPublicUrl } from "./utils/storefrontDomain";
 import { businessProfileFromUserSettings, getBusinessProfileForPdf } from "./config/businessProfile";
 import { useSubscription } from "./context/SubscriptionContext";
 import { useNavigate } from "react-router-dom";
@@ -53,6 +56,53 @@ import {
   canCreateShareLinkToday,
   recordShareLinkConsumption,
 } from "./utils/freeTierDailyQuota";
+
+const WEB_LINK_MAX_PRODUCTS = 30;
+
+async function shareLinkMessage(opts: {
+  title: string;
+  dialogTitle: string;
+  message: string;
+  copiedNotice: string;
+}) {
+  let shared = false;
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.isNativePlatform()) {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({ title: opts.title, text: opts.message, dialogTitle: opts.dialogTitle });
+      shared = true;
+    }
+  } catch (shareErr: any) {
+    if (shareErr?.name !== "AbortError") {
+      console.warn("Capacitor share failed, trying web share:", shareErr);
+    } else {
+      shared = true;
+    }
+  }
+
+  if (!shared && navigator.share) {
+    try {
+      await navigator.share({ title: opts.title, text: opts.message });
+      shared = true;
+    } catch (shareErr: any) {
+      if (shareErr.name === "AbortError") {
+        shared = true;
+      } else {
+        console.warn("Web share blocked or failed, falling back to clipboard:", shareErr);
+      }
+    }
+  }
+
+  if (!shared) {
+    try {
+      await navigator.clipboard.writeText(opts.message);
+      alert(opts.copiedNotice);
+    } catch {
+      alert(`Copy this link manually:\n\n${opts.message}`);
+    }
+  }
+}
 
 const ProductCard = React.memo(({
   p,
@@ -450,6 +500,7 @@ export default React.memo(function CatalogueView({
   const [showShareLinkExpiryPopup, setShowShareLinkExpiryPopup] = useState(false);
   const [shareLinkExpiryPresetId, setShareLinkExpiryPresetId] = useState<ShareLinkExpiryPresetId>('24h');
   const [showWhatsAppRequiredForLink, setShowWhatsAppRequiredForLink] = useState(false);
+  const [webLinkNotice, setWebLinkNotice] = useState<{ title: string; message: string } | null>(null);
   const [linkWhatsappDial, setLinkWhatsappDial] = useState("");
   const [linkWhatsappLocal, setLinkWhatsappLocal] = useState("");
   const [linkWhatsappError, setLinkWhatsappError] = useState("");
@@ -1067,6 +1118,52 @@ const handleTouchEnd = useCallback(() => {
     setLinkWhatsappDial(`+${digits}`);
   };
 
+  const runWebLinkShareFlow = useCallback(async () => {
+    if (!user?.uid) return;
+    setShowShareOptions(false);
+    try {
+      const storeRes = await getSellerStore(user.uid);
+      const store = storeRes.data;
+      if (!storeRes.success || !store?.storeSlug) {
+        setWebLinkNotice({
+          title: "Set up your online store",
+          message: "Create your online store first to share a web link.",
+        });
+        return;
+      }
+      if (store.isLive === false) {
+        setWebLinkNotice({
+          title: "Your store is paused",
+          message: "Turn on your online store in Store settings so the web link works.",
+        });
+        return;
+      }
+
+      const chosen = allProducts
+        .filter((p) => selected.includes(p.id))
+        .slice(0, WEB_LINK_MAX_PRODUCTS);
+      const base = buildStorefrontPublicUrl(store.storeSlug, {
+        hostname: store.customHostname,
+        status: store.customDomainStatus,
+      });
+      const ids = chosen.map((p) => encodeURIComponent(String(p.id))).join(",");
+      const url = `${base}/collections/all?products=${ids}`;
+
+      await shareLinkMessage({
+        title: "Product Link",
+        dialogTitle: "Share product link",
+        message: `View these products: ${url}`,
+        copiedNotice: "Product link copied to clipboard for sharing.",
+      });
+    } catch (err: any) {
+      console.error("Failed to create web link:", err);
+      setWebLinkNotice({
+        title: "Could not create web link",
+        message: "Something went wrong. Please try again.",
+      });
+    }
+  }, [user, allProducts, selected]);
+
   const runOrderFormShareFlow = useCallback(
     async (sellerWhatsapp: string) => {
       if (!user?.uid) return;
@@ -1107,49 +1204,12 @@ const handleTouchEnd = useCallback(() => {
           recordShareLinkConsumption(user.uid);
         }
 
-        const shareMessage = `Order using the link ${url}`;
-
-        let shared = false;
-        try {
-          const { Capacitor } = await import("@capacitor/core");
-          if (Capacitor.isNativePlatform()) {
-            const { Share } = await import("@capacitor/share");
-            await Share.share({
-              title: "Order Link",
-              text: shareMessage,
-              dialogTitle: "Share order link",
-            });
-            shared = true;
-          }
-        } catch (shareErr: any) {
-          if (shareErr?.name !== "AbortError") {
-            console.warn("Capacitor share failed, trying web share:", shareErr);
-          } else {
-            shared = true;
-          }
-        }
-
-        if (!shared && navigator.share) {
-          try {
-            await navigator.share({ title: "Order Link", text: shareMessage });
-            shared = true;
-          } catch (shareErr: any) {
-            if (!(shareErr.name === "AbortError" || shareErr.name === "NotAllowedError")) {
-              console.error("Web share failed:", shareErr);
-            } else {
-              shared = true;
-            }
-          }
-        }
-
-        if (!shared) {
-          try {
-            await navigator.clipboard.writeText(shareMessage);
-            alert("Order link copied to clipboard for sharing.");
-          } catch {
-            // Clipboard copy failed; silently continue.
-          }
-        }
+        await shareLinkMessage({
+          title: "Order Link",
+          dialogTitle: "Share order link",
+          message: `Order using the link ${url}`,
+          copiedNotice: "Order link copied to clipboard for sharing.",
+        });
       } catch (err: any) {
         console.error("Failed to create order form link:", err);
         const msg = typeof err?.message === "string" ? err.message : String(err);
@@ -1824,7 +1884,33 @@ const handleTouchEnd = useCallback(() => {
                 <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-[0.1em] mt-1">Order Form</span>
               </div>
             </button>
+
+            <button
+              onClick={() => {
+                if (!user?.uid) {
+                  setShowShareOptions(false);
+                  alert("Please login first.");
+                  return;
+                }
+                void runWebLinkShareFlow();
+              }}
+              className="flex flex-col items-center gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors border border-slate-100 dark:border-slate-700/50 group"
+            >
+              <div className="w-11 h-11 flex items-center justify-center rounded-xl bg-blue-500 text-white shadow-lg shadow-blue-500/20 -rotate-3 group-hover:rotate-0 transition-transform">
+                <FiGlobe size={22} className="rotate-3 group-hover:rotate-0 transition-transform" />
+              </div>
+              <div className="text-center">
+                <span className="block font-bold text-slate-900 dark:text-white text-xs">Web Link</span>
+                <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-[0.1em] mt-1">Store Page</span>
+              </div>
+            </button>
           </div>
+
+          {selected.length > WEB_LINK_MAX_PRODUCTS && (
+            <p className="mt-4 text-center text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+              Web Link can share only {WEB_LINK_MAX_PRODUCTS} of {selected.length} selected products.
+            </p>
+          )}
 
           <button
             onClick={() => setShowShareOptions(false)}
@@ -2012,7 +2098,51 @@ const handleTouchEnd = useCallback(() => {
     )}
   </AnimatePresence>
 
-    
+  <AnimatePresence>
+    {webLinkNotice && (
+      <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          onClick={() => setWebLinkNotice(null)}
+        />
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0, y: 10 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.95, opacity: 0, y: 10 }}
+          className="relative w-full max-w-[340px] bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 overflow-hidden p-5 sm:p-6"
+          onClick={(e) => e.stopPropagation()}
+          role="alertdialog"
+          aria-labelledby="web-link-notice-title"
+          aria-describedby="web-link-notice-message"
+        >
+          <div className="flex items-start gap-3 mb-5">
+            <div className="shrink-0 w-11 h-11 rounded-2xl bg-amber-500/15 dark:bg-amber-500/20 flex items-center justify-center">
+              <FiAlertCircle className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div className="min-w-0">
+              <h3 id="web-link-notice-title" className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                {webLinkNotice.title}
+              </h3>
+              <p id="web-link-notice-message" className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                {webLinkNotice.message}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setWebLinkNotice(null)}
+            className="w-full py-3 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 font-semibold text-sm transition-colors touch-manipulation"
+          >
+            Got it
+          </button>
+        </motion.div>
+      </div>
+    )}
+  </AnimatePresence>
 
 <div className="px-0 pb-28 pt-10">
       {/* Grid */}

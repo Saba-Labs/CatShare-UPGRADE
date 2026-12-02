@@ -1,0 +1,90 @@
+/* Desktop-only layout for the Pro plan page. Everything sits inside the lg breakpoint so mobile is unaffected. */
+@media (min-width: 1024px) {
+  .pro-info-root {
+    background: #f6f8fc;
+  }
+
+  .sd-body.pro-info-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "status status"
+      "hero hero"
+      "error error"
+      "toggle toggle"
+      "free pro"
+      "compare compare"
+      "purchase purchase";
+    column-gap: 20px;
+    row-gap: 0;
+    align-items: stretch;
+    max-width: 1080px;
+  }
+
+  .sd-body.pro-info-body > * {
+    min-width: 0;
+    margin: 0 0 20px !important;
+  }
+
+  /* Hero only shows the trial / paid banners on desktop; hide the empty wrapper otherwise. */
+  .sd-body.pro-info-body > .pro-info-hero:not(:has(div)) {
+    display: none !important;
+  }
+
+  .pro-info-status {
+    grid-area: status;
+    padding: 22px 24px !important;
+    border: 1px solid #e1e6ed !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .pro-info-status__rows {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .pro-info-status__progress,
+  .pro-info-status__benefits {
+    grid-column: 1 / -1;
+  }
+
+  .pro-info-hero {
+    grid-area: hero;
+  }
+
+  .pro-info-error {
+    grid-area: error;
+  }
+
+  .pro-info-toggle {
+    grid-area: toggle;
+  }
+
+  .pro-info-free {
+    grid-area: free;
+    margin-bottom: 20px;
+  }
+
+  .pro-info-pro {
+    grid-area: pro;
+    margin-bottom: 20px;
+  }
+
+  .pro-info-compare {
+    grid-area: compare;
+    margin-top: 0 !important;
+    padding: 22px 24px;
+    border: 1px solid #e1e6ed;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .pro-info-purchase {
+    grid-area: purchase;
+    padding: 24px 28px;
+    border-radius: 14px;
+  }
+}

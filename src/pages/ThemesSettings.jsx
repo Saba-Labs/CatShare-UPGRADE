@@ -5,6 +5,27 @@ import { FiEdit3, FiPackage, FiArchive, FiCheckCircle, FiX } from "react-icons/f
 import { useTheme } from "../context/ThemeContext";
 import { useSubscription } from "../context/SubscriptionContext";
 import { getAllThemes } from "../config/themeConfig";
+import "../components/SettingsDesktop.css";
+import "./ThemesSettings.desktop.css";
+
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+// Tracks the desktop breakpoint so desktop-only presentation (always-visible previews) can be chosen in JS.
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(DESKTOP_QUERY).matches
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia(DESKTOP_QUERY);
+    const handleChange = (e) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, []);
+
+  return isDesktop;
+}
 
 export default function ThemesSettings() {
   const navigate = useNavigate();
@@ -16,6 +37,7 @@ export default function ThemesSettings() {
   const [renderBoxVisible, setRenderBoxVisible] = useState(false);
   const [showRenderConfirm, setShowRenderConfirm] = useState(false);
   const renderBoxRef = useRef(null);
+  const isDesktop = useIsDesktop();
 
   // Get all available themes from theme config
   const themes = getAllThemes();
@@ -123,15 +145,15 @@ export default function ThemesSettings() {
     "https://cdn.builder.io/api/v1/image/assets%2F9de8f88039f043c2bb2e12760a839fad%2F7f2e888f655c4a6d8e8d286a6b93b85a?format=webp&width=800&height=1200";
 
   return (
-    <div className="w-full h-screen flex flex-col bg-slate-50 dark:bg-slate-950 relative selection:bg-red-100 dark:selection:bg-red-900/30">
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
+    <div className="sd-page ts-desk w-full h-screen flex flex-col bg-slate-50 dark:bg-slate-950 relative selection:bg-red-100 dark:selection:bg-red-900/30">
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0 lg:hidden">
         <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-100/40 dark:bg-blue-900/10 blur-[100px] rounded-full"></div>
         <div className="absolute bottom-[-5%] left-[-5%] w-[30%] h-[30%] bg-red-100/30 dark:bg-red-900/10 blur-[80px] rounded-full"></div>
       </div>
 
-      <div className="sticky top-0 h-[40px] bg-black z-50"></div>
+      <div className="sticky top-0 h-[40px] bg-black z-50 lg:hidden"></div>
 
-      <header className="sticky top-[40px] z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60 h-16 flex items-center gap-4 px-5 relative">
+      <header className="sticky top-[40px] z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60 h-16 flex items-center gap-4 px-5 relative lg:hidden">
         <button
           onClick={() => navigate("/settings")}
           className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all active:scale-95 shadow-sm border border-slate-200/50 dark:border-slate-700/50"
@@ -151,26 +173,57 @@ export default function ThemesSettings() {
         </button>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-3 sm:px-5 py-6 sm:py-8 pb-32 z-10">
-        <div className="max-w-xl mx-auto space-y-8 sm:space-y-12">
-          <div className="text-center space-y-3">
+      <header className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <nav className="sd-crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate("/settings")}>Settings</button>
+            <span aria-hidden="true">›</span>
+            <span>Themes</span>
+          </nav>
+          <h1 className="sd-title">Themes</h1>
+          <p className="sd-subtitle">Choose the look used for your product catalog and shared images</p>
+        </div>
+        <div className="sd-header__actions">
+          <button type="button" className="sd-btn sd-btn--ghost" onClick={() => navigate("/")}>
+            <MdOutlineHome size={16} aria-hidden />
+            Home
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 overflow-y-auto px-3 sm:px-5 py-6 sm:py-8 pb-32 lg:p-0 z-10">
+        <div className="sd-body max-w-xl mx-auto space-y-8 sm:space-y-12 lg:space-y-0 lg:flex lg:flex-col lg:gap-5">
+          <div className="text-center space-y-3 lg:hidden">
             <h2 className="text-xl sm:text-3xl font-bold sm:font-black text-slate-900 dark:text-white tracking-tighter">Choose Style</h2>
             <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm max-w-xs mx-auto font-medium">
               Pick the perfect aesthetic to showcase your unique product catalog
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:gap-6">
+          <div className="hidden lg:block sd-card">
+            <div className="sd-card__head">
+              <div>
+                <p className="sd-section-label">Appearance</p>
+                <h2 className="sd-card__title">Choose Style</h2>
+                <p className="sd-card__desc">Pick the perfect aesthetic to showcase your unique product catalog</p>
+              </div>
+              <span className="sd-pill sd-pill--muted">{themes.length} styles</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 sd-grid ts-theme-grid">
             {themes.map((theme) => {
               const sampleProduct = theme.id === "classic" ? classicProduct : glassProduct;
               const isGlassTheme = theme.id === "glass";
               const glassLocked = isGlassTheme && !isPro;
               const isExpanded = expandedThemeId === theme.id;
+              // Desktop always shows the larger preview; mobile keeps the expand/collapse behaviour.
+              const showDetails = isExpanded || isDesktop;
 
               return (
                 <div
                   key={theme.id}
-                  className={`group flex flex-col transition-all duration-500 rounded-[2.5rem] overflow-hidden border-2 ${
+                  className={`ts-theme-card ${selectedThemeId === theme.id ? "ts-theme-card--selected" : ""} group flex flex-col transition-all duration-500 rounded-[2.5rem] overflow-hidden border-2 ${
                     isExpanded
                       ? "bg-white dark:bg-slate-900 border-red-500/20 shadow-2xl shadow-red-500/10 ring-1 ring-red-500/5 p-4 sm:p-6"
                       : "bg-white/40 dark:bg-slate-900/40 border-slate-200/50 dark:border-slate-800/50 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm p-3 sm:p-4"
@@ -178,8 +231,10 @@ export default function ThemesSettings() {
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div
-                      className="flex items-center gap-2 sm:gap-4 cursor-pointer flex-1"
-                      onClick={() => setExpandedThemeId(isExpanded ? null : theme.id)}
+                      className="flex items-center gap-2 sm:gap-4 cursor-pointer lg:cursor-default flex-1"
+                      onClick={() => {
+                        if (!isDesktop) setExpandedThemeId(isExpanded ? null : theme.id);
+                      }}
                     >
                       <div className={`w-10 sm:w-12 h-10 sm:h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all duration-300 ${
                         selectedThemeId === theme.id
@@ -255,7 +310,7 @@ export default function ThemesSettings() {
                     </div>
                   </div>
 
-                  {isExpanded && (
+                  {showDetails && (
                     <div className="mt-8 animate-in fade-in slide-in-from-top-4 duration-500">
                       <div className="relative">
                         {selectedThemeId === theme.id && (
@@ -264,7 +319,7 @@ export default function ThemesSettings() {
                           </div>
                         )}
 
-                        <div className="flex justify-center mb-10 transform transition-transform duration-500 group-hover:scale-[1.02]">
+                        <div className="ts-preview flex justify-center mb-10 transform transition-transform duration-500 group-hover:scale-[1.02]">
                           {isGlassTheme ? (
                             <div
                               style={{
@@ -369,11 +424,9 @@ export default function ThemesSettings() {
                                     alignItems: "center",
                                     border: "2px solid rgba(255, 255, 255, 0.8)",
                                     borderRadius: "14px",
-                                    width: "calc(100% - 16px)",
-                                    marginTop: "-30px",
-                                    marginLeft: "16px",
-                                    marginRight: "16px",
-                                    marginBottom: "16px",
+                                    width: "100%",
+                                    marginTop: "8px",
+                                    marginBottom: "8px",
                                     boxShadow: "inset 0 2px 4px rgba(255, 255, 255, 0.5), inset 0 -2px 4px rgba(0, 0, 0, 0.08), 0 8px 32px rgba(0, 0, 0, 0.1)",
                                     position: "relative",
                                     zIndex: 2,
@@ -550,7 +603,7 @@ export default function ThemesSettings() {
                       )}
                         </div>
 
-                        <div className="p-4 sm:p-6 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-3xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm space-y-4">
+                        <div className="ts-info p-4 sm:p-6 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-3xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm space-y-4">
                           <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
                             {theme.description}
                           </p>
@@ -609,33 +662,35 @@ export default function ThemesSettings() {
 
           {/* Render Images Box - Moved here from above the grid */}
           {hasChanges && (
-            <div ref={renderBoxRef} className="p-4 bg-red-50 rounded-lg border border-red-200">
-              <p className="text-xs text-red-900 mb-3">
-                <span className="font-semibold">✓ Changes Detected</span>
-              </p>
-              <p className="text-xs text-red-800 mb-3">
-                You've changed your theme. Click below to render all images and apply this new theme to your shared images.
-              </p>
+            <div ref={renderBoxRef} className="p-4 lg:p-5 lg:rounded-[14px] lg:flex lg:items-center lg:justify-between lg:gap-6 bg-red-50 rounded-lg border border-red-200">
+              <div className="lg:min-w-0">
+                <p className="text-xs text-red-900 mb-3 lg:mb-1">
+                  <span className="font-semibold">✓ Changes Detected</span>
+                </p>
+                <p className="text-xs text-red-800 mb-3 lg:mb-0">
+                  You've changed your theme. Click below to render all images and apply this new theme to your shared images.
+                </p>
+              </div>
               <button
                 onClick={() => {
                   setShowRenderConfirm(true);
                 }}
-                className="w-full px-4 py-2 bg-red-900 text-white text-sm rounded-lg hover:bg-red-950 transition font-medium"
+                className="w-full lg:w-auto lg:shrink-0 lg:px-6 px-4 py-2 bg-red-900 text-white text-sm rounded-lg hover:bg-red-950 transition font-medium"
               >
                 Render All Images
               </button>
             </div>
           )}
 
-          <div className="relative group p-1 rounded-[2.5rem] bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 shadow-2xl">
-            <div className="bg-white dark:bg-slate-900 rounded-[2.4rem] p-8 space-y-5 text-center relative overflow-hidden">
+          <div className="relative group p-1 rounded-[2.5rem] lg:rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 shadow-2xl lg:shadow-md">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.4rem] lg:rounded-[0.9rem] p-8 lg:p-5 space-y-5 lg:space-y-0 lg:flex lg:items-center lg:gap-5 text-center lg:text-left relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-3xl rounded-full"></div>
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-50 dark:bg-amber-900/20 rounded-3xl mb-2 text-3xl shadow-inner border border-amber-200/50">✨</div>
-              <div className="space-y-2">
+              <div className="inline-flex items-center justify-center w-16 h-16 lg:w-14 lg:h-14 lg:shrink-0 lg:mb-0 lg:rounded-2xl lg:text-2xl bg-amber-50 dark:bg-amber-900/20 rounded-3xl mb-2 text-3xl shadow-inner border border-amber-200/50">✨</div>
+              <div className="space-y-2 lg:flex-1 lg:min-w-0">
                 <h3 className="text-base sm:text-xl font-bold sm:font-black text-slate-900 dark:text-white tracking-tight">More Themes Coming</h3>
                 <p className="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 font-medium leading-relaxed px-2 sm:px-4">We're crafting new breathtaking layouts to give your products the spotlight they deserve.</p>
               </div>
-              <div className="pt-2">
+              <div className="pt-2 lg:pt-0 lg:shrink-0">
                 <span className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 text-[8px] sm:text-[10px] font-bold sm:font-black uppercase tracking-[0.2em]">Stay Tuned</span>
               </div>
             </div>

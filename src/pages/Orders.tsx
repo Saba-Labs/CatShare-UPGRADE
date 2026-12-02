@@ -1,3 +1,4 @@
+import PopupLayer from '../components/PopupLayer';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -279,7 +280,7 @@ function OrdersFilterPopup({
     (sourceFilter !== 'all' ? 1 : 0) + (catalogueFilter !== 'all' ? 1 : 0);
 
   return (
-    <>
+    <PopupLayer>
       <div className="orders-filter-backdrop" onClick={onClose} aria-hidden />
 
       <div
@@ -370,7 +371,7 @@ function OrdersFilterPopup({
           </button>
         </div>
       </div>
-    </>
+    </PopupLayer>
   );
 }
 

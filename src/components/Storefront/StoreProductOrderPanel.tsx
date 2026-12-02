@@ -23,7 +23,9 @@ import {
 } from './storefrontOrderHelpers';
 import { shouldUseProductMediaGallery } from '../../utils/productGallery';
 import { formatQuantitySlabRange, type QuantityPriceSlab } from '../../utils/quantityPricingUtils';
-import { IconImage, MoqHint, PackHint } from './StorefrontIcons';
+import { IconImage, IconShare, MoqHint, PackHint } from './StorefrontIcons';
+import { buildStorefrontPublicUrl } from '../../utils/storefrontDomain';
+import { productPagePath } from '../../utils/websiteStorefront';
 import ProductDescriptionView from '../ProductDescriptionView';
 import './store-product-order-page.css';
 
@@ -223,6 +225,22 @@ export default function StoreProductOrderPanel({
       <ProductDescriptionView html={product.description} />
     ) : null;
 
+  const handleShareProduct = async () => {
+    const url = `${buildStorefrontPublicUrl(store.storeSlug)}${productPagePath(store.storeSlug, product, true)}`;
+    try {
+      await navigator.share({ title: product.name, url });
+      return;
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      alert('Product link copied to clipboard.');
+    } catch {
+      alert(`Copy this link:\n\n${url}`);
+    }
+  };
+
   const orderSection = showQuantitySelector ? (
     <div className="sv-drawer-qty-section sv-order-qty-card">
       <div className="sv-drawer-qty-header">
@@ -241,13 +259,18 @@ export default function StoreProductOrderPanel({
           <div className="sv-drawer-total">{fmt(price * quantity, currencySymbol)}</div>
         </div>
       </div>
-      <button
-        type="button"
-        className={`sv-drawer-done${ctaStyle === 'outline' ? ' sv-drawer-done--outline' : ''}`}
-        onClick={onDone}
-      >
-        {orderCtaLabel}
-      </button>
+      <div className="sv-drawer-done-row">
+        <button type="button" className="sv-drawer-share" onClick={handleShareProduct} aria-label="Share product link">
+          <IconShare size={18} />
+        </button>
+        <button
+          type="button"
+          className={`sv-drawer-done${ctaStyle === 'outline' ? ' sv-drawer-done--outline' : ''}`}
+          onClick={onDone}
+        >
+          {orderCtaLabel}
+        </button>
+      </div>
     </div>
   ) : (
     <button

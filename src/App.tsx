@@ -104,6 +104,7 @@ import {
   OFFLINE_CLOUD_WRITE_TOAST,
 } from "./utils/cloudWritePolicy";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import SettingsLayout from "./components/SettingsLayout";
 import { authService } from "./services/authService";
 import { SubscriptionProvider } from "./context/SubscriptionContext";
 import RenderingOverlay from "./RenderingOverlay";
@@ -114,6 +115,7 @@ import { DEFAULT_CATALOGUES, getAllCatalogues, getCataloguesDefinition, setCatal
 import { ThemeProvider } from "./context/ThemeContext";
 import GlassThemeProGate from "./components/GlassThemeProGate";
 import { SyncProgressModal } from "./components/SyncProgressModal";
+import PopupLayer from "./components/PopupLayer";
 import { SyncBusyOverlay } from "./components/SyncBusyOverlay";
 import { resolveStoreSlugFromHostname } from "./utils/storefrontDomain";
 import { isSellerStorefrontHost } from "./utils/sellerStorefrontHost";
@@ -2617,6 +2619,13 @@ if (user?.uid && !authService.isOfflineGuest()) {
           path="/settings"
           element={
             <ProtectedRoute>
+              <SettingsLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route
+            index
+            element={
               <Settings
                 darkMode={darkMode}
                 setDarkMode={setDarkMode as any}
@@ -2631,65 +2640,16 @@ if (user?.uid && !authService.isOfflineGuest()) {
                 showTutorial={showTutorial}
                 setShowTutorial={setShowTutorial}
               />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/appearance"
-          element={
-            <ProtectedRoute>
-              <AppearanceSettings darkMode={darkMode} setDarkMode={setDarkMode as any} />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/themes"
-          element={
-            <ProtectedRoute>
-              <ThemesSettings />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/watermark"
-          element={
-            <ProtectedRoute>
-              <WatermarkSettings />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/fields"
-          element={
-            <ProtectedRoute>
-              <FieldsSettings />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/currency"
-          element={
-            <ProtectedRoute>
-              <CurrencySettings />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/pro"
-          element={
-            <ProtectedRoute>
-              <ProInfo />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/settings/pro/manage"
-          element={
-            <ProtectedRoute>
-              <ProSubscriptionManage />
-            </ProtectedRoute>
-          }
-        />
+            }
+          />
+          <Route path="appearance" element={<AppearanceSettings darkMode={darkMode} setDarkMode={setDarkMode as any} />} />
+          <Route path="themes" element={<ThemesSettings />} />
+          <Route path="watermark" element={<WatermarkSettings />} />
+          <Route path="fields" element={<FieldsSettings />} />
+          <Route path="currency" element={<CurrencySettings />} />
+          <Route path="pro" element={<ProInfo />} />
+          <Route path="pro/manage" element={<ProSubscriptionManage />} />
+        </Route>
         <Route
           path="/account"
           element={

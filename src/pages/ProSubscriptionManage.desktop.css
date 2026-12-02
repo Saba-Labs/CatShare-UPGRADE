@@ -1,0 +1,77 @@
+/* Desktop-only layout for the Manage subscription page. Everything sits inside the lg breakpoint so mobile is unaffected. */
+@media (min-width: 1024px) {
+  .pro-manage-root {
+    background: #f6f8fc;
+  }
+
+  .sd-body.pro-manage-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      "error error"
+      "hero hero"
+      "benefits actions"
+      "back back";
+    column-gap: 20px;
+    row-gap: 0;
+    align-items: start;
+    max-width: 1080px;
+  }
+
+  .sd-body.pro-manage-body > * {
+    min-width: 0;
+    margin: 0 0 20px !important;
+  }
+
+  .pro-manage-error {
+    grid-area: error;
+  }
+
+  .pro-manage-hero {
+    grid-area: hero;
+    padding: 24px 26px !important;
+    border: 1px solid #dbeafe !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .pro-manage-rows {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .pro-manage-progress {
+    grid-column: 1 / -1;
+  }
+
+  .pro-manage-benefits {
+    grid-area: benefits;
+    padding: 22px 24px !important;
+    border: 1px solid #e1e6ed !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .pro-manage-actions {
+    grid-area: actions;
+    padding: 22px 24px !important;
+    border: 1px solid #e1e6ed !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  /* Without a benefits card (non-Pro users), the actions panel spans the full width as a row of buttons. */
+  .pro-manage-actions--full {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  .pro-manage-actions--full > div:last-child {
+    flex-direction: row !important;
+  }
+
+  .pro-manage-back {
+    grid-area: back;
+  }
+}

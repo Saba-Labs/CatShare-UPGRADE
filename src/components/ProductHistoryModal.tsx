@@ -13,6 +13,7 @@ import {
   areProductHistoryValuesEqual,
 } from "../utils/productHistory";
 import { fetchProductHistory } from "../services/productHistoryCloud";
+import { syncQueue } from "../services/syncQueue";
 
 type ProductHistoryModalProps = {
   productId: string;
@@ -161,6 +162,8 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
   const [entries, setEntries] = useState<ProductHistoryEntry[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [deletingEntryId, setDeletingEntryId] = useState<string | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [hasPendingSync, setHasPendingSync] = useState(false);
   const userId = getPersistedAuthUserId() || undefined;
   const catalogueLabels = useMemo(
     () => new Map(getAllCatalogues(userId).map((catalogue) => [catalogue.id, catalogue.label])),
@@ -176,8 +179,19 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
       const changedProductId = (event as CustomEvent<{ productId?: string }>).detail?.productId;
       if (!changedProductId || String(changedProductId) === String(productId)) refresh();
     };
+    const refreshSyncStatus = () => {
+      setHasPendingSync(syncQueue.getQueue().some((item) =>
+        item.userId === userId && item.status !== "succeeded" && (
+          (item.type === "productHistory" && Array.isArray(item.data) && item.data.some((entry: ProductHistoryEntry) => String(entry.productId) === String(productId))) ||
+          (item.type === "productHistoryEntryDelete" && String(item.data.productId) === String(productId))
+        )
+      ));
+    };
     refresh();
+    refreshSyncStatus();
     window.addEventListener("product-history-changed", handleHistoryChange);
+    window.addEventListener("sync-queue-change", refreshSyncStatus);
+    setCloudStatus(userId ? "loading" : "unavailable");
 
     if (userId) {
       fetchProductHistory(userId, String(productId))
@@ -186,12 +200,15 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
           const localEntries = readProductHistory(userId, productId);
           const cloudIds = new Set(cloudEntries.map((entry) => entry.id));
           mergeProductHistory(userId, productId, cloudEntries);
+          setCloudStatus("ready");
           queueProductHistorySync(
             userId,
             localEntries.filter((entry) => !cloudIds.has(entry.id))
           );
         })
         .catch((error) => {
+          if (!active) return;
+          setCloudStatus("unavailable");
           console.debug("Product history cloud fetch failed; showing local history:", error);
         });
     }
@@ -199,6 +216,7 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
     return () => {
       active = false;
       window.removeEventListener("product-history-changed", handleHistoryChange);
+      window.removeEventListener("sync-queue-change", refreshSyncStatus);
     };
   }, [open, productId, userId]);
 
@@ -242,7 +260,19 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
         </header>
 
         <div className="overflow-y-auto p-4 sm:p-5">
-          {entries.length === 0 ? (
+          {cloudStatus === "unavailable" && (
+            <p role="status" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              Cloud history is unavailable. Showing history saved on this device; reconnect and reopen History to try again.
+            </p>
+          )}
+          {cloudStatus === "ready" && hasPendingSync && (
+            <p role="status" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              Some history changes are waiting to sync and may not appear on other devices yet.
+            </p>
+          )}
+          {cloudStatus === "loading" && entries.length === 0 ? (
+            <p role="status" className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">Loading history…</p>
+          ) : entries.length === 0 ? (
             <div className="py-12 text-center">
               <FiClock className="mx-auto mb-3 text-gray-400" size={24} />
               <p className="text-sm font-medium text-gray-700 dark:text-gray-200">No changes recorded yet</p>

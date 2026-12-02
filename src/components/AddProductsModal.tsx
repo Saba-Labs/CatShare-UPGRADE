@@ -10,6 +10,7 @@ import { isProductEnabledForCatalogue, setProductEnabledForCatalogue } from "../
 import { saveProducts } from "../config/productUtils";
 import { productImageDisplayUrl } from "../utils/imageUrl";
 import { useCloudWriteGate } from "../hooks/useCloudWriteGate";
+import PopupLayer from "./PopupLayer";
 import { recordBulkProductHistory, recordProductHistory } from "../utils/productHistory";
 
 interface AddProductsModalProps {
@@ -196,6 +197,7 @@ useEffect(() => {
   if (!isOpen) return null;
 
   return (
+    <PopupLayer>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div
         className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in duration-200"
@@ -265,5 +267,6 @@ useEffect(() => {
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }
