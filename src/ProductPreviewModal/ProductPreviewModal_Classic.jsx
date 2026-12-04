@@ -18,6 +18,7 @@ import {
   getEffectiveWatermarkPosition,
 } from "../utils/freeTierWatermark";
 import { getCurrentCurrencySymbol, onCurrencyChange } from "../utils/currencyUtils";
+import PopupLayer from "../components/PopupLayer";
 import { getPriceUnits } from "../utils/priceUnitsUtils";
 import { resolveListOfferEffective, STRUCK_LIST_PRICE_STYLE } from "../utils/offerPriceUtils";
 import {
@@ -806,8 +807,9 @@ export default function ProductPreviewModal_Classic({
 
   return (
     <>
+      <PopupLayer>
       <div
-        className="fixed inset-0 backdrop-blur-xl bg-black/75 flex items-center justify-center z-50 pointer-events-auto"
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-auto"
         onClick={onClose}
         role="presentation"
       >
@@ -1152,6 +1154,7 @@ export default function ProductPreviewModal_Classic({
           </AnimatePresence>
         </div>
       </div>
+      </PopupLayer>
 
       {/* Full Screen Image Viewer */}
       {showFullScreenImage && (
@@ -1169,7 +1172,8 @@ export default function ProductPreviewModal_Classic({
 
       {/* Share Result Modal */}
       {shareResult && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
           <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
             <div className="flex justify-center mb-4">
               {shareResult.status === "success" ? (
@@ -1195,10 +1199,12 @@ export default function ProductPreviewModal_Classic({
             </button>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {/* Shelf Modal - Overlay on top of preview */}
       {showShelfModal && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => setShowShelfModal(false)}
@@ -1231,6 +1237,7 @@ export default function ProductPreviewModal_Classic({
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
     </>
   );

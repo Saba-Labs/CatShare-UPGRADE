@@ -15,6 +15,7 @@ import {
   getEffectiveWatermarkPosition,
 } from "../utils/freeTierWatermark";
 import { getCurrentCurrencySymbol, onCurrencyChange } from "../utils/currencyUtils";
+import PopupLayer from "../components/PopupLayer";
 import { resolveListOfferEffective, STRUCK_LIST_PRICE_STYLE } from "../utils/offerPriceUtils";
 import {
   getProductImageUrls,
@@ -442,8 +443,9 @@ export default function ProductPreviewModal_Glass({
 
   return (
     <>
+      <PopupLayer>
       <div
-        className="fixed inset-0 backdrop-blur-xl bg-black/75 flex items-center justify-center z-50 pointer-events-auto"
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-auto"
         onClick={onClose}
         role="presentation"
       >
@@ -856,10 +858,12 @@ export default function ProductPreviewModal_Glass({
           </AnimatePresence>
         </div>
       </div>
+      </PopupLayer>
 
       {/* Share Result Modal */}
       {shareResult && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
           <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
             <div className="flex justify-center mb-4">
               {shareResult.status === "success" ? (
@@ -885,10 +889,12 @@ export default function ProductPreviewModal_Glass({
             </button>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {/* Shelf Modal */}
       {showShelfModal && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => setShowShelfModal(false)}
@@ -921,6 +927,7 @@ export default function ProductPreviewModal_Glass({
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
     </>
   );

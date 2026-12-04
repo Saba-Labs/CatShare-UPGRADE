@@ -24,6 +24,7 @@ import { syncUserSettings } from '../services/supabaseSync';
 import { useCloudWriteGate } from '../hooks/useCloudWriteGate';
 import { uploadProductImageToR2 } from '../services/r2Upload';
 import { parseWhatsAppNumber } from '../data/whatsappCountryCodes';
+import PopupLayer from '../components/PopupLayer';
 import {
   type BusinessProfile,
   EMPTY_BUSINESS_PROFILE,
@@ -724,7 +725,8 @@ export default function Account() {
 
           {/* Delete confirmation modal */}
           {showDeleteConfirm && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <PopupLayer>
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -773,6 +775,7 @@ export default function Account() {
                 </div>
               </motion.div>
             </div>
+            </PopupLayer>
           )}
         </motion.div>
       </main>

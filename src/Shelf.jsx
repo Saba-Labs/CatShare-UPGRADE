@@ -12,6 +12,7 @@ import { deleteAllDeletedProducts, deleteProductFromSupabase } from "./services/
 import { useSync } from "./context/SyncContext";
 import { useCloudWriteGate } from "./hooks/useCloudWriteGate";
 import { SyncBusyOverlay } from "./components/SyncBusyOverlay";
+import PopupLayer from "./components/PopupLayer";
 
 /** Full-screen delete spinner: show max this long; Supabase/R2/local cleanup may continue after. */
 const SHELF_DELETE_OVERLAY_MS = 2000;
@@ -352,6 +353,7 @@ export default function Shelf({ deletedProducts, setDeletedProducts, setProducts
       />
 
       {showDeleteConfirm && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => setShowDeleteConfirm(false)}
@@ -382,9 +384,11 @@ export default function Shelf({ deletedProducts, setDeletedProducts, setProducts
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {showDeleteAllConfirm && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => setShowDeleteAllConfirm(false)}
@@ -418,6 +422,7 @@ export default function Shelf({ deletedProducts, setDeletedProducts, setProducts
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
     </div>
   );

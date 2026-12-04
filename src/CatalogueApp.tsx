@@ -1988,7 +1988,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
       {showShelfConfirm && (
         <PopupLayer>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
           onClick={() => {
             setShowShelfConfirm(false);
             setShelfTarget(null);
@@ -2111,7 +2111,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
 
       {confirmToggleStock && (
         <PopupLayer>
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
+        <div className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
           <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
             <h2 className="text-lg font-semibold text-gray-800 mb-3">Heads up!</h2>
             <p className="text-sm text-gray-600 mb-2">

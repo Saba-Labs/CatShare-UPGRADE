@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import PopupLayer from './PopupLayer';
 
 export type SyncProgressModalProps = {
   open: boolean;
@@ -38,13 +39,14 @@ export function SyncProgressModal({
   const p = Math.min(100, Math.max(0, Math.round(percent)));
 
   return (
+    <PopupLayer>
     <div
       className={`fixed inset-0 ${zClassName} flex items-center justify-center px-4 py-6`}
       role="alertdialog"
       aria-busy="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[3px]" aria-hidden="true" />
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
       <div
         className="relative w-full max-w-sm overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_16px_40px_-12px_rgba(15,23,42,0.12)] sm:p-8 max-h-[90vh]"
       >
@@ -106,5 +108,6 @@ export function SyncProgressModal({
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }

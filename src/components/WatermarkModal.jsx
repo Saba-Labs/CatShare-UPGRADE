@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { MdClose } from "react-icons/md";
+import PopupLayer from "./PopupLayer";
 
 export default function WatermarkModal({ isOpen, onClose, showWatermark, setShowWatermark, watermarkText, setWatermarkText }) {
   const [editingWatermarkText, setEditingWatermarkText] = useState(watermarkText);
@@ -36,8 +37,9 @@ export default function WatermarkModal({ isOpen, onClose, showWatermark, setShow
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end z-50">
-      <div className="bg-white w-full rounded-t-2xl p-6 max-h-[90vh] overflow-y-auto">
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm lg:items-center lg:px-4">
+      <div className="bg-white w-full max-w-lg rounded-t-2xl lg:rounded-2xl p-6 max-h-[90vh] overflow-y-auto shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between mb-6 sticky top-0 bg-white">
           <h2 className="text-xl font-bold text-gray-800">Watermark</h2>
@@ -138,5 +140,6 @@ export default function WatermarkModal({ isOpen, onClose, showWatermark, setShow
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }

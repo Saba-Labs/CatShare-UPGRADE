@@ -7,6 +7,7 @@ import {
   FREE_MAX_SHARE_LINK_PER_DAY,
   TRIAL_DAYS_UI_FALLBACK,
 } from "../config/freeTierLimits";
+import PopupLayer from "./PopupLayer";
 
 export default function ProModal({ isOpen, onClose }) {
   if (!isOpen) return null;
@@ -26,8 +27,9 @@ export default function ProModal({ isOpen, onClose }) {
   ];
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end z-50">
-      <div className="bg-white w-full rounded-t-2xl p-6 max-h-[90vh] overflow-y-auto">
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm lg:items-center lg:px-4">
+      <div className="bg-white w-full max-w-lg rounded-t-2xl lg:rounded-2xl p-6 max-h-[90vh] overflow-y-auto shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between mb-6 sticky top-0 bg-white">
           <div className="flex items-center gap-2">
@@ -128,5 +130,6 @@ export default function ProModal({ isOpen, onClose }) {
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }

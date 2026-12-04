@@ -2265,6 +2265,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
 
       {/* Offline sync opt-in (choices only when not syncing) */}
       {showOfflineSyncModal && user?.uid && !syncNowLoading && (
+        <PopupLayer>
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center px-4 py-6"
           role="dialog"
@@ -2390,6 +2391,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
               </>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       <ToastContainer />
@@ -2419,8 +2421,9 @@ if (user?.uid && !authService.isOfflineGuest()) {
 
       {/* Auth invalid: refresh token revoked — re-login required (not slow network) */}
       {user?.sessionExpired === true && (
+        <PopupLayer>
         <div className="fixed inset-0 z-[140] flex items-center justify-center px-4 py-6" role="dialog" aria-label="Sign in required">
-          <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" aria-hidden="true" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
           <div className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 sm:p-7">
             <div className="flex justify-center mb-4">
               <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
@@ -2452,6 +2455,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
             </button>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       <RenderingOverlay
@@ -2462,6 +2466,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
 
       {/* Global Success/Error Popup after rendering completes */}
       {renderResult && (
+        <PopupLayer>
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
           <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
             <div className="flex justify-center mb-4">
@@ -2493,6 +2498,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
             </button>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {showTutorial && (

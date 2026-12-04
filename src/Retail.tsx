@@ -18,6 +18,7 @@ import { logProductAdded, logProductEdited, logProductDeleted } from "./config/a
 import { getPersistedAuthUserId } from "./utils/authUserId";
 import { safeGetFromStorage, safeSetInStorage, getStorageKey } from "./utils/safeStorage";
 import { productImageDisplayUrl } from "./utils/imageUrl";
+import PopupLayer from "./components/PopupLayer";
 
 export default function Retail({ products = [] }) {
   const navigate = useNavigate();
@@ -652,7 +653,8 @@ export default function Retail({ products = [] }) {
       </main>
 
       {showPullModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
           <div className="bg-white rounded-2xl shadow-xl p-4 w-full max-w-2xl">
             <h3 className="text-lg font-semibold mb-3">Pull products from Products</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-auto mb-3">
@@ -686,10 +688,12 @@ export default function Retail({ products = [] }) {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {showSettings && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
           <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
             <h3 className="text-lg font-semibold mb-3">Retail Settings</h3>
             <div className="mb-4">
@@ -702,9 +706,11 @@ export default function Retail({ products = [] }) {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {processing && (
+  <PopupLayer>
   <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm">
     <div className="bg-white rounded-xl shadow-xl px-6 py-4 text-center animate-fadeIn space-y-3 w-64">
       <div className="text-lg font-semibold text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">
@@ -721,6 +727,7 @@ export default function Retail({ products = [] }) {
       <div className="text-xs text-gray-400">Please wait…</div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
       {previewProductRetail && (

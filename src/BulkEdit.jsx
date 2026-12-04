@@ -17,6 +17,7 @@ import {
   isCatalogueLinkedToWarehouse,
 } from "./utils/catalogueWarehouseStock";
 import { saveProducts, setFieldValue, setUnitValue } from "./config/productUtils";
+import PopupLayer from "./components/PopupLayer";
 import { descriptionToBulkEditPlainText } from "./utils/productDescriptionHtml";
 import { recordBulkProductHistory } from "./utils/productHistory";
 import BulkDescriptionField from "./components/BulkDescriptionField";
@@ -903,7 +904,8 @@ useEffect(() => {
   // Catalogue selection step
   if (step === "catalogue") {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm px-4"
+      <PopupLayer>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
       onClick={onClose}
       >
   <div className="bg-white border border-slate-200/90 p-6 sm:p-7 rounded-2xl shadow-2xl w-full max-w-md"
@@ -997,7 +999,7 @@ useEffect(() => {
     </div>
   </div>
 </div>
-
+      </PopupLayer>
     );
   }
 
@@ -1005,18 +1007,21 @@ useEffect(() => {
     // If we have initialCatalogueId but data not loaded yet, show loading
     if (initialCatalogueId && !dataLoaded) {
       return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white border border-slate-200 px-8 py-6 rounded-2xl shadow-xl">
             <div className="text-center text-sm font-medium text-slate-600">Loading…</div>
           </div>
         </div>
+        </PopupLayer>
       );
     }
 
     // If data is loaded but no visible products
     if (initialCatalogueId && dataLoaded && products.length === 0 && allProducts.length > 0) {
       return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm px-4"
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
         onClick={onClose}
         >
           <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-2xl shadow-2xl w-full max-w-sm text-center"
@@ -1055,11 +1060,13 @@ useEffect(() => {
             </div>
           </div>
         </div>
+        </PopupLayer>
       );
     }
 
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm px-3 sm:px-4 py-6"
+      <PopupLayer>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6"
       onClick={onClose}
       >
   <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl"
@@ -1126,7 +1133,7 @@ useEffect(() => {
     </div>
   </div>
 </div>
-
+      </PopupLayer>
     );
   }
   return (
@@ -1240,7 +1247,8 @@ useEffect(() => {
         </button>
       </div>
       {showRenderPopup && (
-  <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+  <PopupLayer>
+  <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
     <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-2xl shadow-2xl w-full max-w-sm text-center">
       <h2 className="text-lg font-bold text-slate-900 mb-2">Render images?</h2>
 
@@ -1278,10 +1286,12 @@ useEffect(() => {
       </div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
 {confirmDialog.show && (
-  <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 flex items-center justify-center px-4">
+  <PopupLayer>
+  <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
     <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-2xl shadow-2xl w-full max-w-sm text-center">
       <h2 className="text-lg font-bold text-slate-900 mb-3">Fill from Master catalogue?</h2>
 
@@ -1308,6 +1318,7 @@ useEffect(() => {
       </div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
     </div>

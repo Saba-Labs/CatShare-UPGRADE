@@ -1,0 +1,15 @@
+---
+description: Desktop popup overlays must use the shared PopupLayer blur
+globs: src/**/*.{tsx,jsx}
+alwaysApply: false
+---
+
+# Desktop popups
+
+Every centered dialog, confirm, sheet, or modal in the admin app must use `PopupLayer` from `src/components/PopupLayer.tsx`.
+
+- Wrap the overlay with `<PopupLayer>` (it portals to `document.body` and blurs the desktop sidebar and main area).
+- Backdrop classes: `fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm`.
+- Stack a second dialog with `z-[110]` or higher, still inside `PopupLayer`.
+- Do not build a new overlay with `createPortal` + `useDesktopPopupBlur`. Use `PopupLayer` (or `AppPopup`).
+- Full-screen editors (media editor, bulk editor table, crop screens) are not popups. Dialogs opened from them still use `PopupLayer`.

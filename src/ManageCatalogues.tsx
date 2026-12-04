@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
-import { useDesktopPopupBlur } from "./hooks/useDesktopPopupBlur";
+import PopupLayer from "./components/PopupLayer";
 import { type Catalogue } from "./config/catalogueConfig";
 import {
   addCatalogue,
@@ -62,7 +61,6 @@ export default React.memo(function ManageCatalogues({
   const { user } = useAuth();
   const { guardCloudWrite } = useCloudWriteGate();
   const { isPro } = useSubscription();
-  useDesktopPopupBlur(true);
   const [catalogues, setCatalogues] = useState<Catalogue[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState<Catalogue | null>(null);
@@ -401,7 +399,8 @@ export default React.memo(function ManageCatalogues({
     setFormError("");
   };
 
-  return createPortal(
+  return (
+    <PopupLayer>
     <>
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
@@ -795,7 +794,7 @@ export default React.memo(function ManageCatalogues({
           </div>
         </div>
       )}
-    </>,
-    document.body
+    </>
+    </PopupLayer>
   );
 });

@@ -1,6 +1,7 @@
 import React from 'react';
 import Lottie from 'lottie-react';
 import syncAnimationData from '../loading.json';
+import PopupLayer from './PopupLayer';
 
 type Props = {
   title?: string;
@@ -16,8 +17,9 @@ export function SyncBusyOverlay({
   zClassName = 'z-[120]',
 }: Props) {
   return (
+    <PopupLayer>
     <div
-      className={`fixed inset-0 ${zClassName} flex flex-col items-center justify-center bg-black/50 pointer-events-auto`}
+      className={`fixed inset-0 ${zClassName} flex flex-col items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-auto`}
       role="status"
       aria-live="polite"
       aria-busy="true"
@@ -32,5 +34,6 @@ export function SyncBusyOverlay({
         <p className="text-white/60 text-sm mt-1 text-center px-4">{subtitle}</p>
       ) : null}
     </div>
+    </PopupLayer>
   );
 }

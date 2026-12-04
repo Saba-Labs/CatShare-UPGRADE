@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { useDesktopPopupBlur } from '../../../hooks/useDesktopPopupBlur';
 import { FiCalendar, FiCheck, FiChevronLeft, FiChevronRight, FiClock, FiGrid, FiPackage, FiPercent, FiPlus, FiShoppingBag, FiTag, FiTrash2, FiTruck, FiX } from 'react-icons/fi';
+import PopupLayer from '../../../components/PopupLayer';
 import ToggleSwitch from './ToggleSwitch';
 import ConfirmDialog from './ConfirmDialog';
 import {
@@ -584,16 +583,16 @@ function StoreModal({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
-  useDesktopPopupBlur(true);
 
-  return createPortal(
+  return (
+    <PopupLayer>
     <div
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       role="presentation"
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         aria-label="Close dialog"
         onClick={onClose}
       />
@@ -637,8 +636,8 @@ function StoreModal({
           </div>
         ) : null}
       </div>
-    </div>,
-    document.body
+    </div>
+    </PopupLayer>
   );
 }
 

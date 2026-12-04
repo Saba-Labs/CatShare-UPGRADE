@@ -1,5 +1,6 @@
 import React from "react";
 import { MdClose } from "react-icons/md";
+import PopupLayer from "./PopupLayer";
 
 export default function AppearanceModal({ isOpen, onClose, darkMode, setDarkMode }) {
   if (!isOpen) return null;
@@ -9,8 +10,9 @@ export default function AppearanceModal({ isOpen, onClose, darkMode, setDarkMode
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end z-50">
-      <div className="bg-white w-full rounded-t-2xl p-6 animate-in slide-in-from-bottom-2">
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm lg:items-center lg:px-4">
+      <div className="bg-white w-full max-w-lg rounded-t-2xl lg:rounded-2xl p-6 animate-in slide-in-from-bottom-2 shadow-lg">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-gray-800">Appearance</h2>
@@ -60,5 +62,6 @@ export default function AppearanceModal({ isOpen, onClose, darkMode, setDarkMode
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }

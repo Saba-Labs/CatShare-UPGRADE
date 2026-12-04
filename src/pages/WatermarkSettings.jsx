@@ -13,6 +13,7 @@ import {
   getEffectiveWatermarkText,
   getEffectiveWatermarkPosition,
 } from "../utils/freeTierWatermark";
+import PopupLayer from "../components/PopupLayer";
 
 export default function WatermarkSettings() {
   const { user } = useAuth();
@@ -669,8 +670,9 @@ export default function WatermarkSettings() {
 
       {/* Render Confirmation Modal */}
       {showRenderConfirm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-lg px-4">
-          <div className="backdrop-blur-xl bg-white/70 border border-white/40 p-6 rounded-2xl shadow-2xl w-full max-w-sm text-center">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+          <div className="bg-white border border-gray-100 p-6 rounded-2xl shadow-2xl w-full max-w-sm text-center">
             <p className="text-lg font-medium text-gray-800 mb-4">Render all product images?</p>
 
             <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4 text-left">
@@ -705,6 +707,7 @@ export default function WatermarkSettings() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
     </div>
   );

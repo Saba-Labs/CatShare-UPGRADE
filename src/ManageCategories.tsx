@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { FiPlus, FiEdit2, FiTrash2, FiX, FiSearch, FiArrowLeft } from 'react-icons/fi';
 import { MdOutlineHome } from 'react-icons/md';
+import PopupLayer from './components/PopupLayer';
 import { useAuth } from './context/AuthContext';
 import { syncCategories, syncProducts } from './services/supabaseSync';
 import { logCategoryManaged } from './config/analyticsEvents';
@@ -439,8 +440,9 @@ export default function ManageCategories() {
 
       {/* Add / Edit Category Modal */}
       {form && (
+        <PopupLayer>
         <div
-          className="fixed inset-0 bg-black/50 z-[65] flex items-end lg:items-center lg:justify-center"
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm lg:items-center"
           onClick={closeForm}
         >
           <div
@@ -548,11 +550,13 @@ export default function ManageCategories() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm !== null && (
-        <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-xl shadow-lg p-6 max-w-sm mx-4">
             <h3 className="text-lg font-bold text-gray-900 mb-2">Delete Category?</h3>
             <p className="text-gray-600 text-sm mb-6">
@@ -579,12 +583,14 @@ export default function ManageCategories() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {/* Category Detail Modal */}
       {selectedCategory && (
-        <div className="fixed inset-0 bg-black/50 z-[60] flex items-end lg:items-center lg:justify-center">
-          <div className="bg-white w-full rounded-t-2xl h-[90vh] flex flex-col lg:h-[80vh] lg:max-w-2xl lg:rounded-2xl">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm lg:items-center">
+          <div className="bg-white w-full rounded-t-2xl h-[90vh] flex flex-col lg:h-[80vh] lg:max-w-2xl lg:rounded-2xl shadow-lg">
             <div className="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between z-40">
               <h2 className="text-xl font-bold text-gray-900">{selectedCategory}</h2>
               <div className="flex items-center gap-2">
@@ -683,6 +689,7 @@ export default function ManageCategories() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
     </div>
   );

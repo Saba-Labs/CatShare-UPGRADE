@@ -17,6 +17,7 @@ import { getProductFieldValue, getProductUnitValue } from "../config/fieldMigrat
 import { getPersistedAuthUserId } from "../utils/authUserId";
 import { createProductEditHistoryChanges, recordProductHistory } from "../utils/productHistory";
 import ProductHistoryModal from "../components/ProductHistoryModal";
+import PopupLayer from "../components/PopupLayer";
 import {
   safeGetFromStorage,
   safeSetInStorage,
@@ -216,7 +217,8 @@ function ColorPickerModal({ value, onChange, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-3">
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-3">
       <div className="bg-white rounded-lg shadow-lg p-3 w-full" style={{ maxWidth: "320px" }}>
         <h2 className="font-bold text-lg mb-3">Choose Color</h2>
 
@@ -325,6 +327,7 @@ function ColorPickerModal({ value, onChange, onClose }) {
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }
 
@@ -2903,7 +2906,8 @@ if (migratedProduct.suggestedColors?.length > 0) {
 
       {/* Variant Details Modal */}
       {showVariantDetailsModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm p-4 sm:items-center">
           <motion.div
             initial={{ y: 100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -2982,6 +2986,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
             </div>
           </motion.div>
         </div>
+        </PopupLayer>
       )}
 
     </div>

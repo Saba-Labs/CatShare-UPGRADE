@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { FiEdit, FiChevronDown, FiPlus } from "react-icons/fi";
 import { MdInventory2 } from "react-icons/md";
 import { RiShoppingBag3Line, RiAddCircleLine, RiLayout4Line, RiSearchLine, RiExchangeDollarLine, RiShieldLine, RiSettings4Line, RiImage2Line, RiCheckDoubleLine } from "react-icons/ri";
+import PopupLayer from "./components/PopupLayer";
 
 const tutorialStyles = `
   @keyframes fadeOut {
@@ -908,8 +909,9 @@ export default function Tutorial({ onClose }) {
   return (
     <>
       <style>{tutorialStyles}</style>
+      <PopupLayer>
       <div
-        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
         onClick={onClose}
       >
       <div
@@ -1007,6 +1009,7 @@ export default function Tutorial({ onClose }) {
         </div>
       </div>
     </div>
+      </PopupLayer>
     </>
   );
 }

@@ -28,6 +28,7 @@ import { getPriceUnits } from "./utils/priceUnitsUtils";
 import { logBackupCreated, logBackupRestored, logBackupSharedFileSharer, logBackupDownloaded, logCsvExported, logFileSharerError, logCategoryManaged } from "./config/analyticsEvents";
 import { syncCategories } from "./services/supabaseSync";
 import { notifyHiddenMenuUnlocked } from "./utils/hiddenMenuFeatures";
+import PopupLayer from "./components/PopupLayer";
 import {
   snapshotSupabaseAuthFromLocalStorage,
   restoreSupabaseAuthToLocalStorage,
@@ -1961,6 +1962,7 @@ setShowBrowseForBackup(false);
 </button>
 
 {showBackupPopup && (
+  <PopupLayer>
   <div
     className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
     onClick={() => setShowBackupPopup(false)}
@@ -2026,11 +2028,13 @@ setShowBrowseForBackup(false);
       </button>
     </div>
   </div>
+  </PopupLayer>
 )}
 
 {showRenderAfterRestore && (
-  <div className="fixed inset-0 bg-black/40 backdrop-blur-lg z-50 flex items-center justify-center px-4">
-    <div className="backdrop-blur-xl bg-white/70 border border-white/40 p-6 rounded-2xl shadow-2xl w-full max-w-xs">
+  <PopupLayer>
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+    <div className="bg-white border border-gray-100 p-6 rounded-2xl shadow-2xl w-full max-w-xs">
       <h2 className="text-lg font-bold text-gray-800 mb-3 text-center">Render images?</h2>
 
       <div className="space-y-3 mb-4">
@@ -2084,11 +2088,13 @@ setShowBrowseForBackup(false);
       </div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
 {showRenderConfirm && (
-  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-lg px-4">
-    <div className="backdrop-blur-xl bg-white/70 border border-white/40 p-6 rounded-2xl shadow-2xl w-full max-w-xs text-center">
+  <PopupLayer>
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+    <div className="bg-white border border-gray-100 p-6 rounded-2xl shadow-2xl w-full max-w-xs text-center">
       <p className="text-lg font-medium text-gray-800 mb-2">Render all product images?</p>
 <p className="text-sm text-gray-600 mb-4">
   Estimated time: <span className="font-semibold">{estimatedSeconds}</span> sec for {totalProducts} products
@@ -2126,9 +2132,11 @@ setShowBrowseForBackup(false);
       </div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
 {backupResult && (
+  <PopupLayer>
   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
     <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
       <div className="flex justify-center mb-4">
@@ -2158,9 +2166,11 @@ setShowBrowseForBackup(false);
       </button>
     </div>
   </div>
+  </PopupLayer>
 )}
 
 {showShareErrorDialog && (
+  <PopupLayer>
   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
     <div className="bg-white rounded-xl shadow-xl border border-gray-200 p-6 max-w-sm w-full text-center">
       <div className="flex justify-center mb-4">
@@ -2274,6 +2284,7 @@ setShowBrowseForBackup(false);
       </div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
   {isRendering && (

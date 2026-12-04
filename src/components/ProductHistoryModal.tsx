@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiChevronDown, FiClock, FiTrash2, FiX } from "react-icons/fi";
+import PopupLayer from "./PopupLayer";
 import { getPersistedAuthUserId } from "../utils/authUserId";
 import { getAllCatalogues } from "../config/catalogueConfig";
 import { getAllFields } from "../config/fieldConfig";
@@ -239,7 +240,8 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onMouseDown={(event) => {
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
       <section
@@ -380,5 +382,6 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
         </div>
       </section>
     </div>
+    </PopupLayer>
   );
 }

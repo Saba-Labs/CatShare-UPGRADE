@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { FiAlertTriangle, FiX } from 'react-icons/fi';
 import { STORE_SECTION_TITLE } from '../storeTypography';
-import { useDesktopPopupBlur } from '../../../hooks/useDesktopPopupBlur';
+import PopupLayer from '../../../components/PopupLayer';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -46,7 +45,6 @@ export default function ConfirmDialog({
   const textMatches =
     !textRequired || confirmTextValue.trim().toUpperCase() === requireConfirmText?.trim().toUpperCase();
   const canConfirm = !loading && textMatches;
-  useDesktopPopupBlur(open);
 
   useEffect(() => {
     if (!open) return;
@@ -73,14 +71,15 @@ export default function ConfirmDialog({
 
   if (!open) return null;
 
-  return createPortal(
+  return (
+    <PopupLayer>
     <div
       className="fixed inset-0 z-[200000] flex items-center justify-center p-4 sm:p-6"
       role="presentation"
     >
       <button
         type="button"
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         aria-label="Close dialog"
         onClick={onClose}
       />
@@ -177,7 +176,7 @@ export default function ConfirmDialog({
           </div>
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
+    </PopupLayer>
   );
 }

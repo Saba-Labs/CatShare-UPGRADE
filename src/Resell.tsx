@@ -18,6 +18,7 @@ import BulkEdit from "./BulkEdit";
 import { getCurrentCurrencySymbol, onCurrencyChange } from "./utils/currencyUtils";
 import { useCloudWriteGate } from "./hooks/useCloudWriteGate";
 import { resolveListOfferEffective, STRUCK_LIST_PRICE_STYLE } from "./utils/offerPriceUtils";
+import PopupLayer from "./components/PopupLayer";
 
 
 export default function ResellTab({
@@ -1186,6 +1187,7 @@ onMouseLeave={handleTouchEnd}
         })}
       </div>
       {processing && (
+  <PopupLayer>
   <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm">
     <div className="bg-white rounded-xl shadow-xl px-6 py-4 text-center animate-fadeIn space-y-3 w-64">
       <div className="text-lg font-semibold text-gray-700 whitespace-nowrap overflow-hidden text-ellipsis">
@@ -1211,6 +1213,7 @@ onMouseLeave={handleTouchEnd}
       <div className="text-xs text-gray-400">Please wait…</div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
       <AddProductsModal

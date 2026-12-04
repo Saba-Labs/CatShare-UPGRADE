@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import Cropper from "react-easy-crop";
 import { FiArrowLeft, FiImage, FiEdit2, FiChevronLeft, FiChevronRight, FiDroplet } from "react-icons/fi";
+import PopupLayer from "../components/PopupLayer";
 import { getCroppedImg, getCenterCroppedImg, getScaledFullImageDataUrl } from "../cropUtils";
 import { getPalette, normalizeProductFontColor } from "../colorUtils";
 import { saveRenderedImage } from "../Save";
@@ -885,7 +886,8 @@ export default function CreateBulk() {
       </main>
 
       {postImportSummary && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 p-4 sm:items-center">
+        <PopupLayer>
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 backdrop-blur-sm p-4 sm:items-center">
           <div className="w-full max-w-md rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl p-5">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">
               Products created
@@ -926,6 +928,7 @@ export default function CreateBulk() {
             </div>
           </div>
         </div>
+        </PopupLayer>
       )}
 
       {editingCropIndex != null && objectUrls[editingCropIndex] && (

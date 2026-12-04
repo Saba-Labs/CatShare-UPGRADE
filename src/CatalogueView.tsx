@@ -1789,6 +1789,7 @@ const handleTouchEnd = useCallback(() => {
      {/* Share Options Popup */}
 <AnimatePresence>
   {showShareOptions && (
+    <PopupLayer>
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
       <motion.div
         initial={{ opacity: 0 }}
@@ -1921,18 +1922,20 @@ const handleTouchEnd = useCallback(() => {
         </div>
       </motion.div>
     </div>
+    </PopupLayer>
   )}
 </AnimatePresence>
 
   {/* Order link expiry — opens after user taps Link in Share Selection */}
   <AnimatePresence>
     {showShareLinkExpiryPopup && (
+      <PopupLayer>
       <div className="fixed inset-0 z-[105] flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
           onClick={() => {
             setShowShareLinkExpiryPopup(false);
             setShowShareOptions(true);
@@ -2009,18 +2012,20 @@ const handleTouchEnd = useCallback(() => {
           </div>
         </motion.div>
       </div>
+      </PopupLayer>
     )}
   </AnimatePresence>
 
   {/* WhatsApp input — required for order link (saved locally only) */}
   <AnimatePresence>
     {showWhatsAppRequiredForLink && (
+      <PopupLayer>
       <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
           onClick={() => !linkWhatsappSaving && setShowWhatsAppRequiredForLink(false)}
         />
         <motion.div
@@ -2095,17 +2100,19 @@ const handleTouchEnd = useCallback(() => {
           </div>
         </motion.div>
       </div>
+      </PopupLayer>
     )}
   </AnimatePresence>
 
   <AnimatePresence>
     {webLinkNotice && (
+      <PopupLayer>
       <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
           onClick={() => setWebLinkNotice(null)}
         />
         <motion.div
@@ -2141,6 +2148,7 @@ const handleTouchEnd = useCallback(() => {
           </button>
         </motion.div>
       </div>
+      </PopupLayer>
     )}
   </AnimatePresence>
 
@@ -2175,6 +2183,7 @@ const handleTouchEnd = useCallback(() => {
 ))}
       </div>
       {processing && (
+  <PopupLayer>
   <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm">
     <div className="bg-white rounded-xl shadow-xl px-6 py-4 text-center animate-fadeIn space-y-4 w-80 max-w-[90vw]">
       {/* Title with phase indicator */}
@@ -2284,6 +2293,7 @@ const handleTouchEnd = useCallback(() => {
       <div className="text-xs text-gray-400 pt-1">Please wait…</div>
     </div>
   </div>
+  </PopupLayer>
 )}
 
       <AddProductsModal

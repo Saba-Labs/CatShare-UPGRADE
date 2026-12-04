@@ -17,6 +17,7 @@ import { getProductFieldValue, getProductUnitValue } from "../config/fieldMigrat
 import { getPersistedAuthUserId } from "../utils/authUserId";
 import { createProductEditHistoryChanges, recordProductHistory } from "../utils/productHistory";
 import ProductHistoryModal from "../components/ProductHistoryModal";
+import PopupLayer from "../components/PopupLayer";
 import {
   safeGetFromStorage,
   safeSetInStorage,
@@ -245,7 +246,8 @@ function ColorPickerModal({ value, onChange, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-3">
+    <PopupLayer>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-3">
       <div className="bg-white rounded-lg shadow-lg p-3 w-full" style={{ maxWidth: "320px" }}>
         <h2 className="font-bold text-lg mb-3">Choose Color</h2>
 
@@ -354,6 +356,7 @@ function ColorPickerModal({ value, onChange, onClose }) {
         </div>
       </div>
     </div>
+    </PopupLayer>
   );
 }
 
