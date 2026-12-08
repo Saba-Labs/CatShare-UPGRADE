@@ -147,21 +147,21 @@
   .desktop-workspace__content .wh-stat__label { color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .desktop-workspace__content .wh-stat__value { color: #0f172a; font-size: 24px; font-weight: 750; letter-spacing: -.03em; }
   .desktop-workspace__content .wh-space-list { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
-  .desktop-workspace__content .wh-space-list__head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 170px 36px; align-items: center; gap: 16px; height: 40px; padding: 0 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add) { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 170px 36px; align-items: center; gap: 16px; min-height: 76px; padding: 0 20px; border: 0; border-bottom: 1px solid #eef2f7; border-radius: 0; background: #fff; box-shadow: inset 4px 0 0 var(--space-stripe, var(--accent)); transition: background-color .15s ease; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add) { display: flex; align-items: stretch; gap: 0; min-height: 0; padding: 0 12px 0 0; border: 0; border-bottom: 1px solid #eef2f7; border-radius: 0; background: #fff; box-shadow: inset 4px 0 0 var(--space-stripe, var(--accent)); transition: background-color .15s ease; }
   .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):last-child { border-bottom: 0; }
   .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { background: #f8fafc; }
   .desktop-workspace__content .wh-space-card__stripe { display: none; }
-  .desktop-workspace__content .wh-space-card__body { display: contents; }
+  .desktop-workspace__content .wh-space-card__body { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: 40px minmax(160px, 1fr) minmax(200px, 1.2fr) 140px; align-items: center; gap: 16px; padding: 16px 0 16px 20px; }
   .desktop-workspace__content .wh-space-card__icon { width: 40px; height: 40px; border-radius: 12px; }
-  .desktop-workspace__content .wh-space-card__icon { grid-column: 1; }
-  .desktop-workspace__content .wh-space-card__text { grid-column: 2; min-width: 0; width: auto; }
-  .desktop-workspace__content .wh-space-card__btn { grid-column: 4; }
-  .desktop-workspace__content .wh-space-card__edit { grid-column: 5; }
-  .desktop-workspace__content .wh-space-card__name { display: block; overflow: hidden; color: #0f172a; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-  .desktop-workspace__content .wh-space-card__tag { margin-top: 4px; }
-  .desktop-workspace__content .wh-space-card__meta { grid-column: 3; display: block; overflow: hidden; color: #64748b; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .desktop-workspace__content .wh-space-card__btn { min-height: 38px; border-radius: 10px; font-size: 13px; }
+  .desktop-workspace__content .wh-space-card__text { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; width: auto; }
+  .desktop-workspace__content .wh-space-card__name { display: block; min-width: 0; overflow: hidden; color: #0f172a; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .desktop-workspace__content .wh-space-card__tag { margin-top: 0; }
+  .desktop-workspace__content .wh-space-card__meta { display: block; min-width: 0; overflow: hidden; color: #475569; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .desktop-workspace__content .wh-space-card__btn { min-height: 36px; border-radius: 10px; font-size: 13px; }
+  .desktop-workspace__content .wh-space-card__tools { display: flex; align-items: center; gap: 4px; }
+  .desktop-workspace__content .wh-space-card__delete { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: #64748b; cursor: pointer; }
+  .desktop-workspace__content .wh-space-card__delete:hover { background: #fef2f2; color: #b91c1c; }
+  .desktop-workspace__content .wh-space-card__delete:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .desktop-workspace__content .wh-space-card--add { position: sticky; top: 0; display: flex; min-height: 0; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; box-shadow: none; }
   .desktop-workspace__content .wh-catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
   .desktop-workspace__content .wh-catalogue-card { border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
