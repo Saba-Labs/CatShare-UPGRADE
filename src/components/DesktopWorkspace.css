@@ -127,7 +127,20 @@
   .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item.active { border-bottom-color: #2563eb; }
   .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item:hover { background: #f8faff; }
   .desktop-workspace__content .wh-root > .wh-main { order: 2; flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px 28px 40px; overflow-y: auto; overscroll-behavior: contain; }
-  .desktop-workspace__content .wh-page-lead { max-width: 640px; margin: 0 0 22px; color: #64748b; font-size: 14px; line-height: 1.5; }
+  .desktop-workspace__content .wh-page-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+  .desktop-workspace__content .wh-page-lead { max-width: 640px; margin: 0; color: #64748b; font-size: 14px; line-height: 1.5; }
+  .desktop-workspace__content .wh-page-count { flex-shrink: 0; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; font-size: 13px; font-weight: 700; }
+  .desktop-workspace__content .wh-space-card__edit { color: #64748b; }
+  .desktop-workspace__content .wh-space-card__edit:hover { background: #fff; color: #0f172a; }
+  .desktop-workspace__content .wh-space-card--add { border-radius: 16px; }
+  .desktop-workspace__content .wh-space-card__add-inner { gap: 12px; padding: 22px 20px; }
+  .desktop-workspace__content .wh-space-add-title { font-size: 15px; }
+  .desktop-workspace__content .wh-space-add-hint { font-size: 13px; color: #64748b; }
+  .desktop-workspace__content .wh-space-add-input { min-height: 44px; font-size: 14px; }
+  .desktop-workspace__content .wh-space-add-btn { min-height: 44px; font-size: 14px; }
+  .desktop-workspace__content .wh-space-card__edit:focus-visible,
+  .desktop-workspace__content .wh-space-card__btn:focus-visible,
+  .desktop-workspace__content .wh-space-add-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .desktop-workspace__content .wh-space-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
   .desktop-workspace__content .wh-space-card { min-height: 200px; border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); transition: transform .15s ease, box-shadow .15s ease; }
   .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(15 23 42 / 9%); }

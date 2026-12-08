@@ -116,9 +116,14 @@ export default function WarehouseInventories() {
     <WarehouseShell title="Warehouse" backTo="dashboard">
       {error ? <div className="wh-error">{error}</div> : null}
 
-      <p className="wh-page-lead">
-        Each card is a separate stock space. Open one to add or update quantities.
-      </p>
+      <div className="wh-page-head">
+        <p className="wh-page-lead">
+          Each card is a separate stock space. Open one to add or update quantities.
+        </p>
+        <span className="wh-page-count">
+          {rooms.length} {rooms.length === 1 ? 'space' : 'spaces'}
+        </span>
+      </div>
 
       <div className="wh-space-grid">
         {rooms.map((room, index) => {
@@ -169,9 +174,14 @@ export default function WarehouseInventories() {
 
         <div className="wh-space-card wh-space-card--add">
           <div className="wh-space-card__add-inner">
+            <div className="wh-space-add-heading">
+              <span className="wh-space-add-title">Add a new space</span>
+              <span className="wh-space-add-hint">Track stock in another location.</span>
+            </div>
             <input
               className="wh-input wh-space-add-input"
-              placeholder="New space name"
+              aria-label="New space name"
+              placeholder="e.g. Retail"
               value={newRoomName}
               onChange={(e) => setNewRoomName(e.target.value)}
               onKeyDown={(e) => {
