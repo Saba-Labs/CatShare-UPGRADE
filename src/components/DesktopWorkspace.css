@@ -129,8 +129,8 @@
   .desktop-workspace__content .wh-root > .wh-main { order: 2; flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px 28px 40px; overflow-y: auto; overscroll-behavior: contain; }
   .desktop-workspace__content .wh-page-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
   .desktop-workspace__content .wh-page-lead { max-width: 640px; margin: 0; color: #64748b; font-size: 14px; line-height: 1.5; }
-  .desktop-workspace__content .wh-page-count { flex-shrink: 0; padding: 6px 12px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; font-size: 13px; font-weight: 700; }
-  .desktop-workspace__content .wh-space-card__edit { color: #64748b; }
+  .desktop-workspace__content .wh-page-count { display: none; }
+  .desktop-workspace__content .wh-space-card__edit { position: static; width: 36px; height: 36px; color: #64748b; background: transparent; box-shadow: none; }
   .desktop-workspace__content .wh-space-card__edit:hover { background: #fff; color: #0f172a; }
   .desktop-workspace__content .wh-space-card--add { border-radius: 16px; }
   .desktop-workspace__content .wh-space-card__add-inner { gap: 12px; padding: 22px 20px; }
@@ -141,16 +141,24 @@
   .desktop-workspace__content .wh-space-card__edit:focus-visible,
   .desktop-workspace__content .wh-space-card__btn:focus-visible,
   .desktop-workspace__content .wh-space-add-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-  .desktop-workspace__content .wh-space-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
-  .desktop-workspace__content .wh-space-card { min-height: 200px; border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); transition: transform .15s ease, box-shadow .15s ease; }
-  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(15 23 42 / 9%); }
-  .desktop-workspace__content .wh-space-card__stripe { height: 6px; }
-  .desktop-workspace__content .wh-space-card__body { min-height: 0; gap: 14px; padding: 22px 20px 20px; }
-  .desktop-workspace__content .wh-space-card__icon { width: 48px; height: 48px; border-radius: 14px; }
-  .desktop-workspace__content .wh-space-card__name { font-size: 17px; }
-  .desktop-workspace__content .wh-space-card__btn { min-height: 40px; border-radius: 10px; font-size: 13px; }
-  .desktop-workspace__content .wh-space-card__edit { top: 24px; right: 18px; width: 34px; height: 34px; }
-  .desktop-workspace__content .wh-space-card--add { min-height: 200px; }
+  .desktop-workspace__content .wh-inventory-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .desktop-workspace__content .wh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .desktop-workspace__content .wh-stat { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+  .desktop-workspace__content .wh-stat__label { color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .desktop-workspace__content .wh-stat__value { color: #0f172a; font-size: 24px; font-weight: 750; letter-spacing: -.03em; }
+  .desktop-workspace__content .wh-space-list { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+  .desktop-workspace__content .wh-space-list__head { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 170px 36px; align-items: center; gap: 16px; height: 40px; padding: 0 20px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add) { display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 170px 36px; align-items: center; gap: 16px; min-height: 76px; padding: 0 20px; border: 0; border-bottom: 1px solid #eef2f7; border-radius: 0; background: #fff; box-shadow: inset 4px 0 0 var(--space-stripe, var(--accent)); transition: background-color .15s ease; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):last-child { border-bottom: 0; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { background: #f8fafc; }
+  .desktop-workspace__content .wh-space-card__stripe { display: none; }
+  .desktop-workspace__content .wh-space-card__body { display: contents; }
+  .desktop-workspace__content .wh-space-card__icon { width: 40px; height: 40px; border-radius: 12px; }
+  .desktop-workspace__content .wh-space-card__text { min-width: 0; }
+  .desktop-workspace__content .wh-space-card__name { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+  .desktop-workspace__content .wh-space-card__meta { color: #64748b; font-size: 13px; }
+  .desktop-workspace__content .wh-space-card__btn { min-height: 38px; border-radius: 10px; font-size: 13px; }
+  .desktop-workspace__content .wh-space-card--add { position: sticky; top: 0; display: flex; min-height: 0; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; box-shadow: none; }
   .desktop-workspace__content .wh-catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
   .desktop-workspace__content .wh-catalogue-card { border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
   .desktop-workspace__content .wh-catalogue-card__head { padding: 22px 22px 0; }

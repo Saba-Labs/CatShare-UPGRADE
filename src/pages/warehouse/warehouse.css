@@ -344,6 +344,27 @@
 @keyframes wh-spin { to { transform: rotate(360deg); } }
 
 /* Inventories — space grid */
+.wh-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.wh-page-head .wh-page-lead {
+  margin: 0;
+}
+.wh-page-count {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.wh-stats,
+.wh-space-list__head,
+.wh-space-card__meta {
+  display: none;
+}
 .wh-space-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

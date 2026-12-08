@@ -17,6 +17,8 @@ export default function WarehouseInventories() {
     renameRoom,
     deleteRoom,
     cataloguesForRoom,
+    catalogues,
+    products,
   } = useWarehouse();
   const [newRoomName, setNewRoomName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -125,9 +127,34 @@ export default function WarehouseInventories() {
         </span>
       </div>
 
+      <div className="wh-stats">
+        <div className="wh-stat">
+          <span className="wh-stat__label">Spaces</span>
+          <strong className="wh-stat__value">{rooms.length}</strong>
+        </div>
+        <div className="wh-stat">
+          <span className="wh-stat__label">Linked catalogues</span>
+          <strong className="wh-stat__value">{catalogues.filter((c) => c.inventoryId).length}</strong>
+        </div>
+        <div className="wh-stat">
+          <span className="wh-stat__label">Products</span>
+          <strong className="wh-stat__value">{products.length}</strong>
+        </div>
+      </div>
+
+      <div className="wh-inventory-layout">
+      <section className="wh-space-list" aria-label="Spaces">
+        <div className="wh-space-list__head" aria-hidden="true">
+          <span />
+          <span>Space</span>
+          <span>Catalogues</span>
+          <span />
+          <span />
+        </div>
       <div className="wh-space-grid">
         {rooms.map((room, index) => {
           const accent = getCardAccent(room.id, index);
+          const linkedCount = cataloguesForRoom(room.id).length;
           return (
             <div
               key={room.id}
@@ -152,6 +179,9 @@ export default function WarehouseInventories() {
                     <span className="wh-space-card__tag">Default</span>
                   ) : null}
                 </div>
+                <span className="wh-space-card__meta">
+                  {linkedCount === 0 ? 'Not linked' : `${linkedCount} ${linkedCount === 1 ? 'catalogue' : 'catalogues'}`}
+                </span>
                 <Link
                   to={`/warehouse/inventories/${room.id}`}
                   className="wh-space-card__btn wh-space-card__btn--primary wh-space-card__btn--full"
@@ -171,8 +201,10 @@ export default function WarehouseInventories() {
             </div>
           );
         })}
+      </div>
+      </section>
 
-        <div className="wh-space-card wh-space-card--add">
+      <div className="wh-space-card wh-space-card--add">
           <div className="wh-space-card__add-inner">
             <div className="wh-space-add-heading">
               <span className="wh-space-add-title">Add a new space</span>
