@@ -361,8 +361,7 @@
   color: var(--muted);
 }
 .wh-stats,
-.wh-space-card__meta,
-.wh-space-card__delete {
+.wh-space-card__meta {
   display: none;
 }
 .wh-space-card__tools {

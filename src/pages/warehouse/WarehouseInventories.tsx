@@ -35,6 +35,13 @@ export default function WarehouseInventories() {
     [editTarget, cataloguesForRoom]
   );
   const roomNameById = useMemo(() => new Map(rooms.map((r) => [r.id, r.name])), [rooms]);
+  const sortedRooms = useMemo(
+    () =>
+      [...rooms].sort(
+        (a, b) => Number(b.id === mainInventoryId) - Number(a.id === mainInventoryId)
+      ),
+    [rooms, mainInventoryId]
+  );
   const isDefaultInventory = editTarget?.id === mainInventoryId;
 
   useEffect(() => {
@@ -69,11 +76,6 @@ export default function WarehouseInventories() {
     setDeleteStep(null);
     setEditTarget(room);
     setRenameDraft(room.name);
-  };
-
-  const openDelete = (room: InventoryRoom, e: MouseEvent) => {
-    openEdit(room, e);
-    setDeleteStep(cataloguesForRoom(room.id).length > 0 ? 'warn' : 'confirm');
   };
 
   const closeEdit = () => {
@@ -158,7 +160,7 @@ export default function WarehouseInventories() {
 
       <div className="wh-inventory-layout">
         <section className="wh-space-list" aria-label="Spaces">
-          {rooms.map((room, index) => {
+          {sortedRooms.map((room, index) => {
             const accent = getCardAccent(room.id, index);
             const linked = cataloguesForRoom(room.id);
             const linkedLabels = linked.map((c) => c.label).join(', ');
@@ -193,7 +195,7 @@ export default function WarehouseInventories() {
                     className="wh-space-card__btn wh-space-card__btn--primary wh-space-card__btn--full"
                   >
                     <FiPlus size={15} />
-                    Add stock
+                    Adjust Stocks
                   </Link>
                 </div>
                 <div className="wh-space-card__tools">
@@ -205,16 +207,6 @@ export default function WarehouseInventories() {
                   >
                     <FiEdit2 size={15} />
                   </button>
-                  {!isDefault ? (
-                    <button
-                      type="button"
-                      className="wh-space-card__delete"
-                      aria-label={`Delete ${room.name}`}
-                      onClick={(e) => openDelete(room, e)}
-                    >
-                      <FiTrash2 size={15} />
-                    </button>
-                  ) : null}
                 </div>
               </div>
             );

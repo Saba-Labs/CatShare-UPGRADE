@@ -159,9 +159,6 @@
   .desktop-workspace__content .wh-space-card__meta { display: block; min-width: 0; overflow: hidden; color: #475569; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .desktop-workspace__content .wh-space-card__btn { min-height: 36px; border-radius: 10px; font-size: 13px; }
   .desktop-workspace__content .wh-space-card__tools { display: flex; align-items: center; gap: 4px; }
-  .desktop-workspace__content .wh-space-card__delete { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: #64748b; cursor: pointer; }
-  .desktop-workspace__content .wh-space-card__delete:hover { background: #fef2f2; color: #b91c1c; }
-  .desktop-workspace__content .wh-space-card__delete:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   .desktop-workspace__content .wh-space-card--add { position: sticky; top: 0; display: flex; min-height: 0; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; box-shadow: none; }
   .desktop-workspace__content .wh-catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
   .desktop-workspace__content .wh-catalogue-card { border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
