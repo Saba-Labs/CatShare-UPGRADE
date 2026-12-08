@@ -58,11 +58,6 @@ function mergeSavedLevels(prev: InventoryLevel[], saved: InventoryLevel[]): Inve
   return next;
 }
 
-function StockDelta({ value }: { value: number }) {
-  const cls = value > 0 ? ' is-up' : value < 0 ? ' is-down' : '';
-  return <span className={`wh-stock-table__delta${cls}`}>{value > 0 ? `+${value}` : value}</span>;
-}
-
 function applyLevelsToState(
   list: InventoryLevel[],
   setLevels: (v: InventoryLevel[]) => void,
@@ -404,7 +399,7 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
             <tr>
               <th scope="col">Product</th>
               <th scope="col">Variant</th>
-              <th scope="col" className="wh-stock-table__num">Available</th>
+              <th scope="col" className="wh-stock-table__num">Currently available</th>
               <th scope="col" className="wh-stock-table__num">Total</th>
               <th scope="col" className="wh-stock-table__num">Adjust</th>
             </tr>
@@ -438,13 +433,23 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
                     </strong>
                   </td>
                   <td className="wh-stock-table__num">
-                    {renderQtyStepper(row.product.id, row.variantId)}
+                    <strong className="wh-stock-table__qty">
+                      {getQty(row.product.id, row.variantId)}
+                    </strong>
                   </td>
                   <td className="wh-stock-table__num">
-                    <StockDelta
+                    <WarehouseQtyStepper
+                      min={-getAvailable(row.product.id, row.variantId)}
                       value={
                         getQty(row.product.id, row.variantId) -
                         getAvailable(row.product.id, row.variantId)
+                      }
+                      onChange={(delta) =>
+                        setQty(
+                          row.product.id,
+                          row.variantId,
+                          getAvailable(row.product.id, row.variantId) + delta
+                        )
                       }
                     />
                   </td>

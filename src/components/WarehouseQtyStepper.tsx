@@ -30,10 +30,12 @@ export default function WarehouseQtyStepper({
   value,
   onChange,
   disabled = false,
+  min = 0,
 }: {
   value: number;
   onChange: (next: number) => void;
   disabled?: boolean;
+  min?: number;
 }) {
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
@@ -45,12 +47,12 @@ export default function WarehouseQtyStepper({
   const commit = () => {
     const trimmed = text.trim();
     if (trimmed === '') {
-      setText('0');
-      if (value !== 0) onChange(0);
+      setText(String(min));
+      if (value !== min) onChange(min);
       return;
     }
     const parsed = Number(trimmed);
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    if (!Number.isFinite(parsed) || parsed < min) {
       setText(String(value));
       return;
     }
@@ -72,10 +74,10 @@ export default function WarehouseQtyStepper({
           type="button"
           className="wh-qty-btn"
           aria-label="Decrease quantity"
-          disabled={disabled || value <= 0}
+          disabled={disabled || value <= min}
           onClick={(e) => {
             e.stopPropagation();
-            onChange(Math.max(0, value - 1));
+            onChange(Math.max(min, value - 1));
           }}
         >
           <FiMinus size={16} />
@@ -83,7 +85,7 @@ export default function WarehouseQtyStepper({
         <input
           type="number"
           className="wh-qty-input"
-          min={0}
+          min={min}
           step={1}
           inputMode="numeric"
           aria-label="Quantity"
