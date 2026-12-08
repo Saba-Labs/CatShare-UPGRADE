@@ -219,11 +219,6 @@ const ProductCatalogueStockEditor = forwardRef<
 
   useImperativeHandle(ref, () => ({ flushPending }), [flushPending]);
 
-  const labelClass =
-    theme === 'glass'
-      ? 'text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 pt-2'
-      : 'text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 pt-2';
-
   if (!usesWarehouseStock) {
     if (hasVariants) {
       return (
@@ -274,31 +269,19 @@ const ProductCatalogueStockEditor = forwardRef<
     );
   }
 
-  const renderVariantRow = (variantId: string | null, label: string) => (
-    <div
-      key={variantId ?? 'base'}
-      className="flex items-center justify-between gap-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
-    >
-      <span className="text-xs text-gray-700 dark:text-gray-300 min-w-0 truncate">{label}</span>
-      <WarehouseQtyStepper
-        value={getQty(variantId)}
-        disabled={saving || loading || !effectiveUid}
-        onChange={(next) => scheduleQtySave(variantId, next)}
-      />
-    </div>
-  );
-
   return (
     <div className="flex gap-3 items-start">
-      <label className={labelClass}>Stock</label>
-      <div className="flex-1 min-w-0">
+      <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 h-11 flex items-center">
+        Stock
+      </label>
+      <div className="flex-1 min-w-0 space-y-2">
         {hasVariants ? (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             Set quantity per variant in the <span className="font-semibold">Variants</span> tab (per catalogue).
             {roomName ? ` Inventory: ${roomName}.` : ''}
           </p>
         ) : (
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-2">
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
             {roomName ? `Inventory: ${roomName}` : 'Warehouse stock'}
             {!effectiveUid ? ' — sign in to sync stock' : null}
           </p>
@@ -306,7 +289,14 @@ const ProductCatalogueStockEditor = forwardRef<
         {loading ? (
           <p className="text-xs text-gray-500 dark:text-gray-400">Loading stock…</p>
         ) : hasVariants ? null : (
-          renderVariantRow(null, 'Units on hand')
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2">
+            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Units on hand</span>
+            <WarehouseQtyStepper
+              value={getQty(null)}
+              disabled={saving || !effectiveUid}
+              onChange={(next) => scheduleQtySave(null, next)}
+            />
+          </div>
         )}
       </div>
     </div>
