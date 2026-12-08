@@ -22,6 +22,13 @@ import {
 import { useWarehouse } from '../WarehouseContext';
 import { pickDisplayImage, stockLineKey, type WarehouseProduct } from '../warehouseUtils';
 
+type StockTableRow = {
+  key: string;
+  product: WarehouseProduct;
+  variantId: string | null;
+  variantLabel: string;
+};
+
 function applyLevelsToState(
   list: InventoryLevel[],
   setLevels: (v: InventoryLevel[]) => void,
@@ -45,7 +52,17 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
   const [qtyDraft, setQtyDraft] = useState<Record<string, number>>({});
   const [productSearch, setProductSearch] = useState('');
   const [expandedProductIds, setExpandedProductIds] = useState<Set<string>>(new Set());
+  const [isDesktop, setIsDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
+  );
   const saveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const refreshLevels = useCallback(async () => {
     if (!effectiveUid || !roomId) return;
@@ -114,6 +131,24 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
         p.id.toLowerCase().includes(q)
     );
   }, [products, productSearch]);
+
+  const stockTableRows = useMemo<StockTableRow[]>(
+    () =>
+      filteredProducts.flatMap((product) => {
+        const groups = getProductVariantGroups(product.raw);
+        const combos = groups.length > 0 ? getAllVariantCombinations(groups) : [];
+        if (combos.length === 0) {
+          return [{ key: product.id, product, variantId: null, variantLabel: '' }];
+        }
+        return combos.map((combo) => ({
+          key: `${product.id}:${combo.id || 'base'}`,
+          product,
+          variantId: combo.id || null,
+          variantLabel: formatVariantSelectionSummary(groups, combo.selections) || 'Variant',
+        }));
+      }),
+    [filteredProducts]
+  );
 
   useEffect(() => {
     const q = productSearch.trim().toLowerCase();
@@ -349,6 +384,52 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
           </div>
           {productSearch ? 'No products match your search.' : 'No products yet.'}
         </div>
+      ) : isDesktop ? (
+        <table className="wh-stock-table">
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Variant</th>
+              <th scope="col" className="wh-stock-table__num">Available</th>
+              <th scope="col" className="wh-stock-table__num">Adjust</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stockTableRows.map((row) => {
+              const displaySrc = pickDisplayImage(row.product, row.product.imageUrl);
+              return (
+                <tr key={row.key}>
+                  <td>
+                    <div className="wh-stock-table__product">
+                      <div className="wh-thumb sm">
+                        {displaySrc ? (
+                          <img src={displaySrc} alt={row.product.name} loading="lazy" />
+                        ) : (
+                          <span className="wh-thumb-placeholder">No img</span>
+                        )}
+                      </div>
+                      <div className="wh-stock-table__names">
+                        <div className="wh-stock-table__name">{row.product.name}</div>
+                        {row.product.subtitle ? (
+                          <div className="wh-stock-table__sub">{row.product.subtitle}</div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="wh-stock-table__muted">{row.variantLabel || '—'}</td>
+                  <td className="wh-stock-table__num">
+                    <strong className="wh-stock-table__qty">
+                      {getQty(row.product.id, row.variantId)}
+                    </strong>
+                  </td>
+                  <td className="wh-stock-table__num">
+                    {renderQtyStepper(row.product.id, row.variantId)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       ) : (
         <div className="wh-product-list">
           <div className="wh-stock-table-head" aria-hidden="true">

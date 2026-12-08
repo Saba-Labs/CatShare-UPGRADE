@@ -1109,3 +1109,45 @@
   width: 100%;
   min-height: 40px;
 }
+
+@media (min-width: 1024px) {
+  .wh-stock-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #e1e6ed;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    font-size: 14px;
+  }
+  .wh-stock-table th {
+    height: 40px;
+    padding: 0 20px;
+    border-bottom: 1px solid #e1e6ed;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .wh-stock-table td {
+    padding: 12px 20px;
+    border-bottom: 1px solid #edf0f4;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+  .wh-stock-table tbody tr:last-child td { border-bottom: 0; }
+  .wh-stock-table tbody tr:hover td { background: #f8faff; }
+  .wh-stock-table__num { width: 180px; text-align: right; }
+  .wh-stock-table th.wh-stock-table__num { text-align: right; }
+  .wh-stock-table .wh-qty { display: inline-flex; }
+  .wh-stock-table__product { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .wh-stock-table__names { min-width: 0; }
+  .wh-stock-table__name { color: #0f172a; font-size: 14px; font-weight: 700; }
+  .wh-stock-table__sub { margin-top: 2px; color: #64748b; font-size: 12px; }
+  .wh-stock-table__muted { color: #475569; }
+  .wh-stock-table__qty { font-size: 16px; font-weight: 750; }
+}
