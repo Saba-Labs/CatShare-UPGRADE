@@ -44,6 +44,11 @@ function buildStockRows(list: WarehouseProduct[]): StockTableRow[] {
   });
 }
 
+function getProductUnit(product: WarehouseProduct): string {
+  const unit = product.raw.price1Unit;
+  return typeof unit === 'string' && unit !== 'None' ? unit : '';
+}
+
 function mergeSavedLevels(prev: InventoryLevel[], saved: InventoryLevel[]): InventoryLevel[] {
   const next = [...prev];
   for (const level of saved) {
@@ -431,11 +436,17 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
                     <strong className="wh-stock-table__qty">
                       {getAvailable(row.product.id, row.variantId)}
                     </strong>
+                    {getProductUnit(row.product) ? (
+                      <span className="wh-stock-table__unit"> {getProductUnit(row.product)}</span>
+                    ) : null}
                   </td>
                   <td className="wh-stock-table__num">
                     <strong className="wh-stock-table__qty">
                       {getQty(row.product.id, row.variantId)}
                     </strong>
+                    {getProductUnit(row.product) ? (
+                      <span className="wh-stock-table__unit"> {getProductUnit(row.product)}</span>
+                    ) : null}
                   </td>
                   <td className="wh-stock-table__num">
                     <WarehouseQtyStepper

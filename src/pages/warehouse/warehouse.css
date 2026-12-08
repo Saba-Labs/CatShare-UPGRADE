@@ -1166,4 +1166,5 @@
   .wh-stock-table__sub { margin-top: 2px; color: #64748b; font-size: 12px; }
   .wh-stock-table__muted { color: #475569; }
   .wh-stock-table__qty { font-size: 16px; font-weight: 750; }
+  .wh-stock-table__unit { color: #64748b; font-size: 12px; font-weight: 600; }
 }
