@@ -41,6 +41,7 @@ interface ProductCatalogueStockEditorProps {
   variantGroups: ProductVariantGroup[];
   inStock: boolean;
   onInStockChange: (inStock: boolean) => void;
+  priceUnit?: string;
   theme?: 'classic' | 'glass';
 }
 
@@ -48,7 +49,7 @@ const ProductCatalogueStockEditor = forwardRef<
   ProductCatalogueStockEditorHandle,
   ProductCatalogueStockEditorProps
 >(function ProductCatalogueStockEditor(
-  { catalogue, productId, variantGroups, inStock, onInStockChange, theme = 'classic' },
+  { catalogue, productId, variantGroups, inStock, onInStockChange, priceUnit = '', theme = 'classic' },
   ref
 ) {
   const { user } = useAuth();
@@ -298,9 +299,11 @@ const ProductCatalogueStockEditor = forwardRef<
             <div className="grid grid-cols-3 items-center border-t border-gray-200 dark:border-gray-700">
               <div className="px-3 py-2 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
                 {getLevelFor(null)?.onHand ?? 0}
+                {priceUnit ? <span className="ml-1 text-[11px] font-normal text-gray-500 dark:text-gray-400">{priceUnit}</span> : null}
               </div>
               <div className="px-3 py-2 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
                 {getQty(null)}
+                {priceUnit ? <span className="ml-1 text-[11px] font-normal text-gray-500 dark:text-gray-400">{priceUnit}</span> : null}
               </div>
               <div className="flex justify-end px-2 py-1.5">
                 <WarehouseQtyStepper
