@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FiChevronDown, FiSearch } from 'react-icons/fi';
 import WarehouseQtyStepper from '../../../components/WarehouseQtyStepper';
 import { useToast } from '../../../context/ToastContext';
@@ -19,6 +20,7 @@ import {
   writeCachedInventoryLevels,
 } from '../../../utils/warehouseCache';
 import { useWarehouse } from '../WarehouseContext';
+import { useWarehouseHeaderActions } from './WarehouseShell';
 import { pickDisplayImage, stockLineKey, type WarehouseProduct } from '../warehouseUtils';
 
 type StockTableRow = {
@@ -78,6 +80,7 @@ function applyLevelsToState(
 
 export default function InventoryStockEditor({ roomId }: { roomId: string }) {
   const { effectiveUid, products } = useWarehouse();
+  const headerActionsEl = useWarehouseHeaderActions();
   const { showToast } = useToast();
   const { guardCloudWrite } = useCloudWriteGate();
 
@@ -368,29 +371,35 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
     return <div className="wh-spinner" />;
   }
 
+  const toolbarRow = (
+    <div className="wh-stock-toolbar__row">
+      <div className="wh-search-wrap">
+        <FiSearch className="wh-search-icon" size={18} />
+        <input
+          className="wh-search"
+          placeholder="Search products…"
+          value={productSearch}
+          onChange={(e) => setProductSearch(e.target.value)}
+        />
+      </div>
+      <button
+        type="button"
+        className="wh-stock-save"
+        disabled={pendingChanges.length === 0 || saving}
+        onClick={() => void saveStock()}
+      >
+        {saving ? 'Saving…' : `Save changes${pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ''}`}
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="wh-stock-toolbar">
-        <div className="wh-stock-toolbar__row">
-          <div className="wh-search-wrap">
-            <FiSearch className="wh-search-icon" size={18} />
-            <input
-              className="wh-search"
-              placeholder="Search products…"
-              value={productSearch}
-              onChange={(e) => setProductSearch(e.target.value)}
-            />
-          </div>
-          <button
-            type="button"
-            className="wh-stock-save"
-            disabled={pendingChanges.length === 0 || saving}
-            onClick={() => void saveStock()}
-          >
-            {saving ? 'Saving…' : `Save changes${pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ''}`}
-          </button>
-        </div>
-      </div>
+      {isDesktop ? (
+        headerActionsEl ? createPortal(toolbarRow, headerActionsEl) : null
+      ) : (
+        <div className="wh-stock-toolbar">{toolbarRow}</div>
+      )}
       {filteredProducts.length === 0 ? (
         <div className="wh-card wh-empty">
           <div className="wh-empty-icon">

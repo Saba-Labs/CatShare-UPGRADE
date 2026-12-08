@@ -128,6 +128,18 @@
   flex-shrink: 0;
 }
 
+.wh-header-actions {
+  flex: 0 1 460px;
+  min-width: 0;
+  margin: 0 12px;
+  display: flex;
+  align-items: center;
+}
+.wh-header-actions:empty { display: none; }
+.wh-header-actions .wh-stock-toolbar__row { width: 100%; }
+.wh-header-actions .wh-search { padding: 10px 14px 10px 42px; font-size: 14px; }
+.wh-header-actions .wh-stock-save { height: 42px; }
+
 .wh-header-right {
   width: 44px;
   flex-shrink: 0;
