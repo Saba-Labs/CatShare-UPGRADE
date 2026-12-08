@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { FiChevronDown, FiSearch } from 'react-icons/fi';
 import WarehouseQtyStepper from '../../../components/WarehouseQtyStepper';
 import { useToast } from '../../../context/ToastContext';
 import { useCloudWriteGate } from '../../../hooks/useCloudWriteGate';
-import { adjustInventoryLevel, fetchInventoryLevels } from '../../../services/inventoryService';
+import { adjustInventoryLevelsBatch, fetchInventoryLevels } from '../../../services/inventoryService';
 import type { InventoryLevel } from '../../../types/inventory';
 import { notifyWarehouseInventoryUpdated } from '../../../utils/catalogueWarehouseStock';
 import { isBrowserOnline } from '../../../utils/cloudWritePolicy';
@@ -15,7 +15,6 @@ import {
   getVariantPrimaryImageUrl,
 } from '../../../utils/productVariants';
 import {
-  patchCachedInventoryLevel,
   readCachedInventoryLevels,
   writeCachedInventoryLevels,
 } from '../../../utils/warehouseCache';
@@ -28,6 +27,41 @@ type StockTableRow = {
   variantId: string | null;
   variantLabel: string;
 };
+
+function buildStockRows(list: WarehouseProduct[]): StockTableRow[] {
+  return list.flatMap((product) => {
+    const groups = getProductVariantGroups(product.raw);
+    const combos = groups.length > 0 ? getAllVariantCombinations(groups) : [];
+    if (combos.length === 0) {
+      return [{ key: product.id, product, variantId: null, variantLabel: '' }];
+    }
+    return combos.map((combo) => ({
+      key: `${product.id}:${combo.id || 'base'}`,
+      product,
+      variantId: combo.id || null,
+      variantLabel: formatVariantSelectionSummary(groups, combo.selections) || 'Variant',
+    }));
+  });
+}
+
+function mergeSavedLevels(prev: InventoryLevel[], saved: InventoryLevel[]): InventoryLevel[] {
+  const next = [...prev];
+  for (const level of saved) {
+    const idx = next.findIndex(
+      (l) =>
+        l.productId === level.productId &&
+        (l.variantCombinationId ?? '') === (level.variantCombinationId ?? '')
+    );
+    if (idx >= 0) next[idx] = level;
+    else next.push(level);
+  }
+  return next;
+}
+
+function StockDelta({ value }: { value: number }) {
+  const cls = value > 0 ? ' is-up' : value < 0 ? ' is-down' : '';
+  return <span className={`wh-stock-table__delta${cls}`}>{value > 0 ? `+${value}` : value}</span>;
+}
 
 function applyLevelsToState(
   list: InventoryLevel[],
@@ -55,7 +89,7 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
   const [isDesktop, setIsDesktop] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches
   );
-  const saveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -114,13 +148,6 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
     };
   }, [refreshLevels, effectiveUid, roomId]);
 
-  useEffect(() => {
-    return () => {
-      for (const t of saveTimersRef.current.values()) clearTimeout(t);
-      saveTimersRef.current.clear();
-    };
-  }, []);
-
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     if (!q) return products;
@@ -132,23 +159,8 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
     );
   }, [products, productSearch]);
 
-  const stockTableRows = useMemo<StockTableRow[]>(
-    () =>
-      filteredProducts.flatMap((product) => {
-        const groups = getProductVariantGroups(product.raw);
-        const combos = groups.length > 0 ? getAllVariantCombinations(groups) : [];
-        if (combos.length === 0) {
-          return [{ key: product.id, product, variantId: null, variantLabel: '' }];
-        }
-        return combos.map((combo) => ({
-          key: `${product.id}:${combo.id || 'base'}`,
-          product,
-          variantId: combo.id || null,
-          variantLabel: formatVariantSelectionSummary(groups, combo.selections) || 'Variant',
-        }));
-      }),
-    [filteredProducts]
-  );
+  const stockTableRows = useMemo(() => buildStockRows(filteredProducts), [filteredProducts]);
+  const allStockRows = useMemo(() => buildStockRows(products), [products]);
 
   useEffect(() => {
     const q = productSearch.trim().toLowerCase();
@@ -189,61 +201,53 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
     [qtyDraft, getLevelFor]
   );
 
-  const persistQty = useCallback(
-    async (productId: string, variantId: string | null, onHand: number) => {
-      if (!effectiveUid || !roomId) return;
-      if (!guardCloudWrite()) return;
-      const level = getLevelFor(productId, variantId);
-      const res = await adjustInventoryLevel(
-        effectiveUid,
-        roomId,
-        productId,
-        onHand,
-        variantId,
-        level?.lowStockThreshold ?? null
-      );
-      if (res.error) {
-        showToast('Could not save stock', 'error');
-        await refreshLevels();
-        return;
-      }
-      if (res.data) {
-        setLevels((prev) => {
-          const idx = prev.findIndex(
-            (l) =>
-              l.productId === productId &&
-              (l.variantCombinationId ?? '') === (variantId ?? '')
-          );
-          if (idx >= 0) {
-            const next = [...prev];
-            next[idx] = res.data!;
-            return next;
-          }
-          return [...prev, res.data!];
-        });
-        patchCachedInventoryLevel(effectiveUid, roomId, res.data);
-      }
-      notifyWarehouseInventoryUpdated();
-    },
-    [effectiveUid, roomId, guardCloudWrite, getLevelFor, showToast, refreshLevels]
+  const getAvailable = useCallback(
+    (productId: string, variantId: string | null) =>
+      getLevelFor(productId, variantId)?.onHand ?? 0,
+    [getLevelFor]
   );
 
-  const scheduleQtySave = useCallback(
-    (productId: string, variantId: string | null, onHand: number) => {
-      const key = stockLineKey(productId, variantId);
-      setQtyDraft((prev) => ({ ...prev, [key]: onHand }));
-      const existing = saveTimersRef.current.get(key);
-      if (existing) clearTimeout(existing);
-      saveTimersRef.current.set(
-        key,
-        setTimeout(() => {
-          saveTimersRef.current.delete(key);
-          void persistQty(productId, variantId, onHand);
-        }, 500)
-      );
-    },
-    [persistQty]
+  const setQty = useCallback((productId: string, variantId: string | null, next: number) => {
+    const key = stockLineKey(productId, variantId);
+    setQtyDraft((prev) => ({ ...prev, [key]: next }));
+  }, []);
+
+  const pendingChanges = useMemo(
+    () =>
+      allStockRows.flatMap((row) => {
+        const total = getQty(row.product.id, row.variantId);
+        const available = getAvailable(row.product.id, row.variantId);
+        return total === available ? [] : [{ row, total }];
+      }),
+    [allStockRows, getQty, getAvailable]
   );
+
+  const saveStock = useCallback(async () => {
+    if (!effectiveUid || !roomId || pendingChanges.length === 0) return;
+    if (!guardCloudWrite()) return;
+    setSaving(true);
+    const res = await adjustInventoryLevelsBatch(
+      effectiveUid,
+      roomId,
+      pendingChanges.map(({ row, total }) => ({
+        productId: row.product.id,
+        variantCombinationId: row.variantId,
+        onHand: total,
+        lowStockThreshold: getLevelFor(row.product.id, row.variantId)?.lowStockThreshold ?? null,
+      }))
+    );
+    setSaving(false);
+    if (res.error || !res.data) {
+      showToast('Could not save stock', 'error');
+      return;
+    }
+    const merged = mergeSavedLevels(levels, res.data);
+    setLevels(merged);
+    setQtyDraft({});
+    writeCachedInventoryLevels(effectiveUid, roomId, merged);
+    notifyWarehouseInventoryUpdated();
+    showToast('Stock saved', 'success');
+  }, [effectiveUid, roomId, pendingChanges, guardCloudWrite, getLevelFor, levels, showToast]);
 
   const toggleProductExpanded = useCallback((productId: string) => {
     setExpandedProductIds((prev) => {
@@ -257,7 +261,7 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
   const renderQtyStepper = (productId: string, variantId: string | null) => (
     <WarehouseQtyStepper
       value={getQty(productId, variantId)}
-      onChange={(next) => scheduleQtySave(productId, variantId, next)}
+      onChange={(next) => setQty(productId, variantId, next)}
     />
   );
 
@@ -367,14 +371,24 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
   return (
     <>
       <div className="wh-stock-toolbar">
-        <div className="wh-search-wrap">
-          <FiSearch className="wh-search-icon" size={18} />
-          <input
-            className="wh-search"
-            placeholder="Search products…"
-            value={productSearch}
-            onChange={(e) => setProductSearch(e.target.value)}
-          />
+        <div className="wh-stock-toolbar__row">
+          <div className="wh-search-wrap">
+            <FiSearch className="wh-search-icon" size={18} />
+            <input
+              className="wh-search"
+              placeholder="Search products…"
+              value={productSearch}
+              onChange={(e) => setProductSearch(e.target.value)}
+            />
+          </div>
+          <button
+            type="button"
+            className="wh-stock-save"
+            disabled={pendingChanges.length === 0 || saving}
+            onClick={() => void saveStock()}
+          >
+            {saving ? 'Saving…' : `Save changes${pendingChanges.length > 0 ? ` (${pendingChanges.length})` : ''}`}
+          </button>
         </div>
       </div>
       {filteredProducts.length === 0 ? (
@@ -391,6 +405,7 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
               <th scope="col">Product</th>
               <th scope="col">Variant</th>
               <th scope="col" className="wh-stock-table__num">Available</th>
+              <th scope="col" className="wh-stock-table__num">Total</th>
               <th scope="col" className="wh-stock-table__num">Adjust</th>
             </tr>
           </thead>
@@ -419,11 +434,19 @@ export default function InventoryStockEditor({ roomId }: { roomId: string }) {
                   <td className="wh-stock-table__muted">{row.variantLabel || '—'}</td>
                   <td className="wh-stock-table__num">
                     <strong className="wh-stock-table__qty">
-                      {getQty(row.product.id, row.variantId)}
+                      {getAvailable(row.product.id, row.variantId)}
                     </strong>
                   </td>
                   <td className="wh-stock-table__num">
                     {renderQtyStepper(row.product.id, row.variantId)}
+                  </td>
+                  <td className="wh-stock-table__num">
+                    <StockDelta
+                      value={
+                        getQty(row.product.id, row.variantId) -
+                        getAvailable(row.product.id, row.variantId)
+                      }
+                    />
                   </td>
                 </tr>
               );

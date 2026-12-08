@@ -298,6 +298,37 @@ export async function adjustInventoryLevel(
   }
 }
 
+export async function adjustInventoryLevelsBatch(
+  userId: string,
+  inventoryId: string,
+  lines: {
+    productId: string;
+    variantCombinationId: string | null;
+    onHand: number;
+    lowStockThreshold: number | null;
+  }[]
+): Promise<{ data: InventoryLevel[] | null; error: unknown }> {
+  try {
+    await ensureRlsHeader(userId);
+    const { data, error } = await getSupabaseClient().rpc('adjust_inventory_levels_batch', {
+      p_inventory_id: inventoryId,
+      p_lines: lines.map((line) => ({
+        productId: line.productId,
+        variantCombinationId: line.variantCombinationId ?? '',
+        onHand: line.onHand,
+        lowStockThreshold: line.lowStockThreshold,
+      })),
+    });
+    if (error) return { data: null, error };
+    return {
+      data: ((data ?? []) as Record<string, unknown>[]).map((row) => mapLevel(row)),
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: err };
+  }
+}
+
 export async function transferInventory(
   userId: string,
   fromInventoryId: string,

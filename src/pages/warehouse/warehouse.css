@@ -664,6 +664,22 @@
   padding: 8px 14px 10px;
   background: linear-gradient(180deg, #f8fafc 80%, rgba(248, 250, 252, 0));
 }
+.wh-stock-toolbar__row { display: flex; align-items: center; gap: 10px; }
+.wh-stock-toolbar__row .wh-search-wrap { flex: 1; min-width: 0; }
+.wh-stock-save {
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wh-stock-save:disabled { opacity: 0.4; cursor: not-allowed; }
 .wh-search-wrap { position: relative; }
 .wh-search-icon {
   position: absolute;
@@ -1150,4 +1166,7 @@
   .wh-stock-table__sub { margin-top: 2px; color: #64748b; font-size: 12px; }
   .wh-stock-table__muted { color: #475569; }
   .wh-stock-table__qty { font-size: 16px; font-weight: 750; }
+  .wh-stock-table__delta { font-size: 15px; font-weight: 750; color: #64748b; }
+  .wh-stock-table__delta.is-up { color: #15803d; }
+  .wh-stock-table__delta.is-down { color: #b91c1c; }
 }
