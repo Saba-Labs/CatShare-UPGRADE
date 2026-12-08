@@ -289,13 +289,28 @@ const ProductCatalogueStockEditor = forwardRef<
         {loading ? (
           <p className="text-xs text-gray-500 dark:text-gray-400">Loading stock…</p>
         ) : hasVariants ? null : (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2">
-            <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Units on hand</span>
-            <WarehouseQtyStepper
-              value={getQty(null)}
-              disabled={saving || !effectiveUid}
-              onChange={(next) => scheduleQtySave(null, next)}
-            />
+          <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="grid grid-cols-3 bg-gray-50 dark:bg-gray-800/50 text-xs font-semibold text-gray-500 dark:text-gray-400">
+              <div className="px-3 py-2">Currently available</div>
+              <div className="px-3 py-2 text-center">Total</div>
+              <div className="px-3 py-2 text-right">Adjust</div>
+            </div>
+            <div className="grid grid-cols-3 items-center border-t border-gray-200 dark:border-gray-700">
+              <div className="px-3 py-2 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                {getLevelFor(null)?.onHand ?? 0}
+              </div>
+              <div className="px-3 py-2 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                {getQty(null)}
+              </div>
+              <div className="flex justify-end px-2 py-1.5">
+                <WarehouseQtyStepper
+                  min={-(getLevelFor(null)?.onHand ?? 0)}
+                  value={getQty(null) - (getLevelFor(null)?.onHand ?? 0)}
+                  disabled={saving || !effectiveUid}
+                  onChange={(delta) => scheduleQtySave(null, (getLevelFor(null)?.onHand ?? 0) + delta)}
+                />
+              </div>
+            </div>
           </div>
         )}
       </div>
