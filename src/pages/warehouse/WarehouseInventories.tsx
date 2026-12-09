@@ -27,6 +27,7 @@ export default function WarehouseInventories() {
   const [renameDraft, setRenameDraft] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [pendingTransferId, setPendingTransferId] = useState<string | null>(null);
   const [deleteStep, setDeleteStep] = useState<null | 'warn' | 'confirm'>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +75,7 @@ export default function WarehouseInventories() {
     e.preventDefault();
     e.stopPropagation();
     setDeleteStep(null);
+    setPendingTransferId(null);
     setEditTarget(room);
     setRenameDraft(room.name);
   };
@@ -82,6 +84,7 @@ export default function WarehouseInventories() {
     if (editSaving) return;
     setEditTarget(null);
     setDeleteStep(null);
+    setPendingTransferId(null);
   };
 
   const handleRenameSave = async () => {
@@ -102,6 +105,7 @@ export default function WarehouseInventories() {
     setLinkingId(catalogueId);
     await linkCatalogue(catalogueId, link ? editTarget.id : '');
     setLinkingId(null);
+    setPendingTransferId(null);
   };
 
   const handleDeleteClick = () => {
@@ -291,21 +295,60 @@ export default function WarehouseInventories() {
                     {catalogues.map((cat) => {
                       const isHere = cat.inventoryId === editTarget.id;
                       const elsewhere =
-                        cat.inventoryId && !isHere ? roomNameById.get(cat.inventoryId) : null;
+                        cat.inventoryId && !isHere
+                          ? (roomNameById.get(cat.inventoryId) ?? 'another space')
+                          : null;
+                      const isPending = pendingTransferId === cat.id;
                       return (
-                        <li key={cat.id}>
+                        <li key={cat.id} className={isPending ? 'is-pending' : undefined}>
                           <label className="wh-link-row">
                             <input
                               type="checkbox"
                               checked={isHere}
                               disabled={editSaving || linkingId === cat.id}
-                              onChange={() => void handleToggleCatalogue(cat.id, !isHere)}
+                              onChange={() => {
+                                if (elsewhere) {
+                                  setPendingTransferId(isPending ? null : cat.id);
+                                  return;
+                                }
+                                void handleToggleCatalogue(cat.id, !isHere);
+                              }}
                             />
                             <span className="wh-link-row__name">{cat.label}</span>
-                            {elsewhere ? (
-                              <span className="wh-link-row__hint">in {elsewhere}</span>
-                            ) : null}
+                            {isHere ? (
+                              <span className="wh-link-badge wh-link-badge--here">Linked here</span>
+                            ) : elsewhere ? (
+                              <span className="wh-link-badge wh-link-badge--other">In {elsewhere}</span>
+                            ) : (
+                              <span className="wh-link-badge">Not linked</span>
+                            )}
                           </label>
+                          {isPending && elsewhere ? (
+                            <div className="wh-link-transfer" role="alert">
+                              <p className="wh-link-transfer__text">
+                                <strong>{cat.label}</strong> is linked to <strong>{elsewhere}</strong>.
+                                Transferring it to <strong>{editTarget.name}</strong> will remove it
+                                from {elsewhere}.
+                              </p>
+                              <div className="wh-link-transfer__actions">
+                                <button
+                                  type="button"
+                                  className="wh-btn secondary"
+                                  onClick={() => setPendingTransferId(null)}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  className="wh-btn wh-link-transfer__confirm"
+                                  disabled={editSaving || linkingId === cat.id}
+                                  onClick={() => void handleToggleCatalogue(cat.id, true)}
+                                >
+                                  Transfer to {editTarget.name}
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
                         </li>
                       );
                     })}
