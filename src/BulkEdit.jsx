@@ -23,7 +23,7 @@ import { recordBulkProductHistory } from "./utils/productHistory";
 import BulkDescriptionField from "./components/BulkDescriptionField";
 import OrderQuantityStepInput from "./components/OrderQuantityStepInput";
 import MinimumOrderQuantityInput from "./components/MinimumOrderQuantityInput";
-import { FiEdit2, FiGrid, FiX } from "react-icons/fi";
+import { FiEdit2, FiX } from "react-icons/fi";
 
 const getFieldOptions = (catalogueId, priceField, priceUnitField) => {
   const baseFields = [
@@ -1183,19 +1183,14 @@ useEffect(() => {
   return (
   <div className="bulk-edit-root fixed inset-0 bg-slate-100 z-50 flex flex-col">
     <div className="sticky top-0 h-[40px] bg-black z-50"></div>
-    <header className="sticky top-[40px] z-40 bg-white border-b border-slate-200/90 shadow-sm min-h-[3.5rem] flex items-center justify-between gap-3 px-4 py-2.5 relative">
-  <div className="flex items-center gap-2.5 min-w-0">
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25">
-      <FiGrid size={18} strokeWidth={2.25} aria-hidden />
-    </span>
-    <div className="min-w-0">
-      <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-        Bulk Editor
-      </h1>
-      {selectedCatalogueConfig?.label && (
-        <p className="text-[11px] font-medium text-slate-500 truncate">{selectedCatalogueConfig.label}</p>
-      )}
-    </div>
+    <header className="sticky top-[40px] z-40 h-20 bg-white border-b border-[#e5eaf2] flex items-center justify-between gap-5 px-7">
+  <div className="min-w-0">
+    <h1 className="text-[22px] font-bold text-[#18243a] tracking-[-0.03em]">
+      Bulk Editor
+    </h1>
+    {selectedCatalogueConfig?.label && (
+      <p className="text-xs text-[#78869a]">{selectedCatalogueConfig.label}</p>
+    )}
   </div>
   <button
     type="button"
