@@ -1859,7 +1859,7 @@ export default function Orders() {
   if (!user?.uid || user.isAnonymous) return;
 
   const refreshNow = () => {
-    void loadOrders({ force: true, silent: true });
+    void loadOrders({ silent: true });
   };
 
   const refreshChanges = () => {
