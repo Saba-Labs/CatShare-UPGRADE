@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FiArchive, FiBox, FiEdit2, FiGrid, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
+import { FiArchive, FiBox, FiEdit2, FiGrid, FiHeadphones, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import './DesktopWorkspace.css';
 
@@ -13,7 +13,7 @@ const navigation = [
   { label: 'Catalogues', path: '/catalogues', icon: FiGrid },
   { label: 'Orders', path: '/orders', icon: FiShoppingCart },
   { label: 'Online Store', path: '/store', icon: FiShoppingBag },
-  { label: 'Inventory', path: '/warehouse', icon: FiBox },
+  { label: 'Warehouse', path: '/warehouse', icon: FiBox },
   { label: 'Categories', path: '/manage-categories', icon: FiLayers },
   { label: 'Shelf', path: '/shelf', icon: FiArchive },
   { label: 'Settings', path: '/settings', icon: FiSettings },
@@ -57,14 +57,21 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
             {navigation.map(({ label, path, icon: Icon }) => {
               const active = !bulkEditorOpen && isActive(pathname, path);
               return (
-                <Link key={path} to={path} onClick={() => window.dispatchEvent(new Event('desktop-sidebar-navigate'))} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
-                  <Icon aria-hidden="true" /> <span>{label}</span>
-                </Link>
+                <Fragment key={path}>
+                  {path === '/settings' && (
+                    <button type="button" onClick={openBulkEditor} className={bulkEditorOpen ? 'is-active' : ''} aria-current={bulkEditorOpen ? 'page' : undefined}>
+                      <FiEdit2 aria-hidden="true" /> <span>Bulk Editor</span>
+                    </button>
+                  )}
+                  <Link to={path} onClick={() => window.dispatchEvent(new Event('desktop-sidebar-navigate'))} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
+                    <Icon aria-hidden="true" /> <span>{label}</span>
+                  </Link>
+                </Fragment>
               );
             })}
-            <button type="button" onClick={openBulkEditor} className={bulkEditorOpen ? 'is-active' : ''} aria-current={bulkEditorOpen ? 'page' : undefined}>
-              <FiEdit2 aria-hidden="true" /> <span>Bulk Editor</span>
-            </button>
+            <a href="mailto:support@catshare.app">
+              <FiHeadphones aria-hidden="true" /> <span>Support</span>
+            </a>
           </nav>
           <div className="desktop-workspace__sidebar-bottom">
             <Link to="/settings/pro" className={`desktop-workspace__plan ${pathname.startsWith('/settings/pro') ? 'is-active' : ''}`}>
