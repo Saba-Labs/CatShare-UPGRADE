@@ -212,6 +212,8 @@ export default function CollectionPageRuntime({
         ? String(categoryLabel)
         : 'All products';
 
+  const isWaitingForProducts = productsLoading && sortedProducts.length === 0;
+
   return (
     <main
       className={`website-section-products website-section-products--order-form${embedded ? ' website-section-products--embedded' : ''}`}
@@ -224,6 +226,7 @@ export default function CollectionPageRuntime({
             <h1>{pageTitle}</h1>
           )
         ) : null}
+        {isWaitingForProducts ? null : (
         <div className="website-of-toolbar">
           <div className="website-of-count">
             {sortedProducts.length} item{sortedProducts.length === 1 ? '' : 's'}
@@ -264,8 +267,9 @@ export default function CollectionPageRuntime({
             </div>
           ) : null}
         </div>
+        )}
       </div>
-      {productsLoading && sortedProducts.length === 0 ? null : sortedProducts.length === 0 ? (
+      {isWaitingForProducts ? null : sortedProducts.length === 0 ? (
         <p style={{ color: '#5f6368' }}>
           {searchQuery ? `No products found for “${searchQuery}”.` : 'No products available yet.'}
         </p>
