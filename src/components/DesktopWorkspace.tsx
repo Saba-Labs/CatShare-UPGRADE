@@ -48,7 +48,7 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
           <div className="desktop-workspace__nav-label">WORKSPACE</div>
           <nav className="desktop-workspace__nav">
             {navigation.map(({ label, path, icon: Icon }) => (
-              <Link key={path} to={path} className={isActive(pathname, path) ? 'is-active' : ''} aria-current={isActive(pathname, path) ? 'page' : undefined}>
+              <Link key={path} to={path} onClick={() => window.dispatchEvent(new Event('desktop-sidebar-navigate'))} className={isActive(pathname, path) ? 'is-active' : ''} aria-current={isActive(pathname, path) ? 'page' : undefined}>
                 <Icon aria-hidden="true" /> <span>{label}</span>
               </Link>
             ))}

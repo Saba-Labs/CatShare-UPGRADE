@@ -669,6 +669,12 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   }, [location.state, location.pathname, location.search, navigate]);
 
   useEffect(() => {
+    const closeDesktopBulkEdit = () => setShowDesktopBulkEdit(false);
+    window.addEventListener("desktop-sidebar-navigate", closeDesktopBulkEdit);
+    return () => window.removeEventListener("desktop-sidebar-navigate", closeDesktopBulkEdit);
+  }, []);
+
+  useEffect(() => {
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
     closeOnDesktop();
