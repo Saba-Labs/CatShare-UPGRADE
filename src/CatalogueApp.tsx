@@ -675,6 +675,13 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   }, []);
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("desktop-bulk-editor-change", { detail: showDesktopBulkEdit }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("desktop-bulk-editor-change", { detail: false }));
+    };
+  }, [showDesktopBulkEdit]);
+
+  useEffect(() => {
     const desktopQuery = window.matchMedia("(min-width: 1024px)");
     const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
     closeOnDesktop();

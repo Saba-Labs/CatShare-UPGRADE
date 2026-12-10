@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -30,6 +30,13 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [bulkEditorOpen, setBulkEditorOpen] = useState(false);
+
+  useEffect(() => {
+    const onBulkEditorChange = (event: Event) => setBulkEditorOpen((event as CustomEvent<boolean>).detail);
+    window.addEventListener('desktop-bulk-editor-change', onBulkEditorChange);
+    return () => window.removeEventListener('desktop-bulk-editor-change', onBulkEditorChange);
+  }, []);
 
   if (nested || Capacitor.isNativePlatform()) return <>{children}</>;
 
@@ -47,12 +54,15 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
           </Link>
           <div className="desktop-workspace__nav-label">WORKSPACE</div>
           <nav className="desktop-workspace__nav">
-            {navigation.map(({ label, path, icon: Icon }) => (
-              <Link key={path} to={path} onClick={() => window.dispatchEvent(new Event('desktop-sidebar-navigate'))} className={isActive(pathname, path) ? 'is-active' : ''} aria-current={isActive(pathname, path) ? 'page' : undefined}>
-                <Icon aria-hidden="true" /> <span>{label}</span>
-              </Link>
-            ))}
-            <button type="button" onClick={openBulkEditor}>
+            {navigation.map(({ label, path, icon: Icon }) => {
+              const active = !bulkEditorOpen && isActive(pathname, path);
+              return (
+                <Link key={path} to={path} onClick={() => window.dispatchEvent(new Event('desktop-sidebar-navigate'))} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined}>
+                  <Icon aria-hidden="true" /> <span>{label}</span>
+                </Link>
+              );
+            })}
+            <button type="button" onClick={openBulkEditor} className={bulkEditorOpen ? 'is-active' : ''} aria-current={bulkEditorOpen ? 'page' : undefined}>
               <FiEdit2 aria-hidden="true" /> <span>Bulk Editor</span>
             </button>
           </nav>
