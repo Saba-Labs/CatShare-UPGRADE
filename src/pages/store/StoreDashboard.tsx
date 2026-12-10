@@ -13,6 +13,7 @@ import {
   writeCachedSellerOrders,
 } from '../../utils/storePageCache';
 import { readProductsWithLegacyFallback } from '../../utils/safeStorage';
+import { getFreshRuntimeSellerOrders } from '../../utils/sellerOrdersListSync';
 import { getOrderStatusLabel } from '../../types/orderStatus';
 import StoreLayout from './components/StoreLayout';
 import StoreHeader from './components/StoreHeader';
@@ -145,9 +146,12 @@ export default function StoreDashboard() {
       }
 
       try {
+        const freshOrders = getFreshRuntimeSellerOrders(uid);
         const [storeResult, ordersResult, catalogueResult] = await Promise.all([
           getSellerStore(uid),
-          fetchSellerOrders(uid),
+          freshOrders
+            ? Promise.resolve({ data: freshOrders, error: null })
+            : fetchSellerOrders(uid),
           fetchSellerCatalogue(uid),
         ]);
 

@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { fetchSellerOrders } from '../../services/orderService';
 import { getPersistedAuthUserId } from '../../utils/authUserId';
 import { readCachedSellerOrders, writeCachedSellerOrders } from '../../utils/storePageCache';
+import { getFreshRuntimeSellerOrders } from '../../utils/sellerOrdersListSync';
 import StoreLayout from './components/StoreLayout';
 import PageHeader from './components/PageHeader';
 import AnalyticsMetricCard from './components/AnalyticsMetricCard';
@@ -34,6 +35,13 @@ export default function Analytics() {
 
   const loadOrders = useCallback(async () => {
     if (!sellerId) {
+      setLoading(false);
+      return;
+    }
+
+    const freshOrders = getFreshRuntimeSellerOrders(sellerId);
+    if (freshOrders) {
+      setOrders(freshOrders);
       setLoading(false);
       return;
     }
