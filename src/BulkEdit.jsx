@@ -661,7 +661,7 @@ useEffect(() => {
     const hideFillBox = field === "name" || field === "subtitle" || field === "privateNotes" || field === "description";
 
     return (
-      <div className={`flex items-center gap-1.5 ${bulkFieldColFor(field)}`}>
+      <div className={`flex items-center gap-1.5 px-2.5 py-2.5 border-r border-slate-200 ${bulkFieldColFor(field)}`}>
         {!hideFillBox && (
           <input
             type="checkbox"
@@ -1136,6 +1136,54 @@ useEffect(() => {
       </PopupLayer>
     );
   }
+
+  const handleGridKeyDown = (e) => {
+    const target = e.target;
+    const isInput = target instanceof HTMLInputElement;
+    const isSelect = target instanceof HTMLSelectElement;
+    if (!isInput && !isSelect) return;
+    const cell = target.closest("[data-bulk-cell]");
+    if (!cell) return;
+    const [row, col] = cell.dataset.bulkCell.split(":").map(Number);
+    const caretAtStart = !isInput || (target.selectionStart === 0 && target.selectionEnd === 0);
+    const caretAtEnd = !isInput || target.selectionEnd === target.value.length;
+
+    let nextRow = row;
+    let nextCol = col;
+    switch (e.key) {
+      case "ArrowUp":
+        nextRow -= 1;
+        break;
+      case "ArrowDown":
+      case "Enter":
+        if (e.key === "Enter" && isSelect) return;
+        nextRow += 1;
+        break;
+      case "ArrowLeft":
+        if (!caretAtStart) return;
+        nextCol -= 1;
+        break;
+      case "ArrowRight":
+        if (!caretAtEnd) return;
+        nextCol += 1;
+        break;
+      default:
+        return;
+    }
+
+    if (nextRow < 0 || nextRow >= visibleEditedData.length) return;
+    if (nextCol < 0 || nextCol >= selectedFieldsInDefaultOrder.length) return;
+
+    const nextCell = e.currentTarget.querySelector(`[data-bulk-cell="${nextRow}:${nextCol}"]`);
+    const nextEl = nextCell?.querySelector("input, select, textarea");
+    if (!nextEl) return;
+
+    e.preventDefault();
+    nextEl.focus();
+    if (nextEl instanceof HTMLInputElement) nextEl.select();
+    nextEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
   <div className="bulk-edit-root fixed inset-0 bg-slate-100 z-50 flex flex-col">
     <div className="sticky top-0 h-[40px] bg-black z-50"></div>
@@ -1167,14 +1215,14 @@ useEffect(() => {
 
 
     {/* No horizontal padding-left here — padding caused a gap where scrolled cells painted beside the sticky # column */}
-    <div ref={tableScrollRef} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto pr-2 sm:pr-4">
+    <div ref={tableScrollRef} onKeyDown={handleGridKeyDown} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto pr-2 sm:pr-4">
       <div className="min-w-max pb-3 pt-2">
         <div className="sticky top-0 z-[35] flex border-b border-slate-200 bg-slate-100 font-semibold text-[11px] uppercase tracking-wide text-slate-600 shadow-sm">
           <div className="sticky left-0 z-[50] flex w-[96px] shrink-0 items-stretch border-r border-slate-200 bg-slate-100 px-1 py-2.5 shadow-[6px_0_12px_-8px_rgba(0,0,0,0.12)]">
             <div className="flex w-8 shrink-0 items-center justify-center text-center">#</div>
             <div className="flex w-16 shrink-0 items-center justify-center text-center normal-case tracking-normal font-semibold">Image</div>
           </div>
-          <div className="flex gap-2 py-2.5 pr-1 pl-2">
+          <div className="flex">
             {selectedFieldsInDefaultOrder.map((field) => (
               <React.Fragment key={field}>{renderBulkFieldHeader(field)}</React.Fragment>
             ))}
@@ -1215,9 +1263,9 @@ useEffect(() => {
                   )}
                 </div>
               </div>
-              <div className="flex gap-2 py-2 pl-2 pr-1 items-center">
-                {selectedFieldsInDefaultOrder.map((field) => (
-                  <div key={`${item.id}-${field}`} className={bulkFieldColFor(field)}>
+              <div className="flex">
+                {selectedFieldsInDefaultOrder.map((field, colIndex) => (
+                  <div key={`${item.id}-${field}`} data-bulk-cell={`${index}:${colIndex}`} className={`flex items-center px-2 py-1.5 border-r border-slate-200 focus-within:bg-blue-50/60 ${bulkFieldColFor(field)}`}>
                     {renderBulkFieldCell(item, field)}
                   </div>
                 ))}
