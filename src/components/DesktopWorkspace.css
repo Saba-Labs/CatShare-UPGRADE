@@ -90,10 +90,10 @@
   .desktop-workspace__brand small { display: block; margin-top: 1px; color: #8798b7; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
   .desktop-workspace__nav-label { padding: 0 12px 11px; color: #7788a8; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
   .desktop-workspace__nav { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
-  .desktop-workspace__nav a, .desktop-workspace__plan, .desktop-workspace__account { display: flex; align-items: center; gap: 13px; color: #b7c5dd; text-decoration: none; }
-  .desktop-workspace__nav a { min-height: 43px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 550; }
-  .desktop-workspace__nav a svg, .desktop-workspace__plan > svg { width: 18px; height: 18px; flex-shrink: 0; }
-  .desktop-workspace__nav a:hover, .desktop-workspace__nav a.is-active { background: #253657; color: #fff; }
+  .desktop-workspace__nav a, .desktop-workspace__nav button, .desktop-workspace__plan, .desktop-workspace__account { display: flex; align-items: center; gap: 13px; color: #b7c5dd; text-decoration: none; }
+  .desktop-workspace__nav a, .desktop-workspace__nav button { min-height: 43px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 550; width: 100%; background: none; border: 0; cursor: pointer; text-align: left; }
+  .desktop-workspace__nav a svg, .desktop-workspace__nav button svg, .desktop-workspace__plan > svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .desktop-workspace__nav a:hover, .desktop-workspace__nav button:hover, .desktop-workspace__nav a.is-active { background: #253657; color: #fff; }
   .desktop-workspace__nav a.is-active { box-shadow: inset 3px 0 #6b96ff; }
   .desktop-workspace__sidebar-bottom { margin-top: auto; padding-top: 20px; }
   .desktop-workspace__plan { padding: 13px 12px; border: 1px solid #344667; border-radius: 10px; background: #1b2b4a; }

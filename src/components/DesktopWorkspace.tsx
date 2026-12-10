@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Link, useLocation } from 'react-router-dom';
-import { FiArchive, FiBox, FiGrid, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { FiArchive, FiBox, FiEdit2, FiGrid, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import './DesktopWorkspace.css';
 
@@ -28,11 +28,28 @@ function isActive(pathname: string, path: string) {
 export default function DesktopWorkspace({ children }: { children: ReactNode }) {
   const nested = useContext(WorkspaceContext);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   if (nested || Capacitor.isNativePlatform()) return <>{children}</>;
 
   const name = user?.displayName || user?.email || 'Your account';
+
+  const openBulkEditor = () => {
+    if (pathname !== '/') navigate('/');
+    setTimeout(() => window.dispatchEvent(new CustomEvent('toggle-menu')), 120);
+    let attempts = 0;
+    const tick = () => {
+      attempts += 1;
+      const sideDrawerState = (window as any).__sideDrawerState;
+      if (sideDrawerState?.openBulkEdit) {
+        sideDrawerState.openBulkEdit();
+        return;
+      }
+      if (attempts < 50) setTimeout(tick, 120);
+    };
+    setTimeout(tick, 120);
+  };
 
   return (
     <WorkspaceContext.Provider value>
@@ -49,6 +66,9 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
                 <Icon aria-hidden="true" /> <span>{label}</span>
               </Link>
             ))}
+            <button type="button" onClick={openBulkEditor}>
+              <FiEdit2 aria-hidden="true" /> <span>Bulk Editor</span>
+            </button>
           </nav>
           <div className="desktop-workspace__sidebar-bottom">
             <Link to="/settings/pro" className={`desktop-workspace__plan ${pathname.startsWith('/settings/pro') ? 'is-active' : ''}`}>
