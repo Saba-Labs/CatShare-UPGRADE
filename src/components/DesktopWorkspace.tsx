@@ -35,21 +35,7 @@ export default function DesktopWorkspace({ children }: { children: ReactNode }) 
 
   const name = user?.displayName || user?.email || 'Your account';
 
-  const openBulkEditor = () => {
-    if (pathname !== '/') navigate('/');
-    setTimeout(() => window.dispatchEvent(new CustomEvent('toggle-menu')), 120);
-    let attempts = 0;
-    const tick = () => {
-      attempts += 1;
-      const sideDrawerState = (window as any).__sideDrawerState;
-      if (sideDrawerState?.openBulkEdit) {
-        sideDrawerState.openBulkEdit();
-        return;
-      }
-      if (attempts < 50) setTimeout(tick, 120);
-    };
-    setTimeout(tick, 120);
-  };
+  const openBulkEditor = () => navigate('/', { state: { openBulkEditor: true } });
 
   return (
     <WorkspaceContext.Provider value>
