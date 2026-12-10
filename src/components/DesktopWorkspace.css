@@ -247,6 +247,7 @@
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-shelf { border-color: #fee2e2; background: #fff7f5; color: #b54742; }
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-shelf:hover { border-color: #fecaca; background: #fee2e2; }
   .desktop-workspace__content .catalogue-product-fab { right: 36px; bottom: 32px !important; }
+  .desktop-workspace__content .bulk-edit-root { left: 244px; }
   body:has(.desktop-workspace) .main-app-bottom-nav { display: none; }
 }
 

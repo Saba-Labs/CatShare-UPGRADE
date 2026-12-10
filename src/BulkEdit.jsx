@@ -1137,7 +1137,7 @@ useEffect(() => {
     );
   }
   return (
-  <div className="fixed inset-0 bg-slate-100 z-50 flex flex-col">
+  <div className="bulk-edit-root fixed inset-0 bg-slate-100 z-50 flex flex-col">
     <div className="sticky top-0 h-[40px] bg-black z-50"></div>
     <header className="sticky top-[40px] z-40 bg-white border-b border-slate-200/90 shadow-sm min-h-[3.5rem] flex items-center justify-between gap-3 px-4 py-2.5 relative">
   <div className="flex items-center gap-2.5 min-w-0">
