@@ -9,9 +9,10 @@ import { PUSH_REGISTERED_STORAGE_KEY } from './pushTokenService';
 
 const ORDERS_CHANNEL_ID = 'catshare_new_orders';
 
-/** Dedupe realtime + polling firing for the same order id. */
-const recentlyHandledOrderIds = new Set<string>();
-const DEDUPE_MS = 5 * 60 * 1000;
+/** Orders already announced this session, from realtime or polling. */
+const handledOrderIds = new Set<string>();
+/** True while the orders realtime channel is SUBSCRIBED; polling pauses then. */
+let realtimeConnected = false;
 
 function parseRowToOrder(row: Record<string, unknown>): Order {
   return {
@@ -188,11 +189,10 @@ function emitNewOrderIfEligible(
   _source: 'realtime' | 'poll',
   options?: { onNewOrder?: (order: Order) => void }
 ): void {
-  if (recentlyHandledOrderIds.has(order.id)) return;
+  if (handledOrderIds.has(order.id)) return;
   if (!shouldNotifyForOrder(order)) return;
 
-  recentlyHandledOrderIds.add(order.id);
-  window.setTimeout(() => recentlyHandledOrderIds.delete(order.id), DEDUPE_MS);
+  handledOrderIds.add(order.id);
 
   if (!shouldSkipLocalNotificationBecauseFcm()) {
     void showNewOrderNotification(order);
@@ -237,6 +237,7 @@ export function startPollingForNewSellerOrders(
         baselineReady = true;
         return;
       }
+      if (realtimeConnected) return;
 
       const { data: newRows, error: newErr } = await fetchSellerOrders(sellerUserId, {
         createdAfter: createdAtWatermark,
@@ -375,6 +376,7 @@ export async function subscribeToNewSellerOrders(
       }
     )
     .subscribe((status, err) => {
+      realtimeConnected = status === 'SUBSCRIBED';
       if (status === 'SUBSCRIBED') {
         console.log('[CatShare] Orders realtime: subscribed');
       }
@@ -391,6 +393,7 @@ export async function subscribeToNewSellerOrders(
   } = client.auth.onAuthStateChange(onAuthChange);
 
   return () => {
+    realtimeConnected = false;
     authSub.unsubscribe();
     void client.removeChannel(channel);
   };
