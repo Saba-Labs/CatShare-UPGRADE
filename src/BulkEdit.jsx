@@ -23,7 +23,7 @@ import { recordBulkProductHistory } from "./utils/productHistory";
 import BulkDescriptionField from "./components/BulkDescriptionField";
 import OrderQuantityStepInput from "./components/OrderQuantityStepInput";
 import MinimumOrderQuantityInput from "./components/MinimumOrderQuantityInput";
-import { FiEdit2, FiGrid, FiX } from "react-icons/fi";
+import { FiEdit2, FiX } from "react-icons/fi";
 
 const getFieldOptions = (catalogueId, priceField, priceUnitField) => {
   const baseFields = [
@@ -661,7 +661,7 @@ useEffect(() => {
     const hideFillBox = field === "name" || field === "subtitle" || field === "privateNotes" || field === "description";
 
     return (
-      <div className={`flex items-center gap-1.5 ${bulkFieldColFor(field)}`}>
+      <div className={`flex items-center gap-1.5 px-2.5 py-2.5 border-r border-slate-200 ${bulkFieldColFor(field)}`}>
         {!hideFillBox && (
           <input
             type="checkbox"
@@ -1066,12 +1066,8 @@ useEffect(() => {
 
     return (
       <PopupLayer>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6"
-      onClick={onClose}
-      >
-  <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl"
-  onClick={(e) => e.stopPropagation()}
-  >
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6">
+  <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl">
     <div className="flex justify-between items-start gap-3 mb-3 sm:mb-4">
       <div>
         <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Fields to edit</h2>
@@ -1136,22 +1132,65 @@ useEffect(() => {
       </PopupLayer>
     );
   }
+
+  const handleGridKeyDown = (e) => {
+    const target = e.target;
+    const isInput = target instanceof HTMLInputElement;
+    const isSelect = target instanceof HTMLSelectElement;
+    if (!isInput && !isSelect) return;
+    const cell = target.closest("[data-bulk-cell]");
+    if (!cell) return;
+    const [row, col] = cell.dataset.bulkCell.split(":").map(Number);
+    const caretAtStart = !isInput || (target.selectionStart === 0 && target.selectionEnd === 0);
+    const caretAtEnd = !isInput || target.selectionEnd === target.value.length;
+
+    let nextRow = row;
+    let nextCol = col;
+    switch (e.key) {
+      case "ArrowUp":
+        nextRow -= 1;
+        break;
+      case "ArrowDown":
+      case "Enter":
+        if (e.key === "Enter" && isSelect) return;
+        nextRow += 1;
+        break;
+      case "ArrowLeft":
+        if (!caretAtStart) return;
+        nextCol -= 1;
+        break;
+      case "ArrowRight":
+        if (!caretAtEnd) return;
+        nextCol += 1;
+        break;
+      default:
+        return;
+    }
+
+    if (nextRow < 0 || nextRow >= visibleEditedData.length) return;
+    if (nextCol < 0 || nextCol >= selectedFieldsInDefaultOrder.length) return;
+
+    const nextCell = e.currentTarget.querySelector(`[data-bulk-cell="${nextRow}:${nextCol}"]`);
+    const nextEl = nextCell?.querySelector("input, select, textarea");
+    if (!nextEl) return;
+
+    e.preventDefault();
+    nextEl.focus();
+    if (nextEl instanceof HTMLInputElement) nextEl.select();
+    nextEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
-  <div className="fixed inset-0 bg-slate-100 z-50 flex flex-col">
+  <div className="bulk-edit-root fixed inset-0 bg-slate-100 z-50 flex flex-col">
     <div className="sticky top-0 h-[40px] bg-black z-50"></div>
-    <header className="sticky top-[40px] z-40 bg-white border-b border-slate-200/90 shadow-sm min-h-[3.5rem] flex items-center justify-between gap-3 px-4 py-2.5 relative">
-  <div className="flex items-center gap-2.5 min-w-0">
-    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25">
-      <FiGrid size={18} strokeWidth={2.25} aria-hidden />
-    </span>
-    <div className="min-w-0">
-      <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
-        Bulk Editor
-      </h1>
-      {selectedCatalogueConfig?.label && (
-        <p className="text-[11px] font-medium text-slate-500 truncate">{selectedCatalogueConfig.label}</p>
-      )}
-    </div>
+    <header className="sticky top-[40px] z-40 h-20 bg-white border-b border-[#e5eaf2] flex items-center justify-between gap-5 px-7">
+  <div className="min-w-0">
+    <h1 className="text-[22px] font-bold text-[#18243a] tracking-[-0.03em]">
+      Bulk Editor
+    </h1>
+    {selectedCatalogueConfig?.label && (
+      <p className="text-xs text-[#78869a]">{selectedCatalogueConfig.label}</p>
+    )}
   </div>
   <button
     type="button"
@@ -1167,14 +1206,14 @@ useEffect(() => {
 
 
     {/* No horizontal padding-left here — padding caused a gap where scrolled cells painted beside the sticky # column */}
-    <div ref={tableScrollRef} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto pr-2 sm:pr-4">
+    <div ref={tableScrollRef} onKeyDown={handleGridKeyDown} className="flex-1 min-h-0 overflow-x-auto overflow-y-auto pr-2 sm:pr-4">
       <div className="min-w-max pb-3 pt-2">
         <div className="sticky top-0 z-[35] flex border-b border-slate-200 bg-slate-100 font-semibold text-[11px] uppercase tracking-wide text-slate-600 shadow-sm">
           <div className="sticky left-0 z-[50] flex w-[96px] shrink-0 items-stretch border-r border-slate-200 bg-slate-100 px-1 py-2.5 shadow-[6px_0_12px_-8px_rgba(0,0,0,0.12)]">
             <div className="flex w-8 shrink-0 items-center justify-center text-center">#</div>
             <div className="flex w-16 shrink-0 items-center justify-center text-center normal-case tracking-normal font-semibold">Image</div>
           </div>
-          <div className="flex gap-2 py-2.5 pr-1 pl-2">
+          <div className="flex">
             {selectedFieldsInDefaultOrder.map((field) => (
               <React.Fragment key={field}>{renderBulkFieldHeader(field)}</React.Fragment>
             ))}
@@ -1215,9 +1254,9 @@ useEffect(() => {
                   )}
                 </div>
               </div>
-              <div className="flex gap-2 py-2 pl-2 pr-1 items-center">
-                {selectedFieldsInDefaultOrder.map((field) => (
-                  <div key={`${item.id}-${field}`} className={bulkFieldColFor(field)}>
+              <div className="flex">
+                {selectedFieldsInDefaultOrder.map((field, colIndex) => (
+                  <div key={`${item.id}-${field}`} data-bulk-cell={`${index}:${colIndex}`} className={`flex items-center px-2 py-1.5 border-r border-slate-200 focus-within:bg-blue-50/60 ${bulkFieldColFor(field)}`}>
                     {renderBulkFieldCell(item, field)}
                   </div>
                 ))}

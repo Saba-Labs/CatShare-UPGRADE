@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Zero specificity so existing per-component scrollbar rules still win */
+:where(*) {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+:where(*)::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+:where(*)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(*)::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+:where(*)::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 /* Root sizing to avoid overlaps and ensure full height across devices */
 html, body, #root {
   height: 100%;

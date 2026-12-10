@@ -117,12 +117,6 @@ export default function AppearanceSettings({ darkMode = false, setDarkMode = (va
             <h1 className="sd-title">Appearance</h1>
             <p className="sd-subtitle">Switch between light and dark theme</p>
           </div>
-          <div className="sd-header__actions">
-            <button type="button" className="sd-btn sd-btn--ghost" onClick={() => navigate("/")}>
-              <MdOutlineHome size={16} />
-              Home
-            </button>
-          </div>
         </header>
 
         <main className="ap-main">

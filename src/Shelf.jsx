@@ -23,6 +23,13 @@ export default function Shelf({ deletedProducts, setDeletedProducts, setProducts
   const [shelfPermanentDeleteBusy, setShelfPermanentDeleteBusy] = useState(false);
   const [previewProduct, setPreviewProduct] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    desktopQuery.addEventListener("change", closeOnDesktop);
+    return () => desktopQuery.removeEventListener("change", closeOnDesktop);
+  }, []);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);

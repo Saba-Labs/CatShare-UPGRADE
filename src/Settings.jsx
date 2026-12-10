@@ -25,6 +25,13 @@ export default function Settings({
   setShowTutorial = (value) => {},
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    desktopQuery.addEventListener("change", closeOnDesktop);
+    return () => desktopQuery.removeEventListener("change", closeOnDesktop);
+  }, []);
   const [showWatermark, setShowWatermark] = useState(() => {
     const stored = localStorage.getItem("showWatermark");
     return stored !== null ? JSON.parse(stored) : true; // Default: true (enabled for new users)

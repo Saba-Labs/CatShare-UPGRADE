@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { FiPlus, FiSearch, FiTrash2, FiEdit, FiMenu, FiMessageSquare, FiList, FiImage, FiChevronsDown } from "react-icons/fi";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import SideDrawer from "./SideDrawer";
+import BulkEdit from "./BulkEdit";
 import CatalogueView from "./CatalogueView";
 import CataloguesList from "./CataloguesList";
 import ManageCatalogues from "./ManageCatalogues";
@@ -459,6 +460,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   const [sortBy, setSortBy] = useState("");
   const [showSortMenu, setShowSortMenu] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showDesktopBulkEdit, setShowDesktopBulkEdit] = useState(false);
   /** Products tab: speed-dial open state (+ → single vs bulk create) */
   const [productFabExpanded, setProductFabExpanded] = useState(false);
   const [productPullDistance, setProductPullDistance] = useState(0);
@@ -659,6 +661,33 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
     setImageMap({});
     loadImages();
   }, [products]);
+
+  useEffect(() => {
+    if (!location.state?.openBulkEditor) return;
+    setShowDesktopBulkEdit(true);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location.state, location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const closeDesktopBulkEdit = () => setShowDesktopBulkEdit(false);
+    window.addEventListener("desktop-sidebar-navigate", closeDesktopBulkEdit);
+    return () => window.removeEventListener("desktop-sidebar-navigate", closeDesktopBulkEdit);
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("desktop-bulk-editor-change", { detail: showDesktopBulkEdit }));
+    return () => {
+      window.dispatchEvent(new CustomEvent("desktop-bulk-editor-change", { detail: false }));
+    };
+  }, [showDesktopBulkEdit]);
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    desktopQuery.addEventListener("change", closeOnDesktop);
+    return () => desktopQuery.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   useEffect(() => {
     const openMenu = () => setMenuOpen(true);
@@ -2436,6 +2465,22 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
         setRenderResult={setRenderResult}
         handleRenderAllImages={handleRenderAllImages}
       />
+
+      {showDesktopBulkEdit && (
+        <BulkEdit
+          products={products}
+          allProducts={products}
+          imageMap={imageMap}
+          setProducts={setProducts}
+          onClose={() => setShowDesktopBulkEdit(false)}
+          triggerRender={handleRenderAllImages}
+          catalogueId={undefined}
+          priceField={undefined}
+          priceUnitField={undefined}
+          stockField={undefined}
+          setShowAddProductsModal={undefined}
+        />
+      )}
 
       {showManageCatalogues && (
         <ManageCatalogues
