@@ -669,6 +669,14 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   }, [location.state, location.pathname, location.search, navigate]);
 
   useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktopQuery.matches) setMenuOpen(false); };
+    closeOnDesktop();
+    desktopQuery.addEventListener("change", closeOnDesktop);
+    return () => desktopQuery.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
     const openMenu = () => setMenuOpen(true);
     const toggleSearch = () => setShowSearch((prev) => !prev);
 
