@@ -1566,8 +1566,10 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
               />
               {search && (
                 <button
+                  type="button"
+                  aria-label="Clear search"
                   onClick={() => setSearch("")}
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 text-lg"
+                  className="absolute right-0 top-0 h-full w-12 pr-2 flex items-center justify-end text-gray-400 hover:text-gray-600 text-lg"
                 >
                   ×
                 </button>

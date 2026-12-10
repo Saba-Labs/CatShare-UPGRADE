@@ -1,6 +1,12 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MdOutlineHome } from 'react-icons/md';
+
+const WarehouseHeaderActionsContext = createContext<HTMLDivElement | null>(null);
+
+export function useWarehouseHeaderActions() {
+  return useContext(WarehouseHeaderActionsContext);
+}
 function IconBack() {
   return (
     <svg
@@ -35,6 +41,7 @@ export default function WarehouseShell({
   children,
 }: WarehouseShellProps) {
   const navigate = useNavigate();
+  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLDivElement | null>(null);
 
   const handleBack = () => {
     if (backTo === 'dashboard') {
@@ -49,7 +56,7 @@ export default function WarehouseShell({
   };
 
   return (
-    <>
+    <WarehouseHeaderActionsContext.Provider value={headerActionsEl}>
       <div className="wh-status-bar" />
       <header className="wh-header">
         <button type="button" className="wh-back" aria-label="Back" onClick={handleBack}>
@@ -59,6 +66,7 @@ export default function WarehouseShell({
           <h1 className="wh-title">{title}</h1>
           {subtitle ? <p className="wh-subtitle">{subtitle}</p> : null}
         </div>
+        <div className="wh-header-actions" ref={setHeaderActionsEl} />
         {rightSlot ? (
           <div className="wh-header-right">{rightSlot}</div>
         ) : (
@@ -74,6 +82,6 @@ export default function WarehouseShell({
         )}
       </header>
       <main className="wh-main">{children}</main>
-    </>
+    </WarehouseHeaderActionsContext.Provider>
   );
 }

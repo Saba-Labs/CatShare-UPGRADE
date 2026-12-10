@@ -16,6 +16,14 @@ export function setRuntimeSellerOrders(uid: string, orders: Order[]) {
   runtimeOrdersMemory.set(uid, { updatedAt: Date.now(), orders });
 }
 
+const RUNTIME_ORDERS_FRESH_MS = 2 * 60 * 1000;
+
+export function getFreshRuntimeSellerOrders(uid: string): Order[] | null {
+  const mem = runtimeOrdersMemory.get(uid);
+  if (!mem || Date.now() - mem.updatedAt > RUNTIME_ORDERS_FRESH_MS) return null;
+  return mem.orders;
+}
+
 function mergeOrderIntoRuntime(uid: string, order: Order): void {
   const mem = runtimeOrdersMemory.get(uid);
   if (!mem?.orders?.length) return;

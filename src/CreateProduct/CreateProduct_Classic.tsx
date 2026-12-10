@@ -2680,6 +2680,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
                   {(() => {
                     const activeCat = catalogues.find((c) => c.id === selectedCatalogue);
                     if (!activeCat) return null;
+                    const selectedPriceUnit = getSelectedCataloguePriceUnit();
                     return (
                       <ProductCatalogueStockEditor
                         ref={stockEditorRef}
@@ -2690,6 +2691,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
                         onInStockChange={(next) =>
                           updateCatalogueData({ [activeCat.stockField]: next })
                         }
+                        priceUnit={selectedPriceUnit !== 'None' ? selectedPriceUnit : ''}
                         theme="classic"
                       />
                     );

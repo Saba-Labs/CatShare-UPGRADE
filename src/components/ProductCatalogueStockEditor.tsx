@@ -41,6 +41,7 @@ interface ProductCatalogueStockEditorProps {
   variantGroups: ProductVariantGroup[];
   inStock: boolean;
   onInStockChange: (inStock: boolean) => void;
+  priceUnit?: string;
   theme?: 'classic' | 'glass';
 }
 
@@ -48,7 +49,7 @@ const ProductCatalogueStockEditor = forwardRef<
   ProductCatalogueStockEditorHandle,
   ProductCatalogueStockEditorProps
 >(function ProductCatalogueStockEditor(
-  { catalogue, productId, variantGroups, inStock, onInStockChange, theme = 'classic' },
+  { catalogue, productId, variantGroups, inStock, onInStockChange, priceUnit = '', theme = 'classic' },
   ref
 ) {
   const { user } = useAuth();
@@ -219,11 +220,6 @@ const ProductCatalogueStockEditor = forwardRef<
 
   useImperativeHandle(ref, () => ({ flushPending }), [flushPending]);
 
-  const labelClass =
-    theme === 'glass'
-      ? 'text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 pt-2'
-      : 'text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 pt-2';
-
   if (!usesWarehouseStock) {
     if (hasVariants) {
       return (
@@ -274,31 +270,19 @@ const ProductCatalogueStockEditor = forwardRef<
     );
   }
 
-  const renderVariantRow = (variantId: string | null, label: string) => (
-    <div
-      key={variantId ?? 'base'}
-      className="flex items-center justify-between gap-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
-    >
-      <span className="text-xs text-gray-700 dark:text-gray-300 min-w-0 truncate">{label}</span>
-      <WarehouseQtyStepper
-        value={getQty(variantId)}
-        disabled={saving || loading || !effectiveUid}
-        onChange={(next) => scheduleQtySave(variantId, next)}
-      />
-    </div>
-  );
-
   return (
     <div className="flex gap-3 items-start">
-      <label className={labelClass}>Stock</label>
-      <div className="flex-1 min-w-0">
+      <label className="text-xs font-semibold text-gray-600 dark:text-gray-400 w-20 flex-shrink-0 h-11 flex items-center">
+        Stock
+      </label>
+      <div className="flex-1 min-w-0 space-y-2">
         {hasVariants ? (
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             Set quantity per variant in the <span className="font-semibold">Variants</span> tab (per catalogue).
             {roomName ? ` Inventory: ${roomName}.` : ''}
           </p>
         ) : (
-          <p className="text-[11px] text-gray-500 dark:text-gray-400 mb-2">
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
             {roomName ? `Inventory: ${roomName}` : 'Warehouse stock'}
             {!effectiveUid ? ' — sign in to sync stock' : null}
           </p>
@@ -306,7 +290,31 @@ const ProductCatalogueStockEditor = forwardRef<
         {loading ? (
           <p className="text-xs text-gray-500 dark:text-gray-400">Loading stock…</p>
         ) : hasVariants ? null : (
-          renderVariantRow(null, 'Units on hand')
+          <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="grid grid-cols-3 bg-gray-50 dark:bg-gray-800/50 text-xs font-semibold text-gray-500 dark:text-gray-400">
+              <div className="px-3 py-2">Currently available</div>
+              <div className="px-3 py-2 text-center">Total</div>
+              <div className="px-3 py-2 text-right">Adjust</div>
+            </div>
+            <div className="grid grid-cols-3 items-center border-t border-gray-200 dark:border-gray-700">
+              <div className="px-3 py-2 text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                {getLevelFor(null)?.onHand ?? 0}
+                {priceUnit ? <span className="ml-1 text-[11px] font-normal text-gray-500 dark:text-gray-400">{priceUnit}</span> : null}
+              </div>
+              <div className="px-3 py-2 text-center text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                {getQty(null)}
+                {priceUnit ? <span className="ml-1 text-[11px] font-normal text-gray-500 dark:text-gray-400">{priceUnit}</span> : null}
+              </div>
+              <div className="flex justify-end px-2 py-1.5">
+                <WarehouseQtyStepper
+                  min={-(getLevelFor(null)?.onHand ?? 0)}
+                  value={getQty(null) - (getLevelFor(null)?.onHand ?? 0)}
+                  disabled={saving || !effectiveUid}
+                  onChange={(delta) => scheduleQtySave(null, (getLevelFor(null)?.onHand ?? 0) + delta)}
+                />
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

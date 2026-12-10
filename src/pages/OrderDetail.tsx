@@ -10,7 +10,7 @@ import { FileOpener } from '@capacitor-community/file-opener';
 import { OpenInvoicePdf } from '../plugins/openInvoicePdf';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { fetchSellerOrders, updateOrder, updateOrderStatus, deleteOrder, ensureOrderTrackingToken, type Order } from '../services/orderService';
+import { fetchSellerOrderById, updateOrder, updateOrderStatus, deleteOrder, ensureOrderTrackingToken, type Order } from '../services/orderService';
 import { buildOrderTrackingUrl, getTrackedOrderCustomerNotes } from '../services/orderTrackingService';
 import {
   getCatalogueData,
@@ -37,7 +37,7 @@ import {
   notifySellerOrderRemoved,
   notifySellerOrderUpdated,
 } from '../utils/sellerOrdersListSync';
-import { readCachedOrderById, writeCachedSellerOrders } from '../utils/storePageCache';
+import { readCachedOrderById, upsertCachedOrder } from '../utils/storePageCache';
 import { productImageDisplayUrl } from '../utils/imageUrl';
 import { isDeliberateEdgeSwipeBack } from '../utils/swipeBackGesture';
 import { useCatalogueInventoryMap } from '../hooks/useCatalogueInventoryMap';
@@ -1504,17 +1504,14 @@ useEffect(() => {
         setLoading(true);
       }
 
-      const { data, error } = await fetchSellerOrders(uid);
+      const { data, error } = await fetchSellerOrderById(uid, id);
       if (cancelled) return;
 
       if (!error && data) {
-        writeCachedSellerOrders(uid, data);
-        const found = data.find((o: Order) => o.id === id);
-        if (found) {
-          applyOrderToView(found, uid);
-        } else if (!cached) {
-          showToast('Order not found', 'error');
-        }
+        upsertCachedOrder(uid, data);
+        applyOrderToView(data, uid);
+      } else if (!error && !cached) {
+        showToast('Order not found', 'error');
       } else if (cached) {
         showToast(
           isBrowserOnline() ? 'Could not refresh order. Showing saved copy.' : 'Showing saved order',

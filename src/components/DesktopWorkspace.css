@@ -127,17 +127,39 @@
   .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item.active { border-bottom-color: #2563eb; }
   .desktop-workspace__content .wh-root > .wh-bottom-nav .wh-bottom-nav__item:hover { background: #f8faff; }
   .desktop-workspace__content .wh-root > .wh-main { order: 2; flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; padding: 28px 28px 40px; overflow-y: auto; overscroll-behavior: contain; }
-  .desktop-workspace__content .wh-page-lead { max-width: 640px; margin: 0 0 22px; color: #64748b; font-size: 14px; line-height: 1.5; }
-  .desktop-workspace__content .wh-space-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
-  .desktop-workspace__content .wh-space-card { min-height: 200px; border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); transition: transform .15s ease, box-shadow .15s ease; }
-  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgb(15 23 42 / 9%); }
-  .desktop-workspace__content .wh-space-card__stripe { height: 6px; }
-  .desktop-workspace__content .wh-space-card__body { min-height: 0; gap: 14px; padding: 22px 20px 20px; }
-  .desktop-workspace__content .wh-space-card__icon { width: 48px; height: 48px; border-radius: 14px; }
-  .desktop-workspace__content .wh-space-card__name { font-size: 17px; }
-  .desktop-workspace__content .wh-space-card__btn { min-height: 40px; border-radius: 10px; font-size: 13px; }
-  .desktop-workspace__content .wh-space-card__edit { top: 24px; right: 18px; width: 34px; height: 34px; }
-  .desktop-workspace__content .wh-space-card--add { min-height: 200px; }
+  .desktop-workspace__content .wh-page-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+  .desktop-workspace__content .wh-page-lead { max-width: 640px; margin: 0; color: #64748b; font-size: 14px; line-height: 1.5; }
+  .desktop-workspace__content .wh-page-count { display: none; }
+  .desktop-workspace__content .wh-space-card__edit { position: static; width: 36px; height: 36px; color: #64748b; background: transparent; box-shadow: none; }
+  .desktop-workspace__content .wh-space-card__edit:hover { background: #fff; color: #0f172a; }
+  .desktop-workspace__content .wh-space-card--add { border-radius: 16px; }
+  .desktop-workspace__content .wh-space-card__add-inner { gap: 12px; padding: 22px 20px; }
+  .desktop-workspace__content .wh-space-add-title { font-size: 15px; }
+  .desktop-workspace__content .wh-space-add-hint { font-size: 13px; color: #64748b; }
+  .desktop-workspace__content .wh-space-add-input { min-height: 44px; font-size: 14px; }
+  .desktop-workspace__content .wh-space-add-btn { min-height: 44px; font-size: 14px; }
+  .desktop-workspace__content .wh-space-card__edit:focus-visible,
+  .desktop-workspace__content .wh-space-card__btn:focus-visible,
+  .desktop-workspace__content .wh-space-add-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .desktop-workspace__content .wh-inventory-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .desktop-workspace__content .wh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .desktop-workspace__content .wh-stat { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+  .desktop-workspace__content .wh-stat__label { color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .desktop-workspace__content .wh-stat__value { color: #0f172a; font-size: 24px; font-weight: 750; letter-spacing: -.03em; }
+  .desktop-workspace__content .wh-space-list { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add) { display: flex; align-items: stretch; gap: 0; min-height: 0; padding: 0 12px 0 0; border: 0; border-bottom: 1px solid #eef2f7; border-radius: 0; background: #fff; box-shadow: inset 4px 0 0 var(--space-stripe, var(--accent)); transition: background-color .15s ease; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):last-child { border-bottom: 0; }
+  .desktop-workspace__content .wh-space-card:not(.wh-space-card--add):hover { background: #f8fafc; }
+  .desktop-workspace__content .wh-space-card__stripe { display: none; }
+  .desktop-workspace__content .wh-space-card__body { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: 40px minmax(160px, 1fr) minmax(200px, 1.2fr) 140px; align-items: center; gap: 16px; padding: 16px 0 16px 20px; }
+  .desktop-workspace__content .wh-space-card__icon { width: 40px; height: 40px; border-radius: 12px; }
+  .desktop-workspace__content .wh-space-card__text { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; width: auto; }
+  .desktop-workspace__content .wh-space-card__name { display: block; min-width: 0; overflow: hidden; color: #0f172a; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  .desktop-workspace__content .wh-space-card__tag { margin-top: 0; }
+  .desktop-workspace__content .wh-space-card__meta { display: block; min-width: 0; overflow: hidden; color: #475569; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .desktop-workspace__content .wh-space-card__btn { min-height: 36px; border-radius: 10px; font-size: 13px; }
+  .desktop-workspace__content .wh-space-card__tools { display: flex; align-items: center; gap: 4px; }
+  .desktop-workspace__content .wh-space-card--add { position: sticky; top: 0; display: flex; min-height: 0; border: 1px dashed #cbd5e1; border-radius: 16px; background: #fff; box-shadow: none; }
   .desktop-workspace__content .wh-catalogue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
   .desktop-workspace__content .wh-catalogue-card { border-radius: 16px; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
   .desktop-workspace__content .wh-catalogue-card__head { padding: 22px 22px 0; }
@@ -150,34 +172,6 @@
   .desktop-workspace__content .wh-stock-toolbar { top: 0; margin: 0 0 18px; padding: 0 0 14px; background: #f6f8fc; }
   .desktop-workspace__content .wh-search-wrap { max-width: 420px; }
   .desktop-workspace__content .wh-search { height: 42px; padding: 0 14px 0 40px; border-radius: 10px; font-size: 14px; }
-  .desktop-workspace__content .wh-product-list { --wh-stock-cols: 32px 52px minmax(0, 1fr) 200px; display: block; overflow: hidden; border: 1px solid #e1e6ed; border-radius: 12px; background: #fff; }
-  .desktop-workspace__content .wh-stock-table-head { display: grid; grid-template-columns: var(--wh-stock-cols); column-gap: 16px; align-items: center; height: 40px; padding: 0 22px; border-bottom: 1px solid #e1e6ed; background: #f8fafc; color: #78869a; font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
-  .desktop-workspace__content .wh-stock-table-head > span:first-child { grid-column: 3; }
-  .desktop-workspace__content .wh-stock-table-head > span:last-child { grid-column: 4; text-align: center; }
-  .desktop-workspace__content .wh-product-group { border: 0; border-bottom: 1px solid #edf0f4; border-radius: 0; background: #fff; box-shadow: none; }
-  .desktop-workspace__content .wh-product-group:last-child { border-bottom: 0; }
-  .desktop-workspace__content .wh-product-header,
-  .desktop-workspace__content .wh-product-row { display: grid; grid-template-columns: var(--wh-stock-cols); column-gap: 16px; align-items: center; min-height: 68px; padding: 10px 22px; }
-  .desktop-workspace__content .wh-product-header { width: 100%; background: #fff; transition: background-color .15s ease; }
-  .desktop-workspace__content .wh-product-header:hover,
-  .desktop-workspace__content .wh-product-row:hover { background: #f8faff; }
-  .desktop-workspace__content .wh-product-header { grid-template-rows: auto auto; row-gap: 2px; }
-  .desktop-workspace__content .wh-product-header > .wh-chevron { grid-column: 1; grid-row: 1 / 4; }
-  .desktop-workspace__content .wh-product-header > .wh-thumb { grid-column: 2; grid-row: 1 / 4; }
-  .desktop-workspace__content .wh-product-header .wh-product-text { display: contents; }
-  .desktop-workspace__content .wh-product-header .wh-product-name { grid-column: 3; grid-row: 1; align-self: end; }
-  .desktop-workspace__content .wh-product-header .wh-product-sub { grid-column: 3; grid-row: 2; align-self: start; margin-top: 0; }
-  .desktop-workspace__content .wh-product-header .wh-product-options { display: block; grid-column: 3; min-width: 0; margin-top: 3px; overflow: hidden; color: #78869a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-  .desktop-workspace__content .wh-product-header .wh-variant-meta { grid-column: 4; grid-row: 1 / 4; justify-content: center; margin: 0; }
-  .desktop-workspace__content .wh-product-row > .wh-thumb { grid-column: 2; }
-  .desktop-workspace__content .wh-product-row > .wh-product-text { grid-column: 3; }
-  .desktop-workspace__content .wh-product-row > .wh-qty { grid-column: 4; justify-self: center; }
-  .desktop-workspace__content .wh-variant-panel { padding: 0; border-top: 1px solid #edf0f4; background: #f8fafc; }
-  .desktop-workspace__content .wh-variant-row { display: grid; grid-template-columns: var(--wh-stock-cols); column-gap: 16px; align-items: center; margin: 0; padding: 10px 22px; border: 0; border-bottom: 1px solid #e8edf2; border-radius: 0; background: transparent; }
-  .desktop-workspace__content .wh-variant-row:last-child { border-bottom: 0; }
-  .desktop-workspace__content .wh-variant-row > .wh-thumb { grid-column: 2; }
-  .desktop-workspace__content .wh-variant-row > .wh-product-text { grid-column: 3; }
-  .desktop-workspace__content .wh-variant-row > .wh-qty { grid-column: 4; justify-self: center; }
   .desktop-workspace__content a[aria-label="CatShare Support on WhatsApp"] { left: 264px; }
   .desktop-workspace__content .catalogue-app-shell { background: #f6f8fc; }
   .desktop-workspace__content .catalogues-page-scroll { padding: 0 !important; background: #f6f8fc; }

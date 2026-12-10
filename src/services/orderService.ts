@@ -554,6 +554,28 @@ export async function fetchSellerOrders(
   }
 }
 
+/** Fetch one order for a seller. `data` is null when the order does not exist. */
+export async function fetchSellerOrderById(
+  sellerUserId: string,
+  orderId: string
+): Promise<{ data: Order | null; error: any }> {
+  try {
+    const trimmed = sellerUserId.trim();
+    setSupabaseRlsUserId(trimmed);
+
+    const { data, error } = await getSupabaseClient()
+      .from('orders')
+      .select('*')
+      .eq('seller_user_id', trimmed)
+      .eq('id', orderId)
+      .maybeSingle();
+
+    return { data: (data as Order | null) ?? null, error };
+  } catch (err) {
+    return { data: null, error: err };
+  }
+}
+
 const MIN_TRACKING_TOKEN_LENGTH = 16;
 
 /** Create or return the secret tracking token stored on the order row. */

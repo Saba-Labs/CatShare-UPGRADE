@@ -19,7 +19,7 @@ import { runMigrations, migrateUnkeyedDataToUserKeyed } from "./utils/dataMigrat
 import { initializeFirebaseMessaging } from "./services/firebaseService";
 import { initWebAnalyticsIfNeeded } from "./config/firebaseConfig";
 import { subscribeToNewSellerOrders, startPollingForNewSellerOrders } from "./services/orderNotifications";
-import { startPollingForLowStock } from "./services/lowStockNotifications";
+import { checkLowStockForSeller } from "./services/lowStockNotifications";
 import { initPushTokenForLoggedInUser } from "./services/pushTokenService";
 import { readProductSourceBase64ForCloudUpload } from "./utils/productSourceImage";
 import { assertProductsHaveCloudImageUrlForSync } from "./utils/syncImageValidation";
@@ -1511,46 +1511,6 @@ function AppWithBackHandler() {
     return () => window.removeEventListener(CATALOGUE_LOCAL_IMAGES_READY_EVENT, onLocalImagesReady);
   }, [user?.uid]);
 
-  // Pull latest catalogue from cloud when the app/tab becomes visible (cross-device sync on reload/focus).
-  useEffect(() => {
-    if (!user?.uid || isPublicStoreOrOrderRoute) return;
-
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    let refreshInFlight = false;
-
-    const pullFromCloud = () => {
-      if (!isBrowserOnline() || refreshInFlight || shouldDeferCloudSyncNow()) return;
-      refreshInFlight = true;
-      void refreshFromCloud()
-        .then((cloudData) => {
-          if (!cloudData) return;
-          setProducts(cloudData.products);
-          setDeletedProducts(cloudData.deletedProducts);
-        })
-        .catch((err) => {
-          console.debug('Visibility cloud refresh failed (using cache):', err?.message || err);
-        })
-        .finally(() => {
-          refreshInFlight = false;
-        });
-    };
-
-    const schedulePull = () => {
-      if (document.visibilityState !== 'visible') return;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(pullFromCloud, 1500);
-    };
-
-    document.addEventListener('visibilitychange', schedulePull);
-    window.addEventListener('pageshow', schedulePull);
-
-    return () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      document.removeEventListener('visibilitychange', schedulePull);
-      window.removeEventListener('pageshow', schedulePull);
-    };
-  }, [user?.uid, refreshFromCloud, isPublicStoreOrOrderRoute, isEditFlowRoute]);
-
   // ──────────────────────────────────────────────────────
   // PRODUCT-ADDED EVENT: reload products from localStorage
   // (fired by CreateProduct after saving)
@@ -2044,11 +2004,19 @@ if (user?.uid && !authService.isOfflineGuest()) {
     };
   }, [user?.uid, user?.isAnonymous]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (!user?.uid) return;
     if (authService.isOfflineGuest()) return;
     if (user.isAnonymous) return;
-    return startPollingForLowStock(user.uid);
+    const uid = user.uid;
+    const check = () => void checkLowStockForSeller(uid);
+    check();
+    window.addEventListener('catshareNewOrder', check);
+    window.addEventListener('warehouse-inventory-updated', check);
+    return () => {
+      window.removeEventListener('catshareNewOrder', check);
+      window.removeEventListener('warehouse-inventory-updated', check);
+    };
   }, [user?.uid, user?.isAnonymous]);
 
   // Register FCM token for new-order push as soon as the seller is signed in (native only).

@@ -8,7 +8,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { fetchSellerOrders, updateOrderStatus, type Order } from '../services/orderService';
+import { fetchSellerOrderById, fetchSellerOrders, updateOrderStatus, type Order } from '../services/orderService';
 import {
   ORDER_STATUSES,
   getOrderStatusLabel,
@@ -1431,22 +1431,35 @@ export default function Orders() {
       const orderFromEvent = custom?.detail?.order;
       const sellerUid = user.uid;
 
-      if (orderFromEvent?.id) {
+      const applyOrder = (order: Order) => {
         setOrders((prev) => {
           const next = [...prev];
-          const idx = next.findIndex((o) => o.id === orderFromEvent.id);
-          if (idx >= 0) next[idx] = orderFromEvent;
-          else next.unshift(orderFromEvent);
+          const idx = next.findIndex((o) => o.id === order.id);
+          if (idx >= 0) next[idx] = order;
+          else next.unshift(order);
           next.sort((a, b) => new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime());
           writeCachedSellerOrders(sellerUid, next);
           setRuntimeSellerOrders(sellerUid, next);
           return next;
         });
+      };
+
+      if (orderFromEvent?.id) {
+        applyOrder(orderFromEvent);
         return;
       }
 
-      // Fallback: refetch (guarded by fetch sequence to prevent stale overwrite).
       const fetchSeq = ++ordersFetchSeqRef.current;
+      const orderId = custom?.detail?.orderId;
+      if (orderId) {
+        void fetchSellerOrderById(sellerUid, orderId).then(({ data, error }) => {
+          if (fetchSeq !== ordersFetchSeqRef.current) return;
+          if (!error && data) applyOrder(data);
+        });
+        return;
+      }
+
+      // Last resort when the event carries no order ID: refetch the full list.
       void fetchSellerOrders(sellerUid).then(({ data, error }) => {
         if (fetchSeq !== ordersFetchSeqRef.current) return;
         if (!error && data) {
@@ -1846,7 +1859,7 @@ export default function Orders() {
   if (!user?.uid || user.isAnonymous) return;
 
   const refreshNow = () => {
-    void loadOrders({ force: true, silent: true });
+    void loadOrders({ silent: true });
   };
 
   const refreshChanges = () => {
