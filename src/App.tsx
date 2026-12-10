@@ -19,7 +19,7 @@ import { runMigrations, migrateUnkeyedDataToUserKeyed } from "./utils/dataMigrat
 import { initializeFirebaseMessaging } from "./services/firebaseService";
 import { initWebAnalyticsIfNeeded } from "./config/firebaseConfig";
 import { subscribeToNewSellerOrders, startPollingForNewSellerOrders } from "./services/orderNotifications";
-import { startPollingForLowStock } from "./services/lowStockNotifications";
+import { checkLowStockForSeller } from "./services/lowStockNotifications";
 import { initPushTokenForLoggedInUser } from "./services/pushTokenService";
 import { readProductSourceBase64ForCloudUpload } from "./utils/productSourceImage";
 import { assertProductsHaveCloudImageUrlForSync } from "./utils/syncImageValidation";
@@ -2044,11 +2044,19 @@ if (user?.uid && !authService.isOfflineGuest()) {
     };
   }, [user?.uid, user?.isAnonymous]);
 
-    useEffect(() => {
+  useEffect(() => {
     if (!user?.uid) return;
     if (authService.isOfflineGuest()) return;
     if (user.isAnonymous) return;
-    return startPollingForLowStock(user.uid);
+    const uid = user.uid;
+    const check = () => void checkLowStockForSeller(uid);
+    check();
+    window.addEventListener('catshareNewOrder', check);
+    window.addEventListener('warehouse-inventory-updated', check);
+    return () => {
+      window.removeEventListener('catshareNewOrder', check);
+      window.removeEventListener('warehouse-inventory-updated', check);
+    };
   }, [user?.uid, user?.isAnonymous]);
 
   // Register FCM token for new-order push as soon as the seller is signed in (native only).

@@ -64,8 +64,7 @@ export async function showLowStockNotification(level: InventoryLevel): Promise<v
 
 let lowStockPollInFlight = false;
 
-export async function pollLowStockForSeller(userId: string): Promise<void> {
-  if (!Capacitor.isNativePlatform() && document.visibilityState !== 'visible') return;
+export async function checkLowStockForSeller(userId: string): Promise<void> {
   if (lowStockPollInFlight) return;
   lowStockPollInFlight = true;
   try {
@@ -76,41 +75,4 @@ export async function pollLowStockForSeller(userId: string): Promise<void> {
   } finally {
     lowStockPollInFlight = false;
   }
-}
-
-let pollTimer: ReturnType<typeof setInterval> | null = null;
-let pollingUserId: string | null = null;
-
-export function startPollingForLowStock(userId: string): () => void {
-  // Already polling for this exact user — don't restart or double-fire.
-  if (pollTimer && pollingUserId === userId) {
-    return () => {
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-        pollingUserId = null;
-      }
-    };
-  }
-
-  // Different user or no timer yet — clear any stale one, then start fresh.
-  if (pollTimer) clearInterval(pollTimer);
-  pollingUserId = userId;
-  void pollLowStockForSeller(userId);
-  pollTimer = setInterval(() => {
-    void pollLowStockForSeller(userId);
-  }, 60_000);
-  const onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') void pollLowStockForSeller(userId);
-  };
-  document.addEventListener('visibilitychange', onVisibilityChange);
-
-  return () => {
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-    if (pollTimer) {
-      clearInterval(pollTimer);
-      pollTimer = null;
-      pollingUserId = null;
-    }
-  };
 }
