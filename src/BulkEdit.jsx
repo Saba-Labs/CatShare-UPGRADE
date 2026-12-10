@@ -1066,12 +1066,8 @@ useEffect(() => {
 
     return (
       <PopupLayer>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6"
-      onClick={onClose}
-      >
-  <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl"
-  onClick={(e) => e.stopPropagation()}
-  >
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6">
+  <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl">
     <div className="flex justify-between items-start gap-3 mb-3 sm:mb-4">
       <div>
         <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Fields to edit</h2>
