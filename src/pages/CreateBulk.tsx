@@ -145,6 +145,10 @@ export default function CreateBulk() {
   const [paletteForEditor, setPaletteForEditor] = useState<string[]>([]);
   /** Card background colour per file (from theme until user picks a swatch) */
   const [perImageColors, setPerImageColors] = useState<PerImageColors[]>([]);
+  const [nameOverrides, setNameOverrides] = useState<(string | null)[]>([]);
+  const [editingNameIndex, setEditingNameIndex] = useState<number | null>(null);
+  const [nameDraft, setNameDraft] = useState("");
+  const skipNameCommitRef = useRef(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   /** Matches react-easy-crop crop viewport width so the gradient strip lines up with the image */
   const [cropViewportWidthPx, setCropViewportWidthPx] = useState<number | null>(
@@ -476,7 +480,54 @@ export default function CreateBulk() {
     setCropAreaCommittedInOriginal((prev) => prev.filter((_, i) => i !== index));
     setImageAspects((prev) => prev.filter((_, i) => i !== index));
     setPerImageColors((prev) => prev.filter((_, i) => i !== index));
+    setNameOverrides((prev) => prev.filter((_, i) => i !== index));
   };
+
+  const startNameEdit = (index: number) => {
+    skipNameCommitRef.current = false;
+    setNameDraft(nameOverrides[index] ?? files[index].name);
+    setEditingNameIndex(index);
+  };
+
+  const commitNameEdit = () => {
+    if (skipNameCommitRef.current) {
+      skipNameCommitRef.current = false;
+      return;
+    }
+    const index = editingNameIndex;
+    if (index === null) return;
+    const trimmed = nameDraft.trim();
+    setNameOverrides(files.map((_, k) => (k === index ? trimmed || null : nameOverrides[k] ?? null)));
+    setEditingNameIndex(null);
+  };
+
+  const renderNameField = (index: number, file: File) =>
+    editingNameIndex === index ? (
+      <input
+        autoFocus
+        type="text"
+        aria-label="Product name"
+        value={nameDraft}
+        onChange={(e) => setNameDraft(e.target.value)}
+        onBlur={commitNameEdit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            skipNameCommitRef.current = true;
+            setEditingNameIndex(null);
+          }
+        }}
+        className="w-full text-sm font-medium text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-blue-400 rounded px-1 py-0.5 outline-none"
+      />
+    ) : (
+      <div
+        onDoubleClick={() => startNameEdit(index)}
+        title="Double-click to rename"
+        className="text-sm font-medium text-gray-900 dark:text-white truncate cursor-text"
+      >
+        {nameOverrides[index] ?? file.name}
+      </div>
+    );
 
   const runImport = async () => {
     if (files.length === 0) {
@@ -500,7 +551,7 @@ export default function CreateBulk() {
     setIsImporting(true);
     setStatusLine("Preparing…");
 
-    const displayNames = dedupeDisplayNamesFromFilenames(files.map((f) => f.name));
+    const displayNames = dedupeDisplayNamesFromFilenames(files.map((f, i) => nameOverrides[i] ?? f.name));
     const catalogues = getAllCatalogues();
 
     type Prepared = {
@@ -801,9 +852,7 @@ export default function CreateBulk() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                      {file.name}
-                    </div>
+                    {renderNameField(i, file)}
                     <div className="text-xs text-gray-500">
                       {(imageAspects[i] ?? "square") === "portrait" ? "3:4" : "1:1"}
                       {" · "}
@@ -869,9 +918,7 @@ export default function CreateBulk() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                      {file.name}
-                    </div>
+                    {renderNameField(i, file)}
                     <div className="flex items-center gap-1.5 mt-1">
                       <span
                         className="inline-block w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600"
