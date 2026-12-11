@@ -737,7 +737,7 @@ export default function CreateBulk() {
         </h1>
       </header>
 
-      <main className="flex-1 p-4 max-w-lg lg:max-w-6xl mx-auto w-full pb-24 lg:pb-10 lg:p-8 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:grid-rows-[auto_auto_auto_auto_1fr] lg:items-start">
+      <main className="flex-1 p-4 max-w-lg lg:max-w-6xl mx-auto w-full pb-24 lg:pb-10 lg:p-8 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:grid-rows-[auto_auto_auto_auto_1fr]">
         <p className="text-sm text-gray-600 dark:text-gray-400 lg:col-start-1">
           Each photo becomes one new product with default catalogue fields. Names come from file names.
           Use{" "}
@@ -772,7 +772,7 @@ export default function CreateBulk() {
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
               Tap Adjust on any photo to crop and choose its background colour.
             </p>
-            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 lg:max-h-none overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`${file.name}-${i}`}
@@ -831,7 +831,7 @@ export default function CreateBulk() {
               Full photo is used as-is. Tap Colours to set the card background colour from each photo&apos;s
               palette.
             </p>
-            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 lg:max-h-none overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`full-${file.name}-${i}`}
