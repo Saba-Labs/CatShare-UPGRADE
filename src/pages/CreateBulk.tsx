@@ -720,7 +720,7 @@ export default function CreateBulk() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
+    <div className="min-h-screen lg:h-[100dvh] lg:overflow-hidden bg-gray-50 dark:bg-gray-950 flex flex-col">
       <div className="sticky top-0 z-50 h-[40px] shrink-0 bg-black lg:hidden" />
 
       <header className="sticky top-[40px] lg:top-0 z-40 flex lg:px-8 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
@@ -737,8 +737,8 @@ export default function CreateBulk() {
         </h1>
       </header>
 
-      <main className="flex-1 p-4 max-w-lg lg:max-w-6xl mx-auto w-full pb-24 lg:pb-10 lg:p-8 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:grid-rows-[auto_auto_auto_auto_1fr]">
-        <p className="text-sm text-gray-600 dark:text-gray-400 lg:col-start-1">
+      <main className="flex-1 p-4 max-w-lg lg:max-w-6xl mx-auto w-full pb-24 lg:pb-10 lg:p-8 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] lg:min-h-0 lg:overflow-hidden">
+        <p className="text-sm text-gray-600 dark:text-gray-400 lg:col-start-1 lg:row-start-1">
           Each photo becomes one new product with default catalogue fields. Names come from file names.
           Use{" "}
           <span className="font-medium text-gray-800 dark:text-gray-200">Bulk Editor</span> afterward
@@ -758,14 +758,14 @@ export default function CreateBulk() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isImporting}
-          className="w-full lg:col-start-1 flex items-center justify-center gap-2 py-4 px-4 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition disabled:opacity-50"
+          className="w-full lg:col-start-1 lg:row-start-2 flex items-center justify-center gap-2 py-4 px-4 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition disabled:opacity-50"
         >
           <FiImage size={22} />
           {files.length ? "Add more" : "Choose images"}
         </button>
 
         {files.length > 0 && (framing === "square" || framing === "portrait") && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5">
+          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
               Per-image focus
             </div>
@@ -823,7 +823,7 @@ export default function CreateBulk() {
         )}
 
         {files.length > 0 && framing === "full" && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5">
+          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
               Background colours
             </div>
@@ -875,14 +875,14 @@ export default function CreateBulk() {
         )}
 
         {isImporting && statusLine && (
-          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse lg:col-start-1">{statusLine}</div>
+          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse lg:col-start-1 lg:row-start-3">{statusLine}</div>
         )}
 
         <button
           type="button"
           disabled={isImporting || files.length === 0}
           onClick={() => void runImport()}
-          className="w-full lg:col-start-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full lg:col-start-1 lg:row-start-5 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isImporting ? "Importing…" : "Create products"}
         </button>
