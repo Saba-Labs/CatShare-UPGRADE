@@ -772,6 +772,12 @@ export default function CreateBulk() {
           {files.length ? "Add more" : "Choose images"}
         </button>
 
+        {files.length > 0 && (
+          <p className="text-sm text-center text-gray-600 dark:text-gray-400 lg:col-start-1 lg:row-start-3">
+            {files.length} of {MAX_IMAGES_PER_BATCH} images added
+          </p>
+        )}
+
         {files.length > 0 && (framing === "square" || framing === "portrait") && (
           <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
@@ -901,7 +907,7 @@ export default function CreateBulk() {
         )}
 
         {isImporting && statusLine && (
-          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse lg:col-start-1 lg:row-start-3">{statusLine}</div>
+          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse lg:col-start-1 lg:row-start-4">{statusLine}</div>
         )}
 
         <button
