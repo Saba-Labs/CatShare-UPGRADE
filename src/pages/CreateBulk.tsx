@@ -462,7 +462,7 @@ export default function CreateBulk() {
     }
     const remaining = Math.max(0, MAX_IMAGES_PER_BATCH - files.length);
     if (arr.length > remaining) {
-      showToast(`Select at most ${MAX_IMAGES_PER_BATCH} images at once.`, "warning");
+      showToast(`Only ${MAX_IMAGES_PER_BATCH} images are allowed.`, "warning");
     }
     const toAdd = arr.slice(0, remaining);
     if (toAdd.length) setFiles((prev) => [...prev, ...toAdd]);
@@ -774,7 +774,7 @@ export default function CreateBulk() {
 
         {files.length > 0 && (
           <p className="text-sm text-center text-gray-600 dark:text-gray-400 lg:col-start-1 lg:row-start-3">
-            {files.length} of {MAX_IMAGES_PER_BATCH} images added
+            {files.length} {files.length === 1 ? "image" : "images"} added
           </p>
         )}
 
