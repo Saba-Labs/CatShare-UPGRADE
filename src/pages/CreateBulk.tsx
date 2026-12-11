@@ -27,7 +27,7 @@ import { FREE_MAX_PRODUCTS } from "../config/freeTierLimits";
 import { getAllProducts } from "../config/productUtils";
 import { logProductAdded, logBulkImportImages } from "../config/analyticsEvents";
 import { buildBulkImportedProduct, type BulkRenderingType } from "../bulkImport/bulkProductFactory";
-import { dedupeDisplayNamesFromFilenames } from "../bulkImport/fileNameUtils";
+import { dedupeDisplayNames, sanitizeDisplayName, sanitizeFilenameBase } from "../bulkImport/fileNameUtils";
 import type { ProductWithCatalogueData } from "../config/catalogueProductUtils";
 import { useCloudWriteGate } from "../hooks/useCloudWriteGate";
 
@@ -551,7 +551,9 @@ export default function CreateBulk() {
     setIsImporting(true);
     setStatusLine("Preparing…");
 
-    const displayNames = dedupeDisplayNamesFromFilenames(files.map((f, i) => nameOverrides[i] ?? f.name));
+    const displayNames = dedupeDisplayNames(
+      files.map((f, i) => (nameOverrides[i] ? sanitizeDisplayName(nameOverrides[i]) : sanitizeFilenameBase(f.name)))
+    );
     const catalogues = getAllCatalogues();
 
     type Prepared = {
