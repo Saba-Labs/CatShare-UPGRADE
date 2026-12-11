@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import Cropper from "react-easy-crop";
-import { FiArrowLeft, FiImage, FiEdit2, FiChevronLeft, FiChevronRight, FiDroplet } from "react-icons/fi";
+import { FiArrowLeft, FiImage, FiEdit2, FiChevronLeft, FiChevronRight, FiDroplet, FiX } from "react-icons/fi";
 import PopupLayer from "../components/PopupLayer";
 import { getCroppedImg, getCenterCroppedImg, getScaledFullImageDataUrl } from "../cropUtils";
 import { getPalette, normalizeProductFontColor } from "../colorUtils";
@@ -469,6 +469,14 @@ export default function CreateBulk() {
     e.target.value = "";
   }, [showToast, files.length]);
 
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+    setCropOverrides((prev) => prev.filter((_, i) => i !== index));
+    setCropAreaCommittedInOriginal((prev) => prev.filter((_, i) => i !== index));
+    setImageAspects((prev) => prev.filter((_, i) => i !== index));
+    setPerImageColors((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const runImport = async () => {
     if (files.length === 0) {
       showToast("Choose one or more images first.", "warning");
@@ -816,6 +824,15 @@ export default function CreateBulk() {
                     </span>
                     Adjust
                   </button>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => removeFile(i)}
+                    aria-label={`Remove ${file.name}`}
+                    className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:opacity-50"
+                  >
+                    <FiX size={18} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -867,6 +884,15 @@ export default function CreateBulk() {
                   >
                     <FiDroplet size={16} />
                     Colours
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => removeFile(i)}
+                    aria-label={`Remove ${file.name}`}
+                    className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:opacity-50"
+                  >
+                    <FiX size={18} />
                   </button>
                 </li>
               ))}
