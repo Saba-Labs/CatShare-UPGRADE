@@ -907,9 +907,28 @@ export default function CreateBulk() {
           </div>
         )}
 
-        {isImporting && statusLine && (
-          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse lg:col-start-1 lg:row-start-4">{statusLine}</div>
-        )}
+        <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm lg:col-start-1 lg:row-start-4 lg:self-start">
+          <div className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Summary</div>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Products to create</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{files.length}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Framing</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">
+                {framing === "square" ? "Square 1:1" : framing === "portrait" ? "Portrait 3:4" : "Full photo"}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Names</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">From file names</dd>
+            </div>
+          </dl>
+          {isImporting && statusLine && (
+            <div className="mt-3 text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse">{statusLine}</div>
+          )}
+        </div>
 
         <button
           type="button"
