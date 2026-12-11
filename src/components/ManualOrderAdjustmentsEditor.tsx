@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   createManualAdjustment,
   parseManualAdjustmentAmount,
@@ -23,6 +24,7 @@ export default function ManualOrderAdjustmentsEditor({
   adjustments,
   onChange,
 }: Props) {
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
   const addAdjustment = (
     kind: 'discount' | 'charge',
     amountKind: ManualOrderAdjustmentAmountKind
@@ -98,14 +100,18 @@ export default function ManualOrderAdjustmentsEditor({
                     type="text"
                     inputMode="decimal"
                     className="moa-amount-input"
-                    value={row.amount > 0 ? String(row.amount) : ''}
-                    onChange={(e) =>
+                    value={amountDrafts[row.id] ?? (row.amount > 0 ? String(row.amount) : '')}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (/^\d*\.?\d*$/.test(raw)) {
+                        setAmountDrafts((prev) => ({ ...prev, [row.id]: raw }));
+                      }
                       onChange(
                         updateAdjustment(adjustments, row.id, {
-                          amount: parseManualAdjustmentAmount(e.target.value),
+                          amount: parseManualAdjustmentAmount(raw),
                         })
-                      )
-                    }
+                      );
+                    }}
                     placeholder="0"
                     aria-label={row.amountKind === 'percent' ? 'Adjustment percentage' : 'Adjustment amount'}
                   />
