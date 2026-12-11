@@ -758,7 +758,7 @@ export default function CreateBulk() {
           className="w-full lg:col-start-1 flex items-center justify-center gap-2 py-4 px-4 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition disabled:opacity-50"
         >
           <FiImage size={22} />
-          {files.length ? `${files.length} image${files.length === 1 ? "" : "s"} selected` : "Choose images"}
+          {files.length ? "Add more" : "Choose images"}
         </button>
 
         {files.length > 0 && (framing === "square" || framing === "portrait") && (
@@ -769,7 +769,7 @@ export default function CreateBulk() {
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
               Tap Adjust on any photo to crop and choose its background colour.
             </p>
-            <ul className="max-h-72 lg:max-h-[65vh] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`${file.name}-${i}`}
@@ -828,7 +828,7 @@ export default function CreateBulk() {
               Full photo is used as-is. Tap Colours to set the card background colour from each photo&apos;s
               palette.
             </p>
-            <ul className="max-h-72 lg:max-h-[65vh] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`full-${file.name}-${i}`}
