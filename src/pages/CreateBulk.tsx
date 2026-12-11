@@ -130,6 +130,7 @@ export default function CreateBulk() {
   const authUserId = getPersistedAuthUserId();
 
   const [files, setFiles] = useState<File[]>([]);
+  const [showLimitWarning, setShowLimitWarning] = useState(false);
   const [framing, setFraming] = useState<FramingMode>("square");
   /** Per-file custom crop (data URL); null = use automatic center crop for square/portrait */
   const [cropOverrides, setCropOverrides] = useState<(string | null)[]>([]);
@@ -462,7 +463,7 @@ export default function CreateBulk() {
     }
     const remaining = Math.max(0, MAX_IMAGES_PER_BATCH - files.length);
     if (arr.length > remaining) {
-      showToast(`Only ${MAX_IMAGES_PER_BATCH} images are allowed.`, "warning");
+      setShowLimitWarning(true);
     }
     const toAdd = arr.slice(0, remaining);
     if (toAdd.length) setFiles((prev) => [...prev, ...toAdd]);
@@ -919,6 +920,28 @@ export default function CreateBulk() {
           {isImporting ? "Importing…" : "Create products"}
         </button>
       </main>
+
+      {showLimitWarning && (
+        <PopupLayer>
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div role="alertdialog" aria-labelledby="limit-warning-title" className="w-full max-w-sm rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl p-5">
+              <h3 id="limit-warning-title" className="text-lg font-bold text-gray-900 dark:text-white">
+                Image limit reached
+              </h3>
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                Only {MAX_IMAGES_PER_BATCH} images are allowed per batch. Extra selected images were not added.
+              </p>
+              <button
+                type="button"
+                className="mt-4 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"
+                onClick={() => setShowLimitWarning(false)}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </PopupLayer>
+      )}
 
       {postImportSummary && (
         <PopupLayer>
