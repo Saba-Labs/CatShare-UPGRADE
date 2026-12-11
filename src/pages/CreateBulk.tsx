@@ -169,21 +169,24 @@ export default function CreateBulk() {
   }, [objectUrls]);
 
   useEffect(() => {
-    setCropOverrides(files.map(() => null));
-    setCropAreaCommittedInOriginal(files.map(() => null));
-    setImageAspects(
-      files.map(() => (framing === "portrait" ? "portrait" : "square"))
+    setCropOverrides((prev) => files.map((_, i) => prev[i] ?? null));
+    setCropAreaCommittedInOriginal((prev) => files.map((_, i) => prev[i] ?? null));
+    setImageAspects((prev) =>
+      files.map((_, i) => prev[i] ?? (framing === "portrait" ? "portrait" : "square"))
     );
-    setPerImageColors(
-      files.map(() => ({
-        bgColor: currentTheme.styles.bgColor,
-      }))
+    setPerImageColors((prev) =>
+      files.map((_, i) => prev[i] ?? { bgColor: currentTheme.styles.bgColor })
     );
   }, [files, framing, currentTheme.styles.bgColor]);
 
   useEffect(() => {
     setEditingCropIndex(null);
     setColorOnlyIndex(null);
+  }, [framing]);
+
+  useEffect(() => {
+    setCropOverrides((prev) => prev.map(() => null));
+    setImageAspects((prev) => prev.map(() => (framing === "portrait" ? "portrait" : "square")));
   }, [framing]);
 
   const activePaletteIndex = editingCropIndex ?? colorOnlyIndex;
@@ -457,14 +460,14 @@ export default function CreateBulk() {
       showToast("No supported images selected.", "warning");
       return;
     }
-    if (arr.length > MAX_IMAGES_PER_BATCH) {
+    const remaining = Math.max(0, MAX_IMAGES_PER_BATCH - files.length);
+    if (arr.length > remaining) {
       showToast(`Select at most ${MAX_IMAGES_PER_BATCH} images at once.`, "warning");
-      setFiles(arr.slice(0, MAX_IMAGES_PER_BATCH));
-    } else {
-      setFiles(arr);
     }
+    const toAdd = arr.slice(0, remaining);
+    if (toAdd.length) setFiles((prev) => [...prev, ...toAdd]);
     e.target.value = "";
-  }, [showToast]);
+  }, [showToast, files.length]);
 
   const runImport = async () => {
     if (files.length === 0) {
