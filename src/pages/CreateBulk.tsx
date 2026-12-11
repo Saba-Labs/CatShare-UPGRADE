@@ -915,14 +915,12 @@ export default function CreateBulk() {
               <dd className="font-medium text-gray-900 dark:text-white">{files.length}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500 dark:text-gray-400">Framing</dt>
-              <dd className="font-medium text-gray-900 dark:text-white">
-                {framing === "square" ? "Square 1:1" : framing === "portrait" ? "Portrait 3:4" : "Full photo"}
-              </dd>
+              <dt className="text-gray-500 dark:text-gray-400">Manually cropped</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{cropOverrides.filter(Boolean).length}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500 dark:text-gray-400">Names</dt>
-              <dd className="font-medium text-gray-900 dark:text-white">From file names</dd>
+              <dt className="text-gray-500 dark:text-gray-400">Slots left in batch</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{MAX_IMAGES_PER_BATCH - files.length}</dd>
             </div>
           </dl>
           {isImporting && statusLine && (
