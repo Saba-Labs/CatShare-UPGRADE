@@ -51,6 +51,7 @@ import {
   computeManualCheckoutTotals,
   hasManualAdjustments,
   manualAdjustmentsFromCheckoutTotals,
+  withRoundOffAdjustment,
   type ManualOrderAdjustment,
 } from '../utils/manualOrderAdjustments';
 import {
@@ -1273,6 +1274,7 @@ export default function OrderDetail() {
   const [editingPriceKey, setEditingPriceKey] = useState<string | null>(null);
   const [priceEditValue, setPriceEditValue] = useState('');
   const [editAdjustments, setEditAdjustments] = useState<ManualOrderAdjustment[]>([]);
+  const [editRoundOff, setEditRoundOff] = useState(false);
   const isSwipeProcessingRef = useRef(false);
   const pdfProcessingRef = useRef(false);
   const shareImageProcessingRef = useRef(false);
@@ -1573,7 +1575,9 @@ useEffect(() => {
     setEditShipState(addr?.state || '');
     setEditShipPincode(addr?.pincode || '');
     setEditItems((order.items || []).map((it: OrderItem, i: number) => ({ ...it, _key: String(i) })));
-    setEditAdjustments(manualAdjustmentsFromCheckoutTotals(order.checkout_adjustments));
+    const savedAdjustments = manualAdjustmentsFromCheckoutTotals(order.checkout_adjustments);
+    setEditAdjustments(savedAdjustments.filter((row) => row.kind !== 'round_off'));
+    setEditRoundOff(savedAdjustments.some((row) => row.kind === 'round_off'));
     setEditModeSync(true);
   }, [order]);
 
@@ -1588,8 +1592,9 @@ useEffect(() => {
         rowTotal: (item.unitPrice || 0) * item.quantity,
       })) as any[];
       const subtotal = itemsToSave.reduce((sum, item) => sum + (item.rowTotal || 0), 0);
-      const checkoutTotals = computeManualCheckoutTotals(subtotal, editAdjustments);
-      const hasAdjustments = hasManualAdjustments(editAdjustments);
+      const effectiveAdjustments = withRoundOffAdjustment(subtotal, editAdjustments, editRoundOff);
+      const checkoutTotals = computeManualCheckoutTotals(subtotal, effectiveAdjustments);
+      const hasAdjustments = hasManualAdjustments(effectiveAdjustments);
       const total = checkoutTotals.grandTotal;
       const shipping_address =
         editShipLine1.trim() && editShipCity.trim() && editShipState.trim() && editShipPincode.trim()
@@ -2040,9 +2045,17 @@ useEffect(() => {
         .reduce((sum, it) => sum + (it.unitPrice || 0) * it.quantity, 0),
     [editItems]
   );
+  const editEffectiveAdjustments = useMemo(
+    () => withRoundOffAdjustment(editItemsSubtotal, editAdjustments, editRoundOff),
+    [editItemsSubtotal, editAdjustments, editRoundOff]
+  );
+  const editRoundOffAvailable = useMemo(() => {
+    const beforeRoundOff = computeManualCheckoutTotals(editItemsSubtotal, editAdjustments).grandTotal;
+    return editRoundOff || Math.abs(beforeRoundOff - Math.round(beforeRoundOff)) > 0.005;
+  }, [editItemsSubtotal, editAdjustments, editRoundOff]);
   const editCheckoutTotals = useMemo(
-    () => computeManualCheckoutTotals(editItemsSubtotal, editAdjustments),
-    [editItemsSubtotal, editAdjustments]
+    () => computeManualCheckoutTotals(editItemsSubtotal, editEffectiveAdjustments),
+    [editItemsSubtotal, editEffectiveAdjustments]
   );
   const editPersistedItems = useMemo(
     () =>
@@ -2842,11 +2855,26 @@ useEffect(() => {
                 <OrderItemsTotalsFooter
                   items={editPersistedItems}
                   checkoutAdjustments={
-                    hasManualAdjustments(editAdjustments) ? editCheckoutTotals : null
+                    hasManualAdjustments(editEffectiveAdjustments) ? editCheckoutTotals : null
                   }
                   totalAmount={editCheckoutTotals.grandTotal}
                   symbol={symbol}
                 />
+                {editRoundOffAvailable ? (
+                  <label
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 8,
+                      padding: '4px 0 12px', fontSize: 13, color: COLORS.muted, cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={editRoundOff}
+                      onChange={(e) => setEditRoundOff(e.target.checked)}
+                    />
+                    Round off total
+                  </label>
+                ) : null}
               </div>
             </Card>
           )}
