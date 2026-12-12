@@ -44,11 +44,12 @@ const PULL_REFRESH_SETTLE_DISTANCE = 56;
 const PULL_REFRESH_SUCCESS_DISPLAY_MS = 1200;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type TabType = OrderTabFilter;
+type TabType = OrderTabFilter | 'dashboard';
 type StatusType = OrderStatus;
 type OrderSourceFilter = 'all' | 'link' | 'manual' | 'store';
 
 const ORDER_TAB_KEYS: TabType[] = [
+  'dashboard',
   'all',
   'pending',
   'processing',
@@ -421,7 +422,7 @@ function IconX({ size = 14 }: { size?: number }) {
     </svg>
   );
 }
-function getOrderTabTheme(key: OrderTabFilter): {
+function getOrderTabTheme(key: TabType): {
   label: string;
   hint: string;
   gradient: string;
@@ -433,6 +434,7 @@ function getOrderTabTheme(key: OrderTabFilter): {
   indicator: string;
 } {
   switch (key) {
+    case 'dashboard':
     case 'all':
       return {
         label: 'All orders',
@@ -510,9 +512,17 @@ function getOrderTabTheme(key: OrderTabFilter): {
   }
 }
 
-function StatusTabGlyph({ tabKey, size = 20 }: { tabKey: OrderTabFilter; size?: number }) {
+function StatusTabGlyph({ tabKey, size = 20 }: { tabKey: TabType; size?: number }) {
   const s = size;
   switch (tabKey) {
+    case 'dashboard':
+      return (
+        <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden>
+          <rect x="3" y="12" width="4" height="9" rx="1.5" fill="currentColor" opacity="0.6" />
+          <rect x="10" y="7" width="4" height="14" rx="1.5" fill="currentColor" opacity="0.8" />
+          <rect x="17" y="3" width="4" height="18" rx="1.5" fill="currentColor" />
+        </svg>
+      );
     case 'all':
       return (
         <svg width={s} height={s} viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -963,6 +973,198 @@ function StatusSelector({
   );
 
   return typeof document === 'undefined' ? menu : createPortal(menu, document.body);
+}
+
+const DASHBOARD_CARD_STYLE: React.CSSProperties = {
+  background: 'var(--ord-surface)',
+  border: '1px solid var(--ord-border)',
+  borderRadius: 16,
+  padding: 16,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+};
+
+const DASHBOARD_MUTED_TEXT = '#64748B';
+
+function DashboardCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section style={DASHBOARD_CARD_STYLE}>
+      <h3 style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: DASHBOARD_MUTED_TEXT }}>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function DashboardKpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div style={DASHBOARD_CARD_STYLE}>
+      <span style={{ fontSize: 12, fontWeight: 600, color: DASHBOARD_MUTED_TEXT }}>{label}</span>
+      <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--ord-text)', letterSpacing: '-0.5px' }}>{value}</span>
+      {hint ? <span style={{ fontSize: 11, color: DASHBOARD_MUTED_TEXT }}>{hint}</span> : null}
+    </div>
+  );
+}
+
+function OrdersDashboard({
+  orders,
+  currencySymbol,
+  catalogueLabelByOrderId,
+  onOpenOrder,
+}: {
+  orders: Order[];
+  currencySymbol: string;
+  catalogueLabelByOrderId: Map<string, string>;
+  onOpenOrder: (orderId: string) => void;
+}) {
+  const summary = useMemo(() => {
+    const statusCounts: Record<string, number> = {};
+    const sourceStats: Record<string, { count: number; revenue: number }> = {};
+    const catalogueCounts = new Map<string, number>();
+    const dayCounts = new Map<number, number>();
+    let completedRevenue = 0;
+    let completedCount = 0;
+
+    for (const order of orders) {
+      const status = normalizeOrderStatus(order.status);
+      const isCompleted = status === 'completed';
+      const amount = order.total_amount || 0;
+      statusCounts[status] = (statusCounts[status] || 0) + 1;
+      if (isCompleted) {
+        completedRevenue += amount;
+        completedCount += 1;
+      }
+
+      const sourceKey = order.order_source ?? 'unknown';
+      const source = sourceStats[sourceKey] ?? { count: 0, revenue: 0 };
+      source.count += 1;
+      if (isCompleted) source.revenue += amount;
+      sourceStats[sourceKey] = source;
+
+      const catalogue = catalogueLabelByOrderId.get(order.id) || 'No catalogue';
+      catalogueCounts.set(catalogue, (catalogueCounts.get(catalogue) || 0) + 1);
+
+      const created = new Date(order.created_at);
+      if (!Number.isNaN(created.getTime())) {
+        const dayStart = new Date(created.getFullYear(), created.getMonth(), created.getDate()).getTime();
+        dayCounts.set(dayStart, (dayCounts.get(dayStart) || 0) + 1);
+      }
+    }
+
+    const today = new Date();
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+      return { date, count: dayCounts.get(date.getTime()) || 0 };
+    });
+
+    return {
+      total: orders.length,
+      completedRevenue,
+      completedCount,
+      open: (statusCounts.pending || 0) + (statusCounts.processing || 0) + (statusCounts.shipped || 0),
+      statusCounts,
+      sources: Object.entries(sourceStats).sort((a, b) => b[1].count - a[1].count),
+      catalogues: [...catalogueCounts.entries()].sort((a, b) => b[1] - a[1]),
+      days,
+      recent: [...orders]
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 5),
+    };
+  }, [orders, catalogueLabelByOrderId]);
+
+  if (summary.total === 0) {
+    return (
+      <div style={{ padding: 24, textAlign: 'center', color: DASHBOARD_MUTED_TEXT, fontSize: 14 }}>
+        No orders to summarise yet
+      </div>
+    );
+  }
+
+  const percentOfTotal = (count: number) => (summary.total ? Math.round((count / summary.total) * 100) : 0);
+  const averageOrderValue = summary.completedCount ? summary.completedRevenue / summary.completedCount : 0;
+  const maxDayCount = Math.max(1, ...summary.days.map((day) => day.count));
+  const rowStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13, color: 'var(--ord-text)' };
+  const barTrackStyle: React.CSSProperties = { height: 6, borderRadius: 999, background: 'var(--ord-border)', overflow: 'hidden' };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+        <DashboardKpi label="Total orders" value={String(summary.total)} />
+        <DashboardKpi label="Completed revenue" value={formatMoney(summary.completedRevenue, currencySymbol)} />
+        <DashboardKpi label="Avg. order value" value={formatMoney(averageOrderValue, currencySymbol)} hint="Completed orders" />
+        <DashboardKpi label="Open orders" value={String(summary.open)} hint="Pending, processing, shipped" />
+      </div>
+
+      <DashboardCard title="Last 7 days">
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 130 }}>
+          {summary.days.map((day) => (
+            <div key={day.date.getTime()} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ord-text)' }}>{day.count}</span>
+              <div style={{ width: '100%', maxWidth: 36, height: `${Math.max(4, (day.count / maxDayCount) * 84)}px`, borderRadius: 8, background: 'linear-gradient(180deg, #3b82f6 0%, #6366f1 100%)' }} />
+              <span style={{ fontSize: 11, color: DASHBOARD_MUTED_TEXT }}>{day.date.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
+            </div>
+          ))}
+        </div>
+      </DashboardCard>
+
+      <DashboardCard title="By status">
+        {ORDER_STATUSES.map((status) => {
+          const count = summary.statusCounts[status] || 0;
+          return (
+            <div key={status} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={rowStyle}>
+                <span>{getOrderStatusLabel(status)}</span>
+                <span style={{ fontWeight: 700 }}>{count} · {percentOfTotal(count)}%</span>
+              </div>
+              <div style={barTrackStyle}>
+                <div style={{ height: '100%', width: `${percentOfTotal(count)}%`, background: getOrderTabTheme(status).indicator, borderRadius: 999 }} />
+              </div>
+            </div>
+          );
+        })}
+      </DashboardCard>
+
+      <DashboardCard title="By source">
+        {summary.sources.map(([key, stat]) => (
+          <div key={key} style={rowStyle}>
+            <span>{getOrderSourceLabel(key === 'unknown' ? undefined : key)}</span>
+            <span style={{ color: DASHBOARD_MUTED_TEXT }}>{stat.count} orders · {formatMoney(stat.revenue, currencySymbol)} completed</span>
+          </div>
+        ))}
+      </DashboardCard>
+
+      <DashboardCard title="By catalogue">
+        {summary.catalogues.map(([label, count]) => (
+          <div key={label} style={rowStyle}>
+            <span>{label}</span>
+            <span style={{ color: DASHBOARD_MUTED_TEXT }}>{count} · {percentOfTotal(count)}%</span>
+          </div>
+        ))}
+      </DashboardCard>
+
+      <DashboardCard title="Recent orders">
+        {summary.recent.map((order) => (
+          <button
+            key={order.id}
+            type="button"
+            onClick={() => onOpenOrder(order.id)}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 0', background: 'none', border: 'none', borderBottom: '1px solid var(--ord-border)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ord-text)' }}
+          >
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{order.customer_name || 'Customer'}</span>
+              <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{formatDate(order.created_at)}</span>
+            </span>
+            <span style={{ textAlign: 'right', flexShrink: 0 }}>
+              <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{formatMoney(order.total_amount || 0, currencySymbol)}</span>
+              <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{getOrderStatusLabel(order.status)}</span>
+            </span>
+          </button>
+        ))}
+      </DashboardCard>
+    </div>
+  );
 }
 
 // ─── Order Row (List View) ────────────────────────────────────────────────────
@@ -1937,6 +2139,7 @@ export default function Orders() {
   };
 
   const tabs: { key: TabType; label: string }[] = [
+    { key: 'dashboard', label: 'Dashboard' },
     { key: 'all', label: 'All orders' },
     { key: 'pending', label: 'Pending' },
     { key: 'processing', label: 'Processing' },
@@ -1946,7 +2149,7 @@ export default function Orders() {
   ];
 
   const activeTabMeta = tabs.find((t) => t.key === tab);
-  const activeTabTheme = tab !== 'all' ? getOrderTabTheme(tab) : null;
+  const activeTabTheme = tab !== 'all' && tab !== 'dashboard' ? getOrderTabTheme(tab) : null;
 
   const countForTab = (key: TabType) => {
     if (key === 'all') return orders.length;
@@ -2013,6 +2216,11 @@ export default function Orders() {
 
   const filteredOrders = useMemo(
     () => orders.filter((o) => orderMatchesListFilters(o, listFilterOpts)),
+    [orders, listFilterOpts]
+  );
+
+  const dashboardOrders = useMemo(
+    () => orders.filter((o) => orderMatchesListFilters(o, { ...listFilterOpts, tab: 'all', searchQuery: '' })),
     [orders, listFilterOpts]
   );
 
@@ -2346,6 +2554,7 @@ export default function Orders() {
           {tabs.map((t) => {
             const count = countForTab(t.key);
             const isActive = tab === t.key;
+            const showCount = t.key !== 'dashboard' && (count > 0 || isActive);
             const theme = getOrderTabTheme(t.key);
             return (
               <button
@@ -2371,7 +2580,7 @@ export default function Orders() {
                   <StatusTabGlyph tabKey={t.key} size={20} />
                 </div>
                 <span className="orders-status-tab__label">{t.label}</span>
-                {(count > 0 || isActive) ? (
+                {showCount ? (
                   <span
                     className="orders-status-tab__count"
                     style={
@@ -2592,7 +2801,7 @@ export default function Orders() {
         )}
 
         <div className="orders-list-body">
-          {!loading && !error && filteredOrders.length > 0 && (
+          {!loading && !error && tab !== 'dashboard' && filteredOrders.length > 0 && (
             <div className="orders-list-head" aria-hidden="true">
               <span>Customer</span>
               <span>Order date</span>
@@ -2624,6 +2833,13 @@ export default function Orders() {
                 }}>Retry</button>
               )}
             </div>
+          ) : tab === 'dashboard' ? (
+            <OrdersDashboard
+              orders={dashboardOrders}
+              currencySymbol={symbol}
+              catalogueLabelByOrderId={catalogueLabelByOrderId}
+              onOpenOrder={(orderId) => navigate(`/orders/${orderId}`)}
+            />
           ) : filteredOrders.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '60%', gap: 8, padding: 24 }}>
               <div style={{ fontSize: 36, marginBottom: 4 }}>{searchQuery || hasActiveListFilters ? '🔍' : '📦'}</div>
