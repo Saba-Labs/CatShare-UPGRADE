@@ -459,6 +459,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [showSortMenu, setShowSortMenu] = useState(false);
+  const sortWrapRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showDesktopBulkEdit, setShowDesktopBulkEdit] = useState(false);
   /** Products tab: speed-dial open state (+ → single vs bulk create) */
@@ -597,6 +598,15 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
     window.addEventListener("toggle-sort", toggleSort);
     return () => window.removeEventListener("toggle-sort", toggleSort);
   }, []);
+
+  useEffect(() => {
+    if (!showSortMenu) return;
+    const closeOnOutsidePress = (e: PointerEvent) => {
+      if (!sortWrapRef.current?.contains(e.target as Node)) setShowSortMenu(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [showSortMenu]);
 
 
   const handleSort = (type) => {
@@ -1646,7 +1656,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
               <FiSearch />
             </button>
 
-            <div className="catalogue-products-sort-wrap relative">
+            <div ref={sortWrapRef} className="catalogue-products-sort-wrap relative">
               <button
                 onClick={() => window.dispatchEvent(new Event("toggle-sort"))}
                 className="catalogue-products-sort text-xl text-gray-600 hover:text-black"
