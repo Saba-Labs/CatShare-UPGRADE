@@ -716,7 +716,8 @@ html.dark .orders-filter-grabber span {
     top: 50%;
     bottom: auto;
     transform: translate(-50%, -50%);
-    max-height: min(80vh, 620px);
+    max-width: 640px;
+    max-height: min(80vh, 680px);
     border-radius: 24px;
     padding-bottom: 0;
     animation: ordersFilterPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -724,6 +725,38 @@ html.dark .orders-filter-grabber span {
 
   .orders-filter-sheet .orders-filter-grabber {
     display: none;
+  }
+
+  .orders-filter-sheet .orders-filter-header {
+    padding: 24px 28px 16px;
+  }
+
+  .orders-filter-sheet .orders-filter-body {
+    padding: 0 28px 16px;
+  }
+
+  .orders-filter-sheet .orders-filter-source-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .orders-filter-sheet .orders-filter-source-chip {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .orders-filter-sheet .orders-filter-card-scroll {
+    max-height: 320px;
+  }
+
+  .orders-filter-sheet .orders-filter-footer {
+    padding: 16px 28px 22px;
+  }
+
+  .orders-filter-sheet .orders-filter-btn-default {
+    order: 0;
+    flex: 1;
   }
 }
 
