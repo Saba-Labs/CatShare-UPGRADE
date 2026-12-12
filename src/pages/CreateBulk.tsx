@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import Cropper from "react-easy-crop";
-import { FiArrowLeft, FiImage, FiEdit2, FiChevronLeft, FiChevronRight, FiDroplet } from "react-icons/fi";
+import { FiArrowLeft, FiImage, FiEdit2, FiChevronLeft, FiChevronRight, FiDroplet, FiX } from "react-icons/fi";
 import PopupLayer from "../components/PopupLayer";
 import { getCroppedImg, getCenterCroppedImg, getScaledFullImageDataUrl } from "../cropUtils";
 import { getPalette, normalizeProductFontColor } from "../colorUtils";
@@ -27,7 +27,7 @@ import { FREE_MAX_PRODUCTS } from "../config/freeTierLimits";
 import { getAllProducts } from "../config/productUtils";
 import { logProductAdded, logBulkImportImages } from "../config/analyticsEvents";
 import { buildBulkImportedProduct, type BulkRenderingType } from "../bulkImport/bulkProductFactory";
-import { dedupeDisplayNamesFromFilenames } from "../bulkImport/fileNameUtils";
+import { dedupeDisplayNames, sanitizeDisplayName, sanitizeFilenameBase } from "../bulkImport/fileNameUtils";
 import type { ProductWithCatalogueData } from "../config/catalogueProductUtils";
 import { useCloudWriteGate } from "../hooks/useCloudWriteGate";
 
@@ -130,6 +130,7 @@ export default function CreateBulk() {
   const authUserId = getPersistedAuthUserId();
 
   const [files, setFiles] = useState<File[]>([]);
+  const [showLimitWarning, setShowLimitWarning] = useState(false);
   const [framing, setFraming] = useState<FramingMode>("square");
   /** Per-file custom crop (data URL); null = use automatic center crop for square/portrait */
   const [cropOverrides, setCropOverrides] = useState<(string | null)[]>([]);
@@ -144,6 +145,10 @@ export default function CreateBulk() {
   const [paletteForEditor, setPaletteForEditor] = useState<string[]>([]);
   /** Card background colour per file (from theme until user picks a swatch) */
   const [perImageColors, setPerImageColors] = useState<PerImageColors[]>([]);
+  const [nameOverrides, setNameOverrides] = useState<(string | null)[]>([]);
+  const [editingNameIndex, setEditingNameIndex] = useState<number | null>(null);
+  const [nameDraft, setNameDraft] = useState("");
+  const skipNameCommitRef = useRef(false);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   /** Matches react-easy-crop crop viewport width so the gradient strip lines up with the image */
   const [cropViewportWidthPx, setCropViewportWidthPx] = useState<number | null>(
@@ -169,21 +174,24 @@ export default function CreateBulk() {
   }, [objectUrls]);
 
   useEffect(() => {
-    setCropOverrides(files.map(() => null));
-    setCropAreaCommittedInOriginal(files.map(() => null));
-    setImageAspects(
-      files.map(() => (framing === "portrait" ? "portrait" : "square"))
+    setCropOverrides((prev) => files.map((_, i) => prev[i] ?? null));
+    setCropAreaCommittedInOriginal((prev) => files.map((_, i) => prev[i] ?? null));
+    setImageAspects((prev) =>
+      files.map((_, i) => prev[i] ?? (framing === "portrait" ? "portrait" : "square"))
     );
-    setPerImageColors(
-      files.map(() => ({
-        bgColor: currentTheme.styles.bgColor,
-      }))
+    setPerImageColors((prev) =>
+      files.map((_, i) => prev[i] ?? { bgColor: currentTheme.styles.bgColor })
     );
   }, [files, framing, currentTheme.styles.bgColor]);
 
   useEffect(() => {
     setEditingCropIndex(null);
     setColorOnlyIndex(null);
+  }, [framing]);
+
+  useEffect(() => {
+    setCropOverrides((prev) => prev.map(() => null));
+    setImageAspects((prev) => prev.map(() => (framing === "portrait" ? "portrait" : "square")));
   }, [framing]);
 
   const activePaletteIndex = editingCropIndex ?? colorOnlyIndex;
@@ -457,14 +465,69 @@ export default function CreateBulk() {
       showToast("No supported images selected.", "warning");
       return;
     }
-    if (arr.length > MAX_IMAGES_PER_BATCH) {
-      showToast(`Select at most ${MAX_IMAGES_PER_BATCH} images at once.`, "warning");
-      setFiles(arr.slice(0, MAX_IMAGES_PER_BATCH));
-    } else {
-      setFiles(arr);
+    const remaining = Math.max(0, MAX_IMAGES_PER_BATCH - files.length);
+    if (arr.length > remaining) {
+      setShowLimitWarning(true);
     }
+    const toAdd = arr.slice(0, remaining);
+    if (toAdd.length) setFiles((prev) => [...prev, ...toAdd]);
     e.target.value = "";
-  }, [showToast]);
+  }, [showToast, files.length]);
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+    setCropOverrides((prev) => prev.filter((_, i) => i !== index));
+    setCropAreaCommittedInOriginal((prev) => prev.filter((_, i) => i !== index));
+    setImageAspects((prev) => prev.filter((_, i) => i !== index));
+    setPerImageColors((prev) => prev.filter((_, i) => i !== index));
+    setNameOverrides((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const startNameEdit = (index: number) => {
+    skipNameCommitRef.current = false;
+    setNameDraft(nameOverrides[index] ?? files[index].name);
+    setEditingNameIndex(index);
+  };
+
+  const commitNameEdit = () => {
+    if (skipNameCommitRef.current) {
+      skipNameCommitRef.current = false;
+      return;
+    }
+    const index = editingNameIndex;
+    if (index === null) return;
+    const trimmed = nameDraft.trim();
+    setNameOverrides(files.map((_, k) => (k === index ? trimmed || null : nameOverrides[k] ?? null)));
+    setEditingNameIndex(null);
+  };
+
+  const renderNameField = (index: number, file: File) =>
+    editingNameIndex === index ? (
+      <input
+        autoFocus
+        type="text"
+        aria-label="Product name"
+        value={nameDraft}
+        onChange={(e) => setNameDraft(e.target.value)}
+        onBlur={commitNameEdit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            skipNameCommitRef.current = true;
+            setEditingNameIndex(null);
+          }
+        }}
+        className="w-full text-sm font-medium text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-blue-400 rounded px-1 py-0.5 outline-none"
+      />
+    ) : (
+      <div
+        onDoubleClick={() => startNameEdit(index)}
+        title="Double-click to rename"
+        className="text-sm font-medium text-gray-900 dark:text-white truncate cursor-text"
+      >
+        {nameOverrides[index] ?? file.name}
+      </div>
+    );
 
   const runImport = async () => {
     if (files.length === 0) {
@@ -488,7 +551,9 @@ export default function CreateBulk() {
     setIsImporting(true);
     setStatusLine("Preparing…");
 
-    const displayNames = dedupeDisplayNamesFromFilenames(files.map((f) => f.name));
+    const displayNames = dedupeDisplayNames(
+      files.map((f, i) => (nameOverrides[i] ? sanitizeDisplayName(nameOverrides[i]) : sanitizeFilenameBase(f.name)))
+    );
     const catalogues = getAllCatalogues();
 
     type Prepared = {
@@ -717,10 +782,10 @@ export default function CreateBulk() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
-      <div className="sticky top-0 z-50 h-[40px] shrink-0 bg-black" />
+    <div className="min-h-screen lg:h-[100dvh] lg:overflow-hidden bg-gray-50 dark:bg-gray-950 flex flex-col">
+      <div className="sticky top-0 z-50 h-[40px] shrink-0 bg-black lg:hidden" />
 
-      <header className="sticky top-[40px] z-40 flex items-center gap-3 border-b border-gray-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
+      <header className="sticky top-[40px] lg:top-0 z-40 flex lg:px-8 items-center gap-3 border-b border-gray-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -734,8 +799,8 @@ export default function CreateBulk() {
         </h1>
       </header>
 
-      <main className="flex-1 p-4 max-w-lg mx-auto w-full pb-24 space-y-6">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+      <main className="flex-1 p-4 max-w-lg lg:max-w-6xl mx-auto w-full pb-24 lg:pb-10 lg:p-8 flex flex-col gap-6 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-8 lg:gap-y-6 lg:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] lg:min-h-0 lg:overflow-hidden">
+        <p className="text-sm text-gray-600 dark:text-gray-400 lg:col-start-1 lg:row-start-1">
           Each photo becomes one new product with default catalogue fields. Names come from file names.
           Use{" "}
           <span className="font-medium text-gray-800 dark:text-gray-200">Bulk Editor</span> afterward
@@ -755,21 +820,27 @@ export default function CreateBulk() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isImporting}
-          className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition disabled:opacity-50"
+          className="w-full lg:col-start-1 lg:row-start-2 flex items-center justify-center gap-2 py-4 px-4 rounded-xl border-2 border-dashed border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition disabled:opacity-50"
         >
           <FiImage size={22} />
-          {files.length ? `${files.length} image${files.length === 1 ? "" : "s"} selected` : "Choose images"}
+          {files.length ? "Add more" : "Choose images"}
         </button>
 
+        {files.length > 0 && (
+          <p className="text-sm text-center text-gray-600 dark:text-gray-400 lg:col-start-1 lg:row-start-3">
+            {files.length} {files.length === 1 ? "image" : "images"} added
+          </p>
+        )}
+
         {files.length > 0 && (framing === "square" || framing === "portrait") && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm">
+          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
               Per-image focus
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
               Tap Adjust on any photo to crop and choose its background colour.
             </p>
-            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 lg:max-h-none overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`${file.name}-${i}`}
@@ -783,9 +854,7 @@ export default function CreateBulk() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                      {file.name}
-                    </div>
+                    {renderNameField(i, file)}
                     <div className="text-xs text-gray-500">
                       {(imageAspects[i] ?? "square") === "portrait" ? "3:4" : "1:1"}
                       {" · "}
@@ -813,6 +882,15 @@ export default function CreateBulk() {
                     </span>
                     Adjust
                   </button>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => removeFile(i)}
+                    aria-label={`Remove ${file.name}`}
+                    className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:opacity-50"
+                  >
+                    <FiX size={18} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -820,7 +898,7 @@ export default function CreateBulk() {
         )}
 
         {files.length > 0 && framing === "full" && (
-          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm">
+          <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 lg:p-5 shadow-sm lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
               Background colours
             </div>
@@ -828,7 +906,7 @@ export default function CreateBulk() {
               Full photo is used as-is. Tap Colours to set the card background colour from each photo&apos;s
               palette.
             </p>
-            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
+            <ul className="max-h-72 lg:max-h-none overflow-y-auto divide-y divide-gray-100 dark:divide-gray-800 rounded-lg border border-gray-100 dark:border-gray-800">
               {files.map((file, i) => (
                 <li
                   key={`full-${file.name}-${i}`}
@@ -842,9 +920,7 @@ export default function CreateBulk() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                      {file.name}
-                    </div>
+                    {renderNameField(i, file)}
                     <div className="flex items-center gap-1.5 mt-1">
                       <span
                         className="inline-block w-4 h-4 rounded-full border border-gray-300 dark:border-gray-600"
@@ -865,25 +941,73 @@ export default function CreateBulk() {
                     <FiDroplet size={16} />
                     Colours
                   </button>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => removeFile(i)}
+                    aria-label={`Remove ${file.name}`}
+                    className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-gray-500 dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:opacity-50"
+                  >
+                    <FiX size={18} />
+                  </button>
                 </li>
               ))}
             </ul>
           </div>
         )}
 
-        {isImporting && statusLine && (
-          <div className="text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse">{statusLine}</div>
-        )}
+        <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm lg:col-start-1 lg:row-start-4 lg:self-start">
+          <div className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Summary</div>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Products to create</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{files.length}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Manually cropped</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{cropOverrides.filter(Boolean).length}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-500 dark:text-gray-400">Slots left in batch</dt>
+              <dd className="font-medium text-gray-900 dark:text-white">{MAX_IMAGES_PER_BATCH - files.length}</dd>
+            </div>
+          </dl>
+          {isImporting && statusLine && (
+            <div className="mt-3 text-sm text-center text-blue-700 dark:text-blue-300 animate-pulse">{statusLine}</div>
+          )}
+        </div>
 
         <button
           type="button"
           disabled={isImporting || files.length === 0}
           onClick={() => void runImport()}
-          className="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full lg:col-start-1 lg:row-start-5 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isImporting ? "Importing…" : "Create products"}
         </button>
       </main>
+
+      {showLimitWarning && (
+        <PopupLayer>
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+            <div role="alertdialog" aria-labelledby="limit-warning-title" className="w-full max-w-sm rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-2xl p-5">
+              <h3 id="limit-warning-title" className="text-lg font-bold text-gray-900 dark:text-white">
+                Image limit reached
+              </h3>
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                Only {MAX_IMAGES_PER_BATCH} images are allowed per batch. Extra selected images were not added.
+              </p>
+              <button
+                type="button"
+                className="mt-4 w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white"
+                onClick={() => setShowLimitWarning(false)}
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        </PopupLayer>
+      )}
 
       {postImportSummary && (
         <PopupLayer>

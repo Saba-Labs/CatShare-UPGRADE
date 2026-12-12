@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   createManualAdjustment,
   parseManualAdjustmentAmount,
@@ -9,6 +10,8 @@ import './manual-order-adjustments.css';
 type Props = {
   adjustments: ManualOrderAdjustment[];
   onChange: (next: ManualOrderAdjustment[]) => void;
+  roundOff?: ManualOrderAdjustment | null;
+  onRemoveRoundOff?: () => void;
 };
 
 function updateAdjustment(
@@ -22,7 +25,10 @@ function updateAdjustment(
 export default function ManualOrderAdjustmentsEditor({
   adjustments,
   onChange,
+  roundOff,
+  onRemoveRoundOff,
 }: Props) {
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
   const addAdjustment = (
     kind: 'discount' | 'charge',
     amountKind: ManualOrderAdjustmentAmountKind
@@ -68,7 +74,7 @@ export default function ManualOrderAdjustmentsEditor({
         </div>
       </div>
 
-      {adjustments.length > 0 ? (
+      {adjustments.length > 0 || roundOff ? (
         <div className="moa-list">
           {adjustments.map((row) => {
             const isCharge = row.kind === 'charge';
@@ -98,14 +104,18 @@ export default function ManualOrderAdjustmentsEditor({
                     type="text"
                     inputMode="decimal"
                     className="moa-amount-input"
-                    value={row.amount > 0 ? String(row.amount) : ''}
-                    onChange={(e) =>
+                    value={amountDrafts[row.id] ?? (row.amount > 0 ? String(row.amount) : '')}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (/^\d*\.?\d*$/.test(raw)) {
+                        setAmountDrafts((prev) => ({ ...prev, [row.id]: raw }));
+                      }
                       onChange(
                         updateAdjustment(adjustments, row.id, {
-                          amount: parseManualAdjustmentAmount(e.target.value),
+                          amount: parseManualAdjustmentAmount(raw),
                         })
-                      )
-                    }
+                      );
+                    }}
                     placeholder="0"
                     aria-label={row.amountKind === 'percent' ? 'Adjustment percentage' : 'Adjustment amount'}
                   />
@@ -122,6 +132,36 @@ export default function ManualOrderAdjustmentsEditor({
               </div>
             );
           })}
+          {roundOff ? (
+            <div
+              className={`moa-row${roundOff.amountSign === -1 ? ' moa-row--discount' : ' moa-row--charge'}`}
+            >
+              <input type="text" className="moa-input" value="Round off" readOnly aria-label="Round off label" />
+
+              <div className="moa-amount-wrap">
+                <span className="moa-amount-sign" aria-hidden>
+                  {roundOff.amountSign === -1 ? '−' : '+'}
+                </span>
+                <span className="moa-amount-prefix" aria-hidden>₹</span>
+                <input
+                  type="text"
+                  className="moa-amount-input"
+                  value={String(roundOff.amount)}
+                  readOnly
+                  aria-label="Round off amount"
+                />
+              </div>
+
+              <button
+                type="button"
+                className="moa-remove"
+                onClick={onRemoveRoundOff}
+                aria-label="Remove round off"
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

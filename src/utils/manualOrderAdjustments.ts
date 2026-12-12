@@ -122,6 +122,17 @@ export function buildRoundOffAdjustment(
   };
 }
 
+export function withRoundOffAdjustment(
+  subtotal: number,
+  adjustments: ManualOrderAdjustment[],
+  enabled: boolean
+): ManualOrderAdjustment[] {
+  const withoutRoundOff = adjustments.filter((row) => row.kind !== 'round_off');
+  if (!enabled) return withoutRoundOff;
+  const roundOff = buildRoundOffAdjustment(subtotal, withoutRoundOff);
+  return roundOff ? [...withoutRoundOff, roundOff] : withoutRoundOff;
+}
+
 export function hasManualAdjustments(adjustments: ManualOrderAdjustment[]): boolean {
   return adjustments.some((row) => row.amount > 0 && row.label.trim());
 }
