@@ -2863,16 +2863,21 @@ useEffect(() => {
                 {editRoundOffAvailable ? (
                   <label
                     style={{
-                      display: 'flex', alignItems: 'center', gap: 8,
-                      padding: '4px 0 12px', fontSize: 13, color: COLORS.muted, cursor: 'pointer',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+                      margin: '4px 0 12px', padding: '10px 14px', borderRadius: 12,
+                      border: `1px solid ${editRoundOff ? COLORS.green : COLORS.border}`,
+                      background: editRoundOff ? '#F0FDF4' : COLORS.surface,
+                      fontSize: 13, fontWeight: 600, color: COLORS.text, cursor: 'pointer',
+                      transition: 'border-color 0.15s, background 0.15s',
                     }}
                   >
+                    <span>Round off total</span>
                     <input
                       type="checkbox"
                       checked={editRoundOff}
                       onChange={(e) => setEditRoundOff(e.target.checked)}
+                      style={{ width: 18, height: 18, margin: 0, accentColor: COLORS.green, cursor: 'pointer' }}
                     />
-                    Round off total
                   </label>
                 ) : null}
               </div>
