@@ -975,6 +975,113 @@ function StatusSelector({
   return typeof document === 'undefined' ? menu : createPortal(menu, document.body);
 }
 
+const DAY_MS = 86400000;
+
+type DashboardPreset = 'today' | '7d' | '30d' | 'month' | 'all' | 'custom';
+type DashboardGranularity = 'day' | 'week' | 'month';
+
+const DASHBOARD_PRESETS: { key: DashboardPreset; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: '7d', label: 'Last 7 days' },
+  { key: '30d', label: 'Last 30 days' },
+  { key: 'month', label: 'This month' },
+  { key: 'all', label: 'All time' },
+  { key: 'custom', label: 'Custom' },
+];
+
+function startOfLocalDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addLocalDays(date: Date, days: number) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+function toDateInputValue(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function parseDateInputValue(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
+}
+
+function formatDashboardDate(date: Date) {
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function resolveDashboardRange(
+  preset: DashboardPreset,
+  customStart: string,
+  customEnd: string,
+  orders: Order[]
+): { start: Date; end: Date } {
+  const today = startOfLocalDay(new Date());
+  switch (preset) {
+    case 'today':
+      return { start: today, end: today };
+    case '7d':
+      return { start: addLocalDays(today, -6), end: today };
+    case '30d':
+      return { start: addLocalDays(today, -29), end: today };
+    case 'month':
+      return { start: new Date(today.getFullYear(), today.getMonth(), 1), end: today };
+    case 'custom': {
+      const start = parseDateInputValue(customStart) ?? today;
+      const end = parseDateInputValue(customEnd) ?? today;
+      return start <= end ? { start, end } : { start: end, end: start };
+    }
+    case 'all': {
+      let start = today;
+      let end = today;
+      for (const order of orders) {
+        const time = new Date(order.created_at);
+        if (Number.isNaN(time.getTime())) continue;
+        const day = startOfLocalDay(time);
+        if (day < start) start = day;
+        if (day > end) end = day;
+      }
+      return { start, end };
+    }
+  }
+}
+
+function getDashboardGranularity(dayCount: number): DashboardGranularity {
+  if (dayCount <= 31) return 'day';
+  if (dayCount <= 120) return 'week';
+  return 'month';
+}
+
+function getBucketCount(start: Date, end: Date, dayCount: number, granularity: DashboardGranularity) {
+  if (granularity === 'month') {
+    return (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth() + 1;
+  }
+  if (granularity === 'week') return Math.ceil(dayCount / 7);
+  return dayCount;
+}
+
+function getBucketIndex(time: Date, start: Date, granularity: DashboardGranularity) {
+  if (granularity === 'month') {
+    return (time.getFullYear() - start.getFullYear()) * 12 + time.getMonth() - start.getMonth();
+  }
+  const days = Math.round((startOfLocalDay(time).getTime() - start.getTime()) / DAY_MS);
+  return granularity === 'week' ? Math.floor(days / 7) : days;
+}
+
+function getBucketStart(start: Date, index: number, granularity: DashboardGranularity) {
+  if (granularity === 'month') return new Date(start.getFullYear(), start.getMonth() + index, 1);
+  return addLocalDays(start, granularity === 'week' ? index * 7 : index);
+}
+
+function getBucketLabel(bucketStart: Date, granularity: DashboardGranularity, dayCount: number) {
+  if (granularity === 'month') return bucketStart.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+  if (granularity === 'week') return bucketStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  if (dayCount <= 7) return bucketStart.toLocaleDateString('en-IN', { weekday: 'short' });
+  return String(bucketStart.getDate());
+}
+
 const DASHBOARD_CARD_STYLE: React.CSSProperties = {
   background: 'var(--ord-surface)',
   border: '1px solid var(--ord-border)',
@@ -983,29 +1090,84 @@ const DASHBOARD_CARD_STYLE: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 12,
+  minWidth: 0,
 };
 
 const DASHBOARD_MUTED_TEXT = '#64748B';
 
-function DashboardCard({ title, children }: { title: string; children: React.ReactNode }) {
+const DASHBOARD_DATE_LABEL_STYLE: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  fontSize: 12,
+  fontWeight: 600,
+  color: DASHBOARD_MUTED_TEXT,
+};
+
+const DASHBOARD_DATE_INPUT_STYLE: React.CSSProperties = {
+  width: '100%',
+  minWidth: 0,
+  marginTop: 6,
+  padding: '9px 10px',
+  borderRadius: 10,
+  border: '1px solid var(--ord-border)',
+  background: 'var(--ord-surface)',
+  color: 'var(--ord-text)',
+  fontFamily: 'inherit',
+  fontSize: 14,
+  boxSizing: 'border-box',
+};
+
+function getDashboardChipStyle(active: boolean): React.CSSProperties {
+  return {
+    flexShrink: 0,
+    padding: '7px 14px',
+    borderRadius: 999,
+    border: `1px solid ${active ? '#3B82F6' : 'var(--ord-border)'}`,
+    background: active ? '#3B82F6' : 'var(--ord-surface)',
+    color: active ? '#fff' : 'var(--ord-text)',
+    fontFamily: 'inherit',
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  };
+}
+
+function DashboardCard({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section style={DASHBOARD_CARD_STYLE}>
-      <h3 style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: DASHBOARD_MUTED_TEXT }}>
-        {title}
-      </h3>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+        <h3 style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: DASHBOARD_MUTED_TEXT }}>
+          {title}
+        </h3>
+        {aside}
+      </div>
       {children}
     </section>
   );
 }
 
-function DashboardKpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function DashboardKpi({ label, value, footer }: { label: string; value: string; footer?: React.ReactNode }) {
   return (
     <div style={DASHBOARD_CARD_STYLE}>
       <span style={{ fontSize: 12, fontWeight: 600, color: DASHBOARD_MUTED_TEXT }}>{label}</span>
-      <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--ord-text)', letterSpacing: '-0.5px' }}>{value}</span>
-      {hint ? <span style={{ fontSize: 11, color: DASHBOARD_MUTED_TEXT }}>{hint}</span> : null}
+      <span style={{ fontSize: 24, fontWeight: 800, color: 'var(--ord-text)', letterSpacing: '-0.5px' }}>{value}</span>
+      {footer ? <span style={{ fontSize: 11, color: DASHBOARD_MUTED_TEXT }}>{footer}</span> : null}
     </div>
   );
+}
+
+function DashboardDelta({ current, previous }: { current: number; previous: number }) {
+  if (current === 0 && previous === 0) return null;
+  let text: string;
+  if (previous === 0) {
+    text = 'New vs previous period';
+  } else {
+    const change = Math.round(((current - previous) / previous) * 100);
+    text = change === 0 ? 'No change vs previous period' : `${change > 0 ? '+' : ''}${change}% vs previous period`;
+  }
+  const color = current < previous ? '#DC2626' : current > previous ? '#059669' : DASHBOARD_MUTED_TEXT;
+  return <span style={{ fontSize: 11, fontWeight: 700, color }}>{text}</span>;
 }
 
 function OrdersDashboard({
@@ -1019,150 +1181,266 @@ function OrdersDashboard({
   catalogueLabelByOrderId: Map<string, string>;
   onOpenOrder: (orderId: string) => void;
 }) {
+  const [preset, setPreset] = useState<DashboardPreset>('30d');
+  const [customStart, setCustomStart] = useState(() => toDateInputValue(addLocalDays(startOfLocalDay(new Date()), -29)));
+  const [customEnd, setCustomEnd] = useState(() => toDateInputValue(new Date()));
+
+  const range = useMemo(
+    () => resolveDashboardRange(preset, customStart, customEnd, orders),
+    [preset, customStart, customEnd, orders]
+  );
+  const dayCount = Math.round((range.end.getTime() - range.start.getTime()) / DAY_MS) + 1;
+  const granularity = getDashboardGranularity(dayCount);
+
   const summary = useMemo(() => {
+    const startMs = range.start.getTime();
+    const endMs = addLocalDays(range.end, 1).getTime();
+    const previousStartMs = addLocalDays(range.start, -dayCount).getTime();
+    const bucketCount = getBucketCount(range.start, range.end, dayCount, granularity);
+    const bucketCounts = Array.from({ length: bucketCount }, () => 0);
+
+    const totals = { orders: 0, completedRevenue: 0, completedCount: 0, open: 0 };
+    const previous = { orders: 0, completedRevenue: 0 };
     const statusCounts: Record<string, number> = {};
-    const sourceStats: Record<string, { count: number; revenue: number }> = {};
+    const sourceStats = new Map<string, { count: number; revenue: number }>();
     const catalogueCounts = new Map<string, number>();
-    const dayCounts = new Map<number, number>();
-    let completedRevenue = 0;
-    let completedCount = 0;
+    const inRange: Order[] = [];
 
     for (const order of orders) {
+      const time = new Date(order.created_at);
+      const timeMs = time.getTime();
+      if (Number.isNaN(timeMs)) continue;
       const status = normalizeOrderStatus(order.status);
       const isCompleted = status === 'completed';
       const amount = order.total_amount || 0;
-      statusCounts[status] = (statusCounts[status] || 0) + 1;
-      if (isCompleted) {
-        completedRevenue += amount;
-        completedCount += 1;
+
+      if (timeMs >= previousStartMs && timeMs < startMs) {
+        previous.orders += 1;
+        if (isCompleted) previous.completedRevenue += amount;
+        continue;
       }
+      if (timeMs < startMs || timeMs >= endMs) continue;
+
+      totals.orders += 1;
+      if (isCompleted) {
+        totals.completedRevenue += amount;
+        totals.completedCount += 1;
+      }
+      if (status === 'pending' || status === 'processing' || status === 'shipped') totals.open += 1;
+      statusCounts[status] = (statusCounts[status] || 0) + 1;
 
       const sourceKey = order.order_source ?? 'unknown';
-      const source = sourceStats[sourceKey] ?? { count: 0, revenue: 0 };
+      const source = sourceStats.get(sourceKey) ?? { count: 0, revenue: 0 };
       source.count += 1;
       if (isCompleted) source.revenue += amount;
-      sourceStats[sourceKey] = source;
+      sourceStats.set(sourceKey, source);
 
       const catalogue = catalogueLabelByOrderId.get(order.id) || 'No catalogue';
       catalogueCounts.set(catalogue, (catalogueCounts.get(catalogue) || 0) + 1);
 
-      const created = new Date(order.created_at);
-      if (!Number.isNaN(created.getTime())) {
-        const dayStart = new Date(created.getFullYear(), created.getMonth(), created.getDate()).getTime();
-        dayCounts.set(dayStart, (dayCounts.get(dayStart) || 0) + 1);
-      }
+      const bucketIndex = getBucketIndex(time, range.start, granularity);
+      if (bucketIndex >= 0 && bucketIndex < bucketCount) bucketCounts[bucketIndex] += 1;
+
+      inRange.push(order);
     }
 
-    const today = new Date();
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
-      return { date, count: dayCounts.get(date.getTime()) || 0 };
+    const buckets = bucketCounts.map((count, index) => {
+      const bucketStart = getBucketStart(range.start, index, granularity);
+      return {
+        index,
+        count,
+        label: getBucketLabel(bucketStart, granularity, dayCount),
+        title: formatDashboardDate(bucketStart),
+      };
     });
 
     return {
-      total: orders.length,
-      completedRevenue,
-      completedCount,
-      open: (statusCounts.pending || 0) + (statusCounts.processing || 0) + (statusCounts.shipped || 0),
+      totals,
+      previous,
       statusCounts,
-      sources: Object.entries(sourceStats).sort((a, b) => b[1].count - a[1].count),
+      sources: [...sourceStats.entries()].sort((a, b) => b[1].count - a[1].count),
       catalogues: [...catalogueCounts.entries()].sort((a, b) => b[1] - a[1]),
-      days,
-      recent: [...orders]
+      buckets,
+      maxBucket: Math.max(1, ...bucketCounts),
+      recent: inRange
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 5),
     };
-  }, [orders, catalogueLabelByOrderId]);
+  }, [orders, range, dayCount, granularity, catalogueLabelByOrderId]);
 
-  if (summary.total === 0) {
-    return (
-      <div style={{ padding: 24, textAlign: 'center', color: DASHBOARD_MUTED_TEXT, fontSize: 14 }}>
-        No orders to summarise yet
-      </div>
-    );
-  }
-
-  const percentOfTotal = (count: number) => (summary.total ? Math.round((count / summary.total) * 100) : 0);
-  const averageOrderValue = summary.completedCount ? summary.completedRevenue / summary.completedCount : 0;
-  const maxDayCount = Math.max(1, ...summary.days.map((day) => day.count));
+  const { totals, previous } = summary;
+  const showComparison = preset !== 'all';
+  const percentOfTotal = (count: number) => (totals.orders ? Math.round((count / totals.orders) * 100) : 0);
+  const averageOrderValue = totals.completedCount ? totals.completedRevenue / totals.completedCount : 0;
+  const labelStep = Math.ceil(summary.buckets.length / 10);
+  const barGap = summary.buckets.length > 14 ? 3 : 8;
+  const rangeLabel = `${formatDashboardDate(range.start)} – ${formatDashboardDate(range.end)}`;
+  const chartTitle = granularity === 'day' ? 'Orders per day' : granularity === 'week' ? 'Orders per week' : 'Orders per month';
   const rowStyle: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13, color: 'var(--ord-text)' };
   const barTrackStyle: React.CSSProperties = { height: 6, borderRadius: 999, background: 'var(--ord-border)', overflow: 'hidden' };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '16px 16px 24px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-        <DashboardKpi label="Total orders" value={String(summary.total)} />
-        <DashboardKpi label="Completed revenue" value={formatMoney(summary.completedRevenue, currencySymbol)} />
-        <DashboardKpi label="Avg. order value" value={formatMoney(averageOrderValue, currencySymbol)} hint="Completed orders" />
-        <DashboardKpi label="Open orders" value={String(summary.open)} hint="Pending, processing, shipped" />
-      </div>
-
-      <DashboardCard title="Last 7 days">
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 130 }}>
-          {summary.days.map((day) => (
-            <div key={day.date.getTime()} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ord-text)' }}>{day.count}</span>
-              <div style={{ width: '100%', maxWidth: 36, height: `${Math.max(4, (day.count / maxDayCount) * 84)}px`, borderRadius: 8, background: 'linear-gradient(180deg, #3b82f6 0%, #6366f1 100%)' }} />
-              <span style={{ fontSize: 11, color: DASHBOARD_MUTED_TEXT }}>{day.date.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
-            </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+          {DASHBOARD_PRESETS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={preset === item.key}
+              onClick={() => setPreset(item.key)}
+              style={getDashboardChipStyle(preset === item.key)}
+            >
+              {item.label}
+            </button>
           ))}
         </div>
-      </DashboardCard>
 
-      <DashboardCard title="By status">
-        {ORDER_STATUSES.map((status) => {
-          const count = summary.statusCounts[status] || 0;
-          return (
-            <div key={status} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={rowStyle}>
-                <span>{getOrderStatusLabel(status)}</span>
-                <span style={{ fontWeight: 700 }}>{count} · {percentOfTotal(count)}%</span>
-              </div>
-              <div style={barTrackStyle}>
-                <div style={{ height: '100%', width: `${percentOfTotal(count)}%`, background: getOrderTabTheme(status).indicator, borderRadius: 999 }} />
-              </div>
+        {preset === 'custom' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+            <label style={DASHBOARD_DATE_LABEL_STYLE}>
+              From
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                style={DASHBOARD_DATE_INPUT_STYLE}
+              />
+            </label>
+            <label style={DASHBOARD_DATE_LABEL_STYLE}>
+              To
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                style={DASHBOARD_DATE_INPUT_STYLE}
+              />
+            </label>
+          </div>
+        )}
+
+        <div style={{ fontSize: 13, color: DASHBOARD_MUTED_TEXT, fontWeight: 500 }}>
+          {rangeLabel} · {dayCount} {dayCount === 1 ? 'day' : 'days'}
+        </div>
+      </div>
+
+      {totals.orders === 0 ? (
+        <div style={{ ...DASHBOARD_CARD_STYLE, alignItems: 'center', textAlign: 'center', padding: 32, color: DASHBOARD_MUTED_TEXT, fontSize: 14 }}>
+          No orders in this period. Try a wider date range.
+        </div>
+      ) : (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
+            <DashboardKpi
+              label="Orders"
+              value={String(totals.orders)}
+              footer={showComparison ? <DashboardDelta current={totals.orders} previous={previous.orders} /> : null}
+            />
+            <DashboardKpi
+              label="Completed revenue"
+              value={formatMoney(totals.completedRevenue, currencySymbol)}
+              footer={showComparison ? <DashboardDelta current={totals.completedRevenue} previous={previous.completedRevenue} /> : null}
+            />
+            <DashboardKpi
+              label="Avg. order value"
+              value={formatMoney(averageOrderValue, currencySymbol)}
+              footer={`From ${totals.completedCount} completed ${totals.completedCount === 1 ? 'order' : 'orders'}`}
+            />
+            <DashboardKpi
+              label="Open orders"
+              value={String(totals.open)}
+              footer="Pending, processing, shipped"
+            />
+          </div>
+
+          <DashboardCard title={chartTitle} aside={<span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{totals.orders} total</span>}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: barGap, height: 170 }}>
+              {summary.buckets.map((bucket) => (
+                <div
+                  key={bucket.index}
+                  title={`${bucket.title}: ${bucket.count} ${bucket.count === 1 ? 'order' : 'orders'}`}
+                  style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}
+                >
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ord-text)', visibility: bucket.count ? 'visible' : 'hidden' }}>
+                    {bucket.count}
+                  </span>
+                  <div
+                    style={{
+                      width: '100%',
+                      maxWidth: 36,
+                      height: `${bucket.count ? Math.max(6, (bucket.count / summary.maxBucket) * 110) : 3}px`,
+                      borderRadius: 6,
+                      background: bucket.count ? 'linear-gradient(180deg, #3b82f6 0%, #6366f1 100%)' : 'var(--ord-border)',
+                    }}
+                  />
+                  <span style={{ fontSize: 10, color: DASHBOARD_MUTED_TEXT, whiteSpace: 'nowrap', visibility: bucket.index % labelStep === 0 ? 'visible' : 'hidden' }}>
+                    {bucket.label}
+                  </span>
+                </div>
+              ))}
             </div>
-          );
-        })}
-      </DashboardCard>
+          </DashboardCard>
 
-      <DashboardCard title="By source">
-        {summary.sources.map(([key, stat]) => (
-          <div key={key} style={rowStyle}>
-            <span>{getOrderSourceLabel(key === 'unknown' ? undefined : key)}</span>
-            <span style={{ color: DASHBOARD_MUTED_TEXT }}>{stat.count} orders · {formatMoney(stat.revenue, currencySymbol)} completed</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
+            <DashboardCard title="By status">
+              {ORDER_STATUSES.map((status) => {
+                const count = summary.statusCounts[status] || 0;
+                return (
+                  <div key={status} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <div style={rowStyle}>
+                      <span>{getOrderStatusLabel(status)}</span>
+                      <span style={{ fontWeight: 700 }}>{count} · {percentOfTotal(count)}%</span>
+                    </div>
+                    <div style={barTrackStyle}>
+                      <div style={{ height: '100%', width: `${percentOfTotal(count)}%`, background: getOrderTabTheme(status).indicator, borderRadius: 999 }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </DashboardCard>
+
+            <DashboardCard title="By source">
+              {summary.sources.map(([key, stat]) => (
+                <div key={key} style={rowStyle}>
+                  <span>{getOrderSourceLabel(key === 'unknown' ? undefined : key)}</span>
+                  <span style={{ color: DASHBOARD_MUTED_TEXT, textAlign: 'right' }}>
+                    {stat.count} orders · {formatMoney(stat.revenue, currencySymbol)} completed
+                  </span>
+                </div>
+              ))}
+            </DashboardCard>
+
+            <DashboardCard title="By catalogue">
+              {summary.catalogues.map(([label, count]) => (
+                <div key={label} style={rowStyle}>
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
+                  <span style={{ color: DASHBOARD_MUTED_TEXT, flexShrink: 0 }}>{count} · {percentOfTotal(count)}%</span>
+                </div>
+              ))}
+            </DashboardCard>
           </div>
-        ))}
-      </DashboardCard>
 
-      <DashboardCard title="By catalogue">
-        {summary.catalogues.map(([label, count]) => (
-          <div key={label} style={rowStyle}>
-            <span>{label}</span>
-            <span style={{ color: DASHBOARD_MUTED_TEXT }}>{count} · {percentOfTotal(count)}%</span>
-          </div>
-        ))}
-      </DashboardCard>
-
-      <DashboardCard title="Recent orders">
-        {summary.recent.map((order) => (
-          <button
-            key={order.id}
-            type="button"
-            onClick={() => onOpenOrder(order.id)}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 0', background: 'none', border: 'none', borderBottom: '1px solid var(--ord-border)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ord-text)' }}
-          >
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{order.customer_name || 'Customer'}</span>
-              <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{formatDate(order.created_at)}</span>
-            </span>
-            <span style={{ textAlign: 'right', flexShrink: 0 }}>
-              <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{formatMoney(order.total_amount || 0, currencySymbol)}</span>
-              <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{getOrderStatusLabel(order.status)}</span>
-            </span>
-          </button>
-        ))}
-      </DashboardCard>
+          <DashboardCard title="Recent orders">
+            {summary.recent.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => onOpenOrder(order.id)}
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '8px 0', background: 'none', border: 'none', borderBottom: '1px solid var(--ord-border)', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', color: 'var(--ord-text)' }}
+              >
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{order.customer_name || 'Customer'}</span>
+                  <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{formatDate(order.created_at)}</span>
+                </span>
+                <span style={{ textAlign: 'right', flexShrink: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>{formatMoney(order.total_amount || 0, currencySymbol)}</span>
+                  <span style={{ fontSize: 12, color: DASHBOARD_MUTED_TEXT }}>{getOrderStatusLabel(order.status)}</span>
+                </span>
+              </button>
+            ))}
+          </DashboardCard>
+        </>
+      )}
     </div>
   );
 }
