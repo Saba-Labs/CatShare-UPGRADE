@@ -2621,6 +2621,8 @@ useEffect(() => {
               <ManualOrderAdjustmentsEditor
                 adjustments={editAdjustments}
                 onChange={setEditAdjustments}
+                roundOff={editEffectiveAdjustments.find((row) => row.kind === 'round_off') ?? null}
+                onRemoveRoundOff={() => setEditRoundOff(false)}
               />
 
               {/* Price Edit Modal */}
