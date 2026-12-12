@@ -2876,7 +2876,15 @@ useEffect(() => {
                       type="checkbox"
                       checked={editRoundOff}
                       onChange={(e) => setEditRoundOff(e.target.checked)}
-                      style={{ width: 18, height: 18, margin: 0, accentColor: COLORS.green, cursor: 'pointer' }}
+                      style={{
+                        appearance: 'none', WebkitAppearance: 'none',
+                        width: 20, height: 20, margin: 0, flexShrink: 0, borderRadius: 7,
+                        border: `1.5px solid ${editRoundOff ? COLORS.green : '#C7C7CC'}`,
+                        background: editRoundOff
+                          ? `${COLORS.green} url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 11' fill='none'%3E%3Cpath d='M1 5.5L5 9.5L13 1' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat`
+                          : '#fff',
+                        cursor: 'pointer', transition: 'background 0.15s, border-color 0.15s',
+                      }}
                     />
                   </label>
                 ) : null}
