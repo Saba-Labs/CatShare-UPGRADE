@@ -186,6 +186,25 @@ function orderMatchesListFilters(
   return true;
 }
 
+const ORDERS_FILTER_DEFAULTS_KEY = 'ordersFilterDefaults';
+
+type SavedOrderFilters = { sourceFilter: OrderSourceFilter; catalogueFilter: string };
+
+function readSavedOrderFilters(): SavedOrderFilters {
+  const fallback: SavedOrderFilters = { sourceFilter: 'all', catalogueFilter: 'all' };
+  try {
+    const raw = localStorage.getItem(ORDERS_FILTER_DEFAULTS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<Record<keyof SavedOrderFilters, unknown>>;
+    return {
+      sourceFilter: ORDER_SOURCE_FILTERS.find((opt) => opt.key === parsed.sourceFilter)?.key ?? 'all',
+      catalogueFilter: typeof parsed.catalogueFilter === 'string' ? parsed.catalogueFilter : 'all',
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function FilterSourceIcon({ type }: { type: OrderSourceFilter }) {
   if (type === 'link') {
     return (
@@ -253,6 +272,7 @@ function OrdersFilterPopup({
   onSourceChange,
   onCatalogueChange,
   onClear,
+  onSetDefault,
   hasActiveFilters,
 }: {
   open: boolean;
@@ -263,6 +283,7 @@ function OrdersFilterPopup({
   onSourceChange: (value: OrderSourceFilter) => void;
   onCatalogueChange: (value: string) => void;
   onClear: () => void;
+  onSetDefault: () => void;
   hasActiveFilters: boolean;
 }) {
   useEffect(() => {
@@ -368,6 +389,9 @@ function OrdersFilterPopup({
           ) : null}
           <button type="button" className="orders-filter-btn-done" onClick={onClose}>
             Show results
+          </button>
+          <button type="button" className="orders-filter-btn-default" onClick={onSetDefault}>
+            Set as default
           </button>
         </div>
       </div>
@@ -1388,8 +1412,9 @@ export default function Orders() {
   const [dateRangeEnd, setDateRangeEnd] = useState<string>('');
   const [showDateFilters, setShowDateFilters] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [sourceFilter, setSourceFilter] = useState<OrderSourceFilter>('all');
-  const [catalogueFilter, setCatalogueFilter] = useState<string>('all');
+  const [savedFilterDefaults] = useState(readSavedOrderFilters);
+  const [sourceFilter, setSourceFilter] = useState<OrderSourceFilter>(savedFilterDefaults.sourceFilter);
+  const [catalogueFilter, setCatalogueFilter] = useState<string>(savedFilterDefaults.catalogueFilter);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
@@ -1937,6 +1962,23 @@ export default function Orders() {
 
   const catalogues = useMemo(() => getAllCatalogues(user?.uid), [user?.uid]);
 
+  const activeCatalogueFilter =
+    catalogueFilter === 'all' || catalogues.some((cat) => cat.id === catalogueFilter)
+      ? catalogueFilter
+      : 'all';
+
+  const handleSetDefaultFilters = () => {
+    try {
+      localStorage.setItem(
+        ORDERS_FILTER_DEFAULTS_KEY,
+        JSON.stringify({ sourceFilter, catalogueFilter: activeCatalogueFilter })
+      );
+    } catch (err) {
+      console.warn('Could not save order filter defaults', err);
+    }
+    setShowFilters(false);
+  };
+
   const storeCatalogueId = useMemo(
     () => (user?.uid ? readCachedSellerStore(user.uid)?.catalogueId ?? null : null),
     [user?.uid]
@@ -1963,11 +2005,11 @@ export default function Orders() {
   }, [orders, localProducts, catalogues, storeCatalogueId]);
 
   const listFilterOpts = useMemo(
-    () => ({ tab, searchQuery, sourceFilter, catalogueFilter, catalogueIdByOrderId }),
-    [tab, searchQuery, sourceFilter, catalogueFilter, catalogueIdByOrderId]
+    () => ({ tab, searchQuery, sourceFilter, catalogueFilter: activeCatalogueFilter, catalogueIdByOrderId }),
+    [tab, searchQuery, sourceFilter, activeCatalogueFilter, catalogueIdByOrderId]
   );
 
-  const hasActiveListFilters = sourceFilter !== 'all' || catalogueFilter !== 'all';
+  const hasActiveListFilters = sourceFilter !== 'all' || activeCatalogueFilter !== 'all';
 
   const filteredOrders = useMemo(
     () => orders.filter((o) => orderMatchesListFilters(o, listFilterOpts)),
@@ -2620,7 +2662,7 @@ export default function Orders() {
         open={showFilters}
         onClose={() => setShowFilters(false)}
         sourceFilter={sourceFilter}
-        catalogueFilter={catalogueFilter}
+        catalogueFilter={activeCatalogueFilter}
         catalogues={catalogues}
         onSourceChange={setSourceFilter}
         onCatalogueChange={setCatalogueFilter}
@@ -2628,6 +2670,7 @@ export default function Orders() {
           setSourceFilter('all');
           setCatalogueFilter('all');
         }}
+        onSetDefault={handleSetDefaultFilters}
         hasActiveFilters={hasActiveListFilters}
       />
 
