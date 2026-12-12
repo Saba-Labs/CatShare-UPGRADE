@@ -700,6 +700,33 @@ html.dark .orders-filter-grabber span {
   }
 }
 
+@keyframes ordersFilterPopIn {
+  from {
+    transform: translate(-50%, -50%) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .orders-filter-sheet {
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    max-height: min(80vh, 620px);
+    border-radius: 24px;
+    padding-bottom: 0;
+    animation: ordersFilterPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .orders-filter-sheet .orders-filter-grabber {
+    display: none;
+  }
+}
+
 /* ─── Order row meta (subtle) ───────────────────────────────────────────────── */
 .order-row-card {
   background: #fff;
