@@ -75,6 +75,8 @@ export default function BulkEdit({
   const [editedData, setEditedData] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedFields, setSelectedFields] = useState([]);
+  const [showFieldSelector, setShowFieldSelector] = useState(false);
+  const [fieldsBeforeSelector, setFieldsBeforeSelector] = useState([]);
   const [step, setStep] = useState(initialCatalogueId ? "select" : "catalogue");
   const [showRenderPopup, setShowRenderPopup] = useState(false);
   const [selectedCatalogueId, setSelectedCatalogueId] = useState(initialCatalogueId || null);
@@ -1064,18 +1066,27 @@ useEffect(() => {
       );
     }
 
-    return (
+  }
+
+  const fieldSelector = (
       <PopupLayer>
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 sm:px-4 py-6">
-  <div className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl">
+  <div role="dialog" aria-modal="true" aria-labelledby="bulk-fields-title" className="bg-white border border-slate-200/90 p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-xl max-h-full overflow-y-auto">
     <div className="flex justify-between items-start gap-3 mb-3 sm:mb-4">
       <div>
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Fields to edit</h2>
+        <h2 id="bulk-fields-title" className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Fields to edit</h2>
         {selectedCatalogueConfig && (
           <p className="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">{selectedCatalogueConfig.label}</p>
         )}
       </div>
-      <button type="button" onClick={onClose} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition shrink-0" aria-label="Close">
+      <button type="button" onClick={() => {
+        if (showFieldSelector) {
+          setSelectedFields(fieldsBeforeSelector);
+          setShowFieldSelector(false);
+        } else {
+          onClose();
+        }
+      }} className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition shrink-0" aria-label="Close">
         <FiX size={18} />
       </button>
     </div>
@@ -1102,7 +1113,7 @@ useEffect(() => {
     </div>
 
     <div className="flex justify-between gap-3 mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-slate-100">
-      {!initialCatalogueId && (
+      {!initialCatalogueId && !showFieldSelector && (
         <button
           type="button"
           onClick={() => {
@@ -1116,7 +1127,10 @@ useEffect(() => {
       )}
       <button
         type="button"
-        onClick={() => setStep("edit")}
+        onClick={() => {
+          setShowFieldSelector(false);
+          setStep("edit");
+        }}
         className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm ${
           selectedFields.length === 0
             ? "bg-slate-200 text-slate-500 cursor-not-allowed shadow-none"
@@ -1131,7 +1145,8 @@ useEffect(() => {
 </div>
       </PopupLayer>
     );
-  }
+
+  if (step === "select") return fieldSelector;
 
   const handleGridKeyDown = (e) => {
     const target = e.target;
@@ -1194,7 +1209,10 @@ useEffect(() => {
   </div>
   <button
     type="button"
-    onClick={() => setStep("select")}
+    onClick={() => {
+      setFieldsBeforeSelector(selectedFields);
+      setShowFieldSelector(true);
+    }}
     className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-indigo-700 bg-gradient-to-br from-indigo-50 via-white to-indigo-100 border border-indigo-200 rounded-xl shadow-sm hover:from-indigo-100 hover:to-indigo-200 hover:shadow transition-all shrink-0"
   >
     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white border border-indigo-200 text-indigo-600">
@@ -1285,6 +1303,7 @@ useEffect(() => {
           {saving ? "Saving…" : "Save changes"}
         </button>
       </div>
+      {showFieldSelector && fieldSelector}
       {showRenderPopup && (
   <PopupLayer>
   <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
