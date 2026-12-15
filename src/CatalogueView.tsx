@@ -1307,14 +1307,14 @@ const handleTouchEnd = useCallback(() => {
     <>
     <header className="sticky top-[40px] z-40 bg-white/80 backdrop-blur-sm border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative">
   {/* Back/Close button that animates between arrow and X */}
-  {!showSearch && onBack && (
+  {onBack && (
     <motion.button
       onClick={() => {
         // Trigger history back, which will be handled by the popstate listener
         // to either deselect products or exit the catalogue view
         window.history.back();
       }}
-      className="relative w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:text-gray-900 transition-colors"
+      className={`relative w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:text-gray-900 transition-colors ${showSearch ? "hidden md:flex" : ""}`}
       title={selectMode ? "Exit Selection" : "Back"}
     >
       {/* Arrow (visible when not in selectMode) */}
@@ -1356,9 +1356,9 @@ const handleTouchEnd = useCallback(() => {
     </motion.button>
   )}
 
-  {/* Center Title (hidden while searching or in selectMode) */}
-  {!showSearch && !selectMode && (
-    <div className="flex items-center gap-2">
+  {/* Center Title (hidden on mobile while searching, or in selectMode) */}
+  {!selectMode && (
+    <div className={`items-center gap-2 ${showSearch ? "hidden md:flex" : "flex"}`}>
       <h1
     className="text-xl sm:text-lg md:text-xl font-bold cursor-pointer transition-opacity duration-200 truncate whitespace-nowrap"
     onClick={() => {

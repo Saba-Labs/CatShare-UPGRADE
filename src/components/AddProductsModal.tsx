@@ -105,7 +105,10 @@ useEffect(() => {
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
-  const persistAndNotifyParent = useCallback((updated: any[]) => {
+  const hasChanges = products !== productsBeforeEditRef.current;
+
+  const commitChanges = useCallback(() => {
+  const updated = products;
   const previous = productsBeforeEditRef.current;
   const previousById = new Map(previous.map((product) => [String(product.id), product]));
   const changed = updated.filter((product) => {
@@ -123,7 +126,6 @@ useEffect(() => {
     recordBulkProductHistory(undefined, previous, updated);
   }
   productsBeforeEditRef.current = updated;
-  setProducts(updated);
   saveProducts(updated);
   onProductsUpdate(updated);
   // Trigger the same cloud sync event that CreateProduct uses
@@ -132,17 +134,21 @@ useEffect(() => {
       detail: { forceCloudSync: true },
     })
   );
-}, [onProductsUpdate, catalogueId]);
+}, [products, onProductsUpdate, catalogueId]);
+
+  const handleUpdate = useCallback(() => {
+    if (!guardCloudWrite()) return;
+    commitChanges();
+    onClose();
+  }, [commitChanges, guardCloudWrite, onClose]);
 
   const handleClose = useCallback(() => {
-    onProductsUpdate(products);
+    setProducts(productsBeforeEditRef.current);
     onClose();
-  }, [products, onProductsUpdate, onClose]);
+  }, [onClose]);
 
   const handleToggleProduct = useCallback(
     (productId: string) => {
-      if (!guardCloudWrite()) return;
-      
       const updated = products.map((p) => {
         if (p.id === productId) {
           const enabled = isProductEnabledForCatalogue(p, catalogueId);
@@ -154,14 +160,12 @@ useEffect(() => {
         return p;
       });
 
-      persistAndNotifyParent(updated);
+      setProducts(updated);
     },
-    [products, catalogueId, persistAndNotifyParent, guardCloudWrite]
+    [products, catalogueId]
   );
 
   const handleToggleAllProducts = useCallback(() => {
-    if (!guardCloudWrite()) return;
-    
     const filtered = products.filter(
       (p) =>
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
@@ -181,8 +185,8 @@ useEffect(() => {
       return p;
     });
 
-    persistAndNotifyParent(updated);
-  }, [products, catalogueId, search, persistAndNotifyParent, guardCloudWrite]);
+    setProducts(updated);
+  }, [products, catalogueId, search]);
 
   const filteredProducts = products.filter(
     (p) =>
@@ -263,6 +267,14 @@ useEffect(() => {
             className="px-4 py-2 bg-gray-300 hover:bg-gray-400 text-gray-700 rounded-lg font-medium transition-colors duration-150"
           >
             Close
+          </button>
+          <button
+            type="button"
+            onClick={handleUpdate}
+            disabled={!hasChanges}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg font-medium transition-colors duration-150"
+          >
+            Update
           </button>
         </div>
       </div>
