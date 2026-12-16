@@ -2621,17 +2621,11 @@ if (user?.uid && !authService.isOfflineGuest()) {
           <Route path="watermark" element={<WatermarkSettings />} />
           <Route path="fields" element={<FieldsSettings />} />
           <Route path="currency" element={<CurrencySettings />} />
+          <Route path="account" element={<Account />} />
           <Route path="pro" element={<ProInfo />} />
           <Route path="pro/manage" element={<ProSubscriptionManage />} />
         </Route>
-        <Route
-          path="/account"
-          element={
-            <ProtectedRoute>
-              <Account />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/account" element={<Navigate to="/settings/account" replace />} />
         <Route
           path="/orders"
           element={

@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import {
   FiMail,
   FiLogOut,
-  FiArrowLeft,
   FiAlertCircle,
   FiBriefcase,
   FiImage,
@@ -17,6 +16,7 @@ import {
   FiTwitter,
   FiTrash2,
 } from 'react-icons/fi';
+import { MdArrowBack, MdOutlineHome } from 'react-icons/md';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useSubscription } from '../context/SubscriptionContext';
@@ -259,36 +259,42 @@ export default function Account() {
     'w-full border-0 border-b border-slate-200 bg-transparent px-0 py-2 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-blue-500 focus:ring-0 resize-y';
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div className="sticky top-0 h-[40px] bg-black z-50 shrink-0" />
+    <div className="w-full h-screen flex flex-col bg-gray-50 relative sd-page">
+      <div className="sticky top-0 h-[40px] bg-black z-50 shrink-0 lg:hidden" />
 
-      <header className="sticky top-[40px] z-40 bg-white/95 backdrop-blur border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 lg:py-4 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/");
-              // Open the sidemenu
-              window.dispatchEvent(new CustomEvent("toggle-menu"));
-            }}
-            className="p-2 -ml-2 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation"
-            title="Go to dashboard"
-          >
-            <FiArrowLeft className="text-gray-700 w-5 h-5" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-lg lg:text-xl font-bold text-gray-900 truncate tracking-tight">Account</h1>
-            <p className="hidden sm:block text-xs text-gray-500">Profile, business details, and preferences</p>
-          </div>
+      <header className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <nav className="sd-crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate("/settings")}>Settings</button>
+            <span aria-hidden="true">›</span>
+            <span>Account</span>
+          </nav>
+          <h1 className="sd-title">Account</h1>
+          <p className="sd-subtitle">Profile, plan, and business details</p>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8 pb-8">
-        <div className="mb-5 lg:mb-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Settings</p>
-          <h2 className="mt-1 text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">Your account</h2>
-          <p className="mt-1 text-sm text-slate-500">Manage your sign-in, plan, and customer-facing business profile.</p>
-        </div>
+      <header className="lg:hidden sticky top-[40px] z-40 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative">
+        <button
+          type="button"
+          onClick={() => navigate("/settings")}
+          className="w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-md transition"
+          aria-label="Back to Settings"
+        >
+          <MdArrowBack size={24} />
+        </button>
+        <h1 className="text-xl font-bold flex-1 text-center truncate">Account</h1>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="w-8 h-8 flex items-center justify-center rounded-md text-gray-600 hover:text-blue-600 hover:bg-gray-100 transition"
+          aria-label="Go to Home"
+        >
+          <MdOutlineHome size={24} />
+        </button>
+      </header>
+
+      <main className="sd-body max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex-1 min-h-0 overflow-y-auto pb-8">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:gap-6">
           {error ? (
             <div className="p-3 rounded-xl bg-red-50 border border-red-100 flex gap-2 items-start lg:col-span-2">
