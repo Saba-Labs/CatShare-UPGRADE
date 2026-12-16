@@ -262,8 +262,8 @@ export default function Account() {
     <div className="min-h-screen bg-gray-50 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="sticky top-0 h-[40px] bg-black z-50 shrink-0" />
 
-      <header className="sticky top-[40px] z-40 bg-white border-b border-gray-200">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
+      <header className="sticky top-[40px] z-40 bg-white/95 backdrop-blur border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 lg:py-4 flex items-center gap-3">
           <button
             type="button"
             onClick={() => {
@@ -276,22 +276,30 @@ export default function Account() {
           >
             <FiArrowLeft className="text-gray-700 w-5 h-5" />
           </button>
-          <h1 className="text-lg font-semibold text-gray-900 truncate">Account</h1>
+          <div className="min-w-0">
+            <h1 className="text-lg lg:text-xl font-bold text-gray-900 truncate tracking-tight">Account</h1>
+            <p className="hidden sm:block text-xs text-gray-500">Profile, business details, and preferences</p>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-4 space-y-4">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8 pb-8">
+        <div className="mb-5 lg:mb-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-600">Settings</p>
+          <h2 className="mt-1 text-2xl lg:text-3xl font-bold tracking-tight text-slate-900">Your account</h2>
+          <p className="mt-1 text-sm text-slate-500">Manage your sign-in, plan, and customer-facing business profile.</p>
+        </div>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 lg:grid lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:gap-6 lg:space-y-0">
           {error ? (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-100 flex gap-2 items-start">
+            <div className="p-3 rounded-xl bg-red-50 border border-red-100 flex gap-2 items-start lg:col-span-2">
               <FiAlertCircle className="text-red-600 shrink-0 mt-0.5" />
               <p className="text-sm text-red-800 break-words">{error}</p>
             </div>
           ) : null}
 
           {/* Intro: compact profile */}
-          <SectionCard>
-            <div className="p-4 sm:p-5">
+          <SectionCard className="lg:col-start-1 lg:row-start-1">
+            <div className="p-4 sm:p-5 lg:p-6">
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Your account</p>
               <div className="flex gap-3 items-start">
                 <img
@@ -360,7 +368,7 @@ export default function Account() {
           </SectionCard>
 
           {/* Pro Plan Card */}
-          <SectionCard>
+          <SectionCard className="lg:col-start-1 lg:row-start-2">
             <button
               type="button"
               onClick={() => navigate('/settings/pro?from=account')}
@@ -396,8 +404,8 @@ export default function Account() {
           </SectionCard>
 
           {/* WhatsApp — directly under intro */}
-          <SectionCard>
-            <div className="p-4 sm:p-5">
+          <SectionCard className="lg:col-start-2 lg:row-start-1">
+            <div className="p-4 sm:p-5 lg:p-6">
               <div className="flex items-center gap-2 mb-1">
                 <FiMessageCircle className="text-green-600 w-5 h-5" />
                 <h2 className="text-base font-semibold text-gray-900">WhatsApp</h2>
@@ -450,7 +458,7 @@ export default function Account() {
           </SectionCard>
 
           {/* Business — collapsible on small screens */}
-          <SectionCard>
+          <SectionCard className="lg:col-start-2 lg:row-span-3 lg:row-start-2">
             <button
               type="button"
               onClick={() => setBusinessSectionOpen((o) => !o)}
@@ -692,8 +700,8 @@ export default function Account() {
           </SectionCard>
 
           {/* Log out — separate, minimal */}
-          <SectionCard>
-            <div className="p-4 sm:p-5">
+          <SectionCard className="lg:col-start-1 lg:row-start-3">
+            <div className="p-4 sm:p-5 lg:p-6">
               <button
                 type="button"
                 onClick={handleLogout}
@@ -708,8 +716,8 @@ export default function Account() {
           </SectionCard>
 
           {/* Delete account — separate, warning */}
-          <SectionCard>
-            <div className="p-4 sm:p-5">
+          <SectionCard className="lg:col-start-1 lg:row-start-4">
+            <div className="p-4 sm:p-5 lg:p-6">
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(true)}
