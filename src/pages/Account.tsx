@@ -459,9 +459,10 @@ export default function Account() {
               </div>
             </div>
           </SectionCard>
+          </div>
 
           {/* Business — collapsible on small screens */}
-          <SectionCard>
+          <SectionCard className="lg:col-span-2">
             <button
               type="button"
               onClick={() => setBusinessSectionOpen((o) => !o)}
@@ -480,8 +481,8 @@ export default function Account() {
               />
             </button>
             <div className={`${businessSectionOpen ? 'block' : 'hidden'} sm:block`}>
-              <div className="px-4 pb-4 sm:px-5 sm:pb-5 sm:pt-5 space-y-5 border-t border-slate-100 sm:border-t-0 bg-gradient-to-b from-slate-50/70 to-white">
-                <div className="hidden sm:flex items-start gap-2 mb-1">
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5 sm:pt-5 space-y-5 border-t border-slate-100 sm:border-t-0 bg-gradient-to-b from-slate-50/70 to-white lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
+                <div className="hidden sm:flex items-start gap-2 mb-1 lg:col-span-2">
                   <FiBriefcase className="text-slate-700 mt-0.5 w-5 h-5" />
                   <div>
                     <h2 className="text-base font-semibold text-slate-900">Business profile</h2>
@@ -491,7 +492,7 @@ export default function Account() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 lg:col-span-2">
                   {user?.email ? (
                     <button
                       type="button"
@@ -514,7 +515,7 @@ export default function Account() {
                   ) : null}
                 </div>
 
-                <div>
+                <div className="lg:col-span-2">
                   <label className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
                     <FiImage className="text-slate-500 w-4 h-4" />
                     Logo
@@ -586,7 +587,7 @@ export default function Account() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
                   <div>
                     <label className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
                       <FiMail className="text-slate-500 w-4 h-4" />
@@ -694,14 +695,13 @@ export default function Account() {
                   type="button"
                   onClick={saveBusinessDetails}
                   disabled={busy}
-                  className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-900/90 disabled:bg-slate-300 text-white text-sm font-semibold transition-colors touch-manipulation"
+                  className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-900/90 disabled:bg-slate-300 text-white text-sm font-semibold transition-colors touch-manipulation lg:col-span-2"
                 >
                   {businessSaving ? 'Saving…' : 'Save business details'}
                 </button>
               </div>
             </div>
           </SectionCard>
-          </div>
 
           <div className="grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-2">
           {/* Log out — separate, minimal */}
