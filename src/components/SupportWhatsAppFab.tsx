@@ -1,4 +1,5 @@
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { useLocation } from 'react-router-dom';
 import { buildCatShareSupportWhatsAppUrl } from '../config/catshareSupport';
 
 function IconWhatsApp({ size = 22 }: { size?: number }) {
@@ -26,6 +27,9 @@ export default function SupportWhatsAppFab({
   bottomOffsetPx = MAIN_APP_FAB_BOTTOM_OFFSET_PX,
   alignCenterWithHeightPx = MAIN_APP_PRODUCT_FAB_HEIGHT_PX,
 }: SupportWhatsAppFabProps) {
+  const { pathname } = useLocation();
+  if (pathname === '/store') return null;
+
   const href = buildCatShareSupportWhatsAppUrl();
   const centerAdjust =
     alignCenterWithHeightPx > 0
