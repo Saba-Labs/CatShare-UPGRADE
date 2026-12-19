@@ -69,10 +69,25 @@ export const OfflineStatusIndicator: React.FC = () => {
       ? FiRefreshCw
       : FiCheck;
   const statusTone = queueStats.failed > 0
-    ? 'bg-amber-50 text-amber-700 ring-amber-100'
+    ? 'bg-amber-100 text-amber-800 ring-amber-200'
     : queueStats.pending > 0 || queueStats.syncing > 0
-      ? 'bg-blue-50 text-blue-700 ring-blue-100'
-      : 'bg-emerald-50 text-emerald-700 ring-emerald-100';
+      ? 'bg-blue-100 text-blue-800 ring-blue-200'
+      : 'bg-emerald-100 text-emerald-800 ring-emerald-200';
+  const statusPanelTone = queueStats.failed > 0
+    ? 'border-amber-200 bg-amber-50'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'border-blue-200 bg-blue-50'
+      : 'border-emerald-200 bg-emerald-50';
+  const statusDetailsTone = queueStats.failed > 0
+    ? 'border-amber-200/80 bg-amber-100/50'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'border-blue-200/80 bg-blue-100/50'
+      : 'border-emerald-200/80 bg-emerald-100/50';
+  const statusHoverTone = queueStats.failed > 0
+    ? 'hover:bg-amber-100/70'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'hover:bg-blue-100/70'
+      : 'hover:bg-emerald-100/70';
 
   return (
     <>
@@ -98,10 +113,10 @@ export const OfflineStatusIndicator: React.FC = () => {
 
       {/* Sync Queue Status */}
       {queueStats.total > 0 && (
-        <section className="fixed bottom-20 right-4 z-40 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg shadow-slate-900/10">
+        <section className={`fixed bottom-20 right-4 z-40 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border text-slate-800 shadow-lg shadow-slate-900/10 ${statusPanelTone}`}>
           <button
             type="button"
-            className="flex w-full items-center gap-2.5 p-2.5 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+            className={`flex w-full items-center gap-2.5 p-2.5 text-left transition ${statusHoverTone} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500`}
             aria-expanded={showDetails}
             onClick={() => setShowDetails((expanded) => !expanded)}
           >
@@ -122,7 +137,7 @@ export const OfflineStatusIndicator: React.FC = () => {
           </button>
 
           {showDetails && (
-            <div className="border-t border-slate-100 bg-slate-50/70 p-2.5">
+            <div className={`border-t p-2.5 ${statusDetailsTone}`}>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
                   ['Pending', queueStats.pending],
