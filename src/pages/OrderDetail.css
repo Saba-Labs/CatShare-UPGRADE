@@ -53,54 +53,38 @@ input[type=number] {
 
 .order-item-reorder {
   display: flex;
-  flex: 0 0 44px;
+  flex: 0 0 30px;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  width: 44px;
+  width: 30px;
   margin-right: -8px;
 }
 
 .order-item-reorder__handle {
   display: flex;
-  width: 42px;
-  height: 48px;
-  flex-direction: column;
+  width: 28px;
+  height: 30px;
   align-items: center;
   justify-content: center;
-  gap: 2px;
   padding: 0;
-  border: 1px solid #dbe3ee;
-  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
   background: #f8fafc;
-  color: #64748b;
+  color: #94a3b8;
   cursor: grab;
   touch-action: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .order-item-reorder__handle svg {
-  width: 18px;
-  height: 18px;
-}
-
-.order-item-reorder__handle::after {
-  content: 'Drag';
-  color: #64748b;
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  width: 14px;
+  height: 14px;
 }
 
 .order-item-reorder__handle:hover {
-  border-color: #93c5fd;
+  border-color: #bfdbfe;
   background: #eff6ff;
-  color: #2563eb;
-  box-shadow: 0 3px 8px rgb(37 99 235 / 12%);
-}
-
-.order-item-reorder__handle:hover::after {
   color: #2563eb;
 }
 
@@ -131,14 +115,14 @@ input[type=number] {
   .order-item-reorder__position {
     display: grid;
     order: -1;
-    width: 32px;
-    height: 32px;
+    width: 20px;
+    height: 20px;
     place-items: center;
     border: 1px solid #e2e8f0;
-    border-radius: 10px;
+    border-radius: 6px;
     background: #f1f5f9;
     color: #64748b;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 700;
     line-height: 1;
   }
@@ -148,20 +132,16 @@ input[type=number] {
   .order-item-reorder {
     flex: 0 0 auto;
     flex-direction: row;
-    gap: 8px;
+    gap: 4px;
     width: auto;
-    margin-right: 0;
+    margin-right: -8px;
   }
 
   .order-item-reorder__handle {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 2px 6px rgb(15 23 42 / 8%);
-  }
-
-  .order-item-reorder__handle::after {
-    content: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: transparent;
+    color: #94a3b8;
   }
 }
