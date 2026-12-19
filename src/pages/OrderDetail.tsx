@@ -2329,25 +2329,25 @@ useEffect(() => {
                           transition: 'opacity 0.2s ease',
                         }}
                       >
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: 24, marginRight: -8 }}>
+                        <div role="group" aria-label={`Reorder ${it.name}`} className="order-item-reorder">
                           <button
                             type="button"
+                            className="order-item-reorder__button"
                             aria-label={`Move ${it.name} up`}
                             title="Move up"
                             disabled={i === 0}
                             onClick={() => moveEditItem(i, -1)}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 20, padding: 0, border: 'none', borderRadius: 5, background: 'transparent', color: COLORS.muted, cursor: i === 0 ? 'default' : 'pointer', opacity: i === 0 ? 0.3 : 1 }}
                           >
                             <Ic.ChevronUp />
                           </button>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', lineHeight: '16px' }}>{i + 1}</span>
+                          <span className="order-item-reorder__position">{i + 1}</span>
                           <button
                             type="button"
+                            className="order-item-reorder__button"
                             aria-label={`Move ${it.name} down`}
                             title="Move down"
                             disabled={i === editItems.length - 1}
                             onClick={() => moveEditItem(i, 1)}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 20, padding: 0, border: 'none', borderRadius: 5, background: 'transparent', color: COLORS.muted, cursor: i === editItems.length - 1 ? 'default' : 'pointer', opacity: i === editItems.length - 1 ? 0.3 : 1 }}
                           >
                             <Ic.ChevronDown />
                           </button>
