@@ -52,7 +52,8 @@ function formatValue(value: unknown): string {
 function historyChangeLabel(
   path: string,
   catalogueLabels: Map<string, string>,
-  fields: ReturnType<typeof getAllFields>
+  fields: ReturnType<typeof getAllFields>,
+  catalogues: Catalogue[]
 ): string {
   const cataloguePath = /^catalogueData(?:\.([^.]+))?(?:\.(.+))?$/.exec(path);
   const root = path.split(/[.\[]/)[0];
@@ -60,7 +61,14 @@ function historyChangeLabel(
   const fieldLabel = field
     ? field.unitField === root && field.key !== root ? `${field.label} Unit` : field.label
     : humanize(root);
-  if (!cataloguePath) return fieldLabel;
+  if (!cataloguePath) {
+    const owningCatalogue = catalogues.find((catalogue) =>
+      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField, `${catalogue.priceField}Offer`].includes(root)
+    );
+    return owningCatalogue
+      ? `${owningCatalogue.label} · ${catalogueFieldLabel(root, owningCatalogue, fields)}`
+      : fieldLabel;
+  }
 
   const [, catalogueId, catalogueFieldPath] = cataloguePath;
   const catalogueLabel = catalogueId ? catalogueLabels.get(catalogueId) || "Catalogue" : "Catalogue";
@@ -260,7 +268,7 @@ function ChangeDetails({
         ) : formatValue(value);
         return (
           <div key={`${change.path}-${index}`} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-3">
-            <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{historyChangeLabel(change.path, catalogueLabels, fields)}</div>
+            <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{historyChangeLabel(change.path, catalogueLabels, fields, catalogues)}</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div className="min-w-0 rounded bg-red-50 dark:bg-red-950/30 px-2.5 py-2">
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Before</div>
