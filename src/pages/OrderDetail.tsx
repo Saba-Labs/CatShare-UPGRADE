@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import html2canvas from 'html2canvas';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSwipeable } from 'react-swipeable';
 import { Capacitor } from '@capacitor/core';
@@ -879,9 +890,11 @@ const Ic = {
       <path d="M1 1L6 7L11 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   ),
-  ChevronUp: () => (
-    <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
-      <path d="M1 7L6 1L11 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+  DragHandle: () => (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" />
+      <circle cx="5" cy="8" r="1.2" /><circle cx="11" cy="8" r="1.2" />
+      <circle cx="5" cy="12" r="1.2" /><circle cx="11" cy="12" r="1.2" />
     </svg>
   ),
   Check: () => (
@@ -972,6 +985,28 @@ function StatusPill({ status }: { status: string }) {
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: cfg.dot, flexShrink: 0 }} />
       {cfg.label}
     </span>
+  );
+}
+
+type SortableOrderItemProps = {
+  id: string;
+  children: (sortable: ReturnType<typeof useSortable>) => React.ReactNode;
+};
+
+function SortableOrderItem({ id, children }: SortableOrderItemProps) {
+  const sortable = useSortable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(sortable.transform),
+    transition: sortable.transition,
+    opacity: sortable.isDragging ? 0.65 : 1,
+    position: 'relative',
+    zIndex: sortable.isDragging ? 1 : undefined,
+  };
+
+  return (
+    <div ref={sortable.setNodeRef} style={style} className="order-item-sortable">
+      {children(sortable)}
+    </div>
   );
 }
 
@@ -1261,6 +1296,19 @@ export default function OrderDetail() {
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
   const [editItems, setEditItems] = useState<(OrderItem & { _key: string })[]>([]);
+  const reorderSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const handleEditItemsDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setEditItems((items) => {
+      const from = items.findIndex((item) => item._key === active.id);
+      const to = items.findIndex((item) => item._key === over.id);
+      if (from === -1 || to === -1) return items;
+      return arrayMove(items, from, to);
+    });
+  };
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editShipLine1, setEditShipLine1] = useState('');
@@ -1379,16 +1427,6 @@ useEffect(() => {
     },
     [applyEditItemStockCap]
   );
-
-  const moveEditItem = (index: number, direction: -1 | 1) => {
-    setEditItems((prev) => {
-      const nextIndex = index + direction;
-      if (nextIndex < 0 || nextIndex >= prev.length) return prev;
-      const next = [...prev];
-      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
-      return next;
-    });
-  };
 
   const updateEditItemVariant = useCallback(
     (itemKey: string, groupId: string, option: string) => {
@@ -2316,9 +2354,23 @@ useEffect(() => {
               <SectionLabel>Edit Items</SectionLabel>
               <Card>
                 <div style={{ padding: '4px 16px' }}>
+                  {editItems.length > 1 && (
+                    <div className="order-items-reorder-hint">Drag the handle to reorder items</div>
+                  )}
+                  <DndContext
+                    sensors={reorderSensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleEditItemsDragEnd}
+                  >
+                    <SortableContext
+                      items={editItems.map((item) => item._key)}
+                      strategy={verticalListSortingStrategy}
+                    >
                   {editItems.map((it, i) => (
-                    <div key={it._key}>
+                    <React.Fragment key={it._key}>
                       {i > 0 && <Divider />}
+                      <SortableOrderItem id={it._key}>
+                        {({ attributes, listeners, setActivatorNodeRef }) => (
                       <div
                         style={{
                           display: 'flex',
@@ -2329,28 +2381,19 @@ useEffect(() => {
                           transition: 'opacity 0.2s ease',
                         }}
                       >
-                        <div role="group" aria-label={`Reorder ${it.name}`} className="order-item-reorder">
+                        <div className="order-item-reorder">
                           <button
+                            ref={setActivatorNodeRef}
                             type="button"
-                            className="order-item-reorder__button"
-                            aria-label={`Move ${it.name} up`}
-                            title="Move up"
-                            disabled={i === 0}
-                            onClick={() => moveEditItem(i, -1)}
+                            className="order-item-reorder__handle"
+                            aria-label={`Drag to reorder ${it.name}`}
+                            title="Drag to reorder"
+                            {...attributes}
+                            {...listeners}
                           >
-                            <Ic.ChevronUp />
+                            <Ic.DragHandle />
                           </button>
                           <span className="order-item-reorder__position">{i + 1}</span>
-                          <button
-                            type="button"
-                            className="order-item-reorder__button"
-                            aria-label={`Move ${it.name} down`}
-                            title="Move down"
-                            disabled={i === editItems.length - 1}
-                            onClick={() => moveEditItem(i, 1)}
-                          >
-                            <Ic.ChevronDown />
-                          </button>
                         </div>
                         <ProductThumb url={resolveOrderItemImageUrl(it)} name={it.name} imageVersion={it.imageVersion} />
                         <div style={{ flex: 1, minWidth: 0 }}>
@@ -2477,8 +2520,12 @@ useEffect(() => {
                           )}
                         </div>
                       </div>
-                    </div>
+                        )}
+                      </SortableOrderItem>
+                    </React.Fragment>
                   ))}
+                    </SortableContext>
+                  </DndContext>
                   {editItems.length === 0 && (
                     <div style={{ padding: '20px 0', textAlign: 'center', color: COLORS.subtle, fontSize: 14 }}>
                       No items remaining
