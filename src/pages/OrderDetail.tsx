@@ -2646,7 +2646,7 @@ useEffect(() => {
                               style={{
                                 flex: '1 1 auto',
                                 minHeight: 0,
-                                maxHeight: 280,
+                                maxHeight: 'calc(85vh - 150px)',
                                 overflowY: 'auto',
                                 borderRadius: 10,
                                 border: `1px solid ${COLORS.border}`,
