@@ -1953,7 +1953,6 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
                                 aria-label={`History for ${p.name || "product"}`}
                               >
                                 <FiClock size={14} />
-                                <span className="catalogue-product-action-label hidden">History</span>
                               </button>
 
                               {/* Master Toggle Button - All Catalogues */}
