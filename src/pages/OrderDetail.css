@@ -53,38 +53,32 @@ input[type=number] {
 
 .order-item-reorder {
   display: flex;
-  flex: 0 0 30px;
-  flex-direction: column;
+  flex: 0 0 32px;
   align-items: center;
-  gap: 2px;
-  width: 30px;
+  justify-content: center;
+  width: 32px;
   margin-right: -8px;
 }
 
 .order-item-reorder__handle {
   display: flex;
-  width: 28px;
-  height: 30px;
+  width: 32px;
+  height: 40px;
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #f8fafc;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
   cursor: grab;
   touch-action: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.order-item-reorder__handle svg {
-  width: 14px;
-  height: 14px;
+  transition: color 0.15s ease;
 }
 
 .order-item-reorder__handle:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
   color: #2563eb;
 }
 
@@ -97,10 +91,6 @@ input[type=number] {
   outline-offset: 1px;
 }
 
-.order-item-reorder__position {
-  display: none;
-}
-
 .order-items-reorder-hint {
   padding: 4px 0 8px;
   color: #94a3b8;
@@ -109,39 +99,4 @@ input[type=number] {
 
 .order-item-sortable {
   will-change: transform;
-}
-
-@media (min-width: 768px) {
-  .order-item-reorder__position {
-    display: grid;
-    order: -1;
-    width: 20px;
-    height: 20px;
-    place-items: center;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background: #f1f5f9;
-    color: #64748b;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-  }
-}
-
-@media (min-width: 1024px) {
-  .order-item-reorder {
-    flex: 0 0 auto;
-    flex-direction: row;
-    gap: 4px;
-    width: auto;
-    margin-right: -8px;
-  }
-
-  .order-item-reorder__handle {
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-    background: transparent;
-    color: #94a3b8;
-  }
 }

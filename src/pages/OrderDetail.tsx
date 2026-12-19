@@ -890,13 +890,6 @@ const Ic = {
       <path d="M1 1L6 7L11 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   ),
-  DragHandle: () => (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="4" r="1.2" /><circle cx="11" cy="4" r="1.2" />
-      <circle cx="5" cy="8" r="1.2" /><circle cx="11" cy="8" r="1.2" />
-      <circle cx="5" cy="12" r="1.2" /><circle cx="11" cy="12" r="1.2" />
-    </svg>
-  ),
   Check: () => (
     <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
       <path d="M1 5.5L5 9.5L13 1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -2355,7 +2348,7 @@ useEffect(() => {
               <Card>
                 <div style={{ padding: '4px 16px' }}>
                   {editItems.length > 1 && (
-                    <div className="order-items-reorder-hint">Drag the handle to reorder items</div>
+                    <div className="order-items-reorder-hint">Drag an item number to reorder</div>
                   )}
                   <DndContext
                     sensors={reorderSensors}
@@ -2386,14 +2379,13 @@ useEffect(() => {
                             ref={setActivatorNodeRef}
                             type="button"
                             className="order-item-reorder__handle"
-                            aria-label={`Drag to reorder ${it.name}`}
-                            title="Drag to reorder"
+                            aria-label={`Drag item ${i + 1}, ${it.name}, to reorder`}
+                            title={`Drag item ${i + 1} to reorder`}
                             {...attributes}
                             {...listeners}
                           >
-                            <Ic.DragHandle />
+                            {i + 1}
                           </button>
-                          <span className="order-item-reorder__position">{i + 1}</span>
                         </div>
                         <ProductThumb url={resolveOrderItemImageUrl(it)} name={it.name} imageVersion={it.imageVersion} />
                         <div style={{ flex: 1, minWidth: 0 }}>
