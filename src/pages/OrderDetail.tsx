@@ -879,6 +879,11 @@ const Ic = {
       <path d="M1 1L6 7L11 1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   ),
+  ChevronUp: () => (
+    <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
+      <path d="M1 7L6 1L11 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  ),
   Check: () => (
     <svg width="14" height="11" viewBox="0 0 14 11" fill="none">
       <path d="M1 5.5L5 9.5L13 1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -1374,6 +1379,16 @@ useEffect(() => {
     },
     [applyEditItemStockCap]
   );
+
+  const moveEditItem = (index: number, direction: -1 | 1) => {
+    setEditItems((prev) => {
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+      return next;
+    });
+  };
 
   const updateEditItemVariant = useCallback(
     (itemKey: string, groupId: string, option: string) => {
@@ -2314,12 +2329,29 @@ useEffect(() => {
                           transition: 'opacity 0.2s ease',
                         }}
                       >
-                        <div style={{
-  fontSize: 13, fontWeight: 700, color: '#94A3B8',
-  flexShrink: 0, minWidth: 20, marginRight: -12,
-}}>
-  {i + 1}.
-</div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0, width: 24, marginRight: -8 }}>
+                          <button
+                            type="button"
+                            aria-label={`Move ${it.name} up`}
+                            title="Move up"
+                            disabled={i === 0}
+                            onClick={() => moveEditItem(i, -1)}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 20, padding: 0, border: 'none', borderRadius: 5, background: 'transparent', color: COLORS.muted, cursor: i === 0 ? 'default' : 'pointer', opacity: i === 0 ? 0.3 : 1 }}
+                          >
+                            <Ic.ChevronUp />
+                          </button>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', lineHeight: '16px' }}>{i + 1}</span>
+                          <button
+                            type="button"
+                            aria-label={`Move ${it.name} down`}
+                            title="Move down"
+                            disabled={i === editItems.length - 1}
+                            onClick={() => moveEditItem(i, 1)}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 20, padding: 0, border: 'none', borderRadius: 5, background: 'transparent', color: COLORS.muted, cursor: i === editItems.length - 1 ? 'default' : 'pointer', opacity: i === editItems.length - 1 ? 0.3 : 1 }}
+                          >
+                            <Ic.ChevronDown />
+                          </button>
+                        </div>
                         <ProductThumb url={resolveOrderItemImageUrl(it)} name={it.name} imageVersion={it.imageVersion} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, marginBottom: 2 }}>{it.name}</div>
