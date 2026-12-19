@@ -304,11 +304,17 @@ function ChangeDetails({
   omittedChangeCount?: number;
 }) {
   const changedFields = changes.filter((change) => !areProductHistoryValuesEqual(change.before, change.after));
+  const changedCatalogueLabels = Array.from(new Set(
+    changedFields
+      .map((change) => historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields))
+      .filter((label): label is string => Boolean(label))
+  ));
+  const sharedCatalogueLabel = changedCatalogueLabels.length === 1 ? changedCatalogueLabels[0] : null;
   return (
     <div className="mt-3 space-y-2">
       {changedFields.map((change, index) => {
         const catalogueSnapshot = /^catalogueData(?:\.([^.]+))?$/.exec(change.path);
-        const catalogueLabel = historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields);
+        const catalogueLabel = historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields) || sharedCatalogueLabel;
         const changeLabel = historyChangeLabel(change.path, catalogueLabels, fields, catalogues);
         const fieldChangeLabel = catalogueLabel && changeLabel.startsWith(`${catalogueLabel} · `)
           ? changeLabel.slice(catalogueLabel.length + 3)
