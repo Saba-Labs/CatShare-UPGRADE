@@ -40,6 +40,7 @@ import { OdIntegrationsStack } from '../integrations/components/orderDetailUi';
 import type { CheckoutTotals } from '../types/checkoutSettings';
 import './OrderDetail.css';
 import MainAppBottomNav from '../components/MainAppBottomNav';
+import PopupLayer from '../components/PopupLayer';
 import { SyncBusyOverlay } from '../components/SyncBusyOverlay';
 import { safeGetFromStorage, getStorageKey } from '../utils/safeStorage';
 import { isBrowserOnline } from '../utils/cloudWritePolicy';
@@ -2535,7 +2536,7 @@ useEffect(() => {
                       type="button"
                       onClick={() => {
                         void safeHapticsLight();
-                        setAddItemsOpen((o) => !o);
+                        setAddItemsOpen(true);
                       }}
                       style={{
                         width: '100%',
@@ -2566,33 +2567,92 @@ useEffect(() => {
                       ) : null}
                     </button>
                     {addItemsOpen && (
-                      <div style={{ marginTop: 12 }}>
-                        <input
-                          type="search"
-                          value={addItemsSearch}
-                          onChange={(e) => setAddItemsSearch(e.target.value)}
-                          placeholder="Search products…"
+                      <PopupLayer>
+                        <div
+                          role="presentation"
+                          onClick={() => setAddItemsOpen(false)}
                           style={{
-                            width: '100%',
-                            padding: '10px 12px',
-                            borderRadius: 10,
-                            border: `1.5px solid ${COLORS.border}`,
-                            fontSize: 14,
-                            background: '#FAFAFA',
-                            fontFamily: FONT,
-                            marginBottom: 10,
+                            position: 'fixed',
+                            inset: 0,
+                            zIndex: 100,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: 16,
+                            background: 'rgba(0, 0, 0, 0.4)',
+                            backdropFilter: 'blur(4px)',
                             boxSizing: 'border-box',
                           }}
-                        />
-                        <div
-                          style={{
-                            maxHeight: 280,
-                            overflowY: 'auto',
-                            borderRadius: 10,
-                            border: `1px solid ${COLORS.border}`,
-                            background: COLORS.surface,
-                          }}
                         >
+                          <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`Add items from ${orderCatalogueConfig.label || 'catalogue'}`}
+                            onClick={(event) => event.stopPropagation()}
+                            style={{
+                              width: 'min(560px, 100%)',
+                              maxHeight: 'min(720px, 85vh)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              padding: 16,
+                              borderRadius: 16,
+                              background: COLORS.surface,
+                              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+                              <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>
+                                Add items {orderCatalogueConfig.label ? `(${orderCatalogueConfig.label})` : ''}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setAddItemsOpen(false)}
+                                aria-label="Close product picker"
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  flexShrink: 0,
+                                  border: 'none',
+                                  borderRadius: 8,
+                                  background: '#F2F2F7',
+                                  color: COLORS.muted,
+                                  cursor: 'pointer',
+                                  fontSize: 18,
+                                }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <input
+                              type="search"
+                              value={addItemsSearch}
+                              onChange={(e) => setAddItemsSearch(e.target.value)}
+                              placeholder="Search products…"
+                              style={{
+                                flexShrink: 0,
+                                width: '100%',
+                                padding: '10px 12px',
+                                borderRadius: 10,
+                                border: `1.5px solid ${COLORS.border}`,
+                                fontSize: 14,
+                                background: '#FAFAFA',
+                                fontFamily: FONT,
+                                marginBottom: 10,
+                                boxSizing: 'border-box',
+                              }}
+                            />
+                            <div
+                              style={{
+                                flex: '1 1 auto',
+                                minHeight: 0,
+                                maxHeight: 280,
+                                overflowY: 'auto',
+                                borderRadius: 10,
+                                border: `1px solid ${COLORS.border}`,
+                                background: COLORS.surface,
+                              }}
+                            >
                           {addableCatalogueProducts.length === 0 ? (
                             <div
                               style={{
@@ -2682,8 +2742,10 @@ useEffect(() => {
                               );
                             })
                           )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      </PopupLayer>
                     )}
                   </div>
                 ) : null}
