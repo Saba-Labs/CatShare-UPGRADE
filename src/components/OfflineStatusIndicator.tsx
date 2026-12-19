@@ -98,19 +98,19 @@ export const OfflineStatusIndicator: React.FC = () => {
 
       {/* Sync Queue Status */}
       {queueStats.total > 0 && (
-        <section className="fixed bottom-20 right-4 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 text-slate-800 shadow-xl shadow-slate-900/10 backdrop-blur-md">
+        <section className="fixed bottom-20 right-4 z-40 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg shadow-slate-900/10">
           <button
             type="button"
-            className="flex w-full items-center gap-3 p-3 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+            className="flex w-full items-center gap-2.5 p-2.5 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
             aria-expanded={showDetails}
             onClick={() => setShowDetails((expanded) => !expanded)}
           >
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ring-1 ring-inset ${statusTone}`}>
-              <StatusIcon size={18} aria-hidden="true" />
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${statusTone}`}>
+              <StatusIcon size={16} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{statusLabel}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">
+              <span className="block truncate text-[13px] font-semibold">{statusLabel}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">
                 {isOnline ? 'Sync queue status' : 'Sync resumes when online'}
               </span>
             </span>
@@ -122,31 +122,31 @@ export const OfflineStatusIndicator: React.FC = () => {
           </button>
 
           {showDetails && (
-            <div className="border-t border-slate-100 bg-slate-50/70 p-3">
-              <div className="grid grid-cols-2 gap-2">
+            <div className="border-t border-slate-100 bg-slate-50/70 p-2.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 {[
                   ['Pending', queueStats.pending],
                   ['Syncing', queueStats.syncing],
                   ['Succeeded', queueStats.succeeded],
                   ['Failed', queueStats.failed],
                 ].map(([label, count]) => (
-                  <div key={label} className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
-                    <div className="text-[11px] font-medium text-slate-500">{label}</div>
-                    <div className="mt-0.5 text-sm font-semibold tabular-nums text-slate-800">{count}</div>
+                  <div key={label} className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5">
+                    <div className="text-[10px] font-medium text-slate-500">{label}</div>
+                    <div className="text-[13px] font-semibold tabular-nums text-slate-800">{count}</div>
                   </div>
                 ))}
               </div>
               {failedItems.slice(-3).map((item) => (
-                <div key={item.id} className="mt-2 break-words rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+                <div key={item.id} className="mt-1.5 break-words rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
                   <span className="font-semibold">{item.type}:</span> {item.error || 'Unknown sync error'}
                 </div>
               ))}
               <button
                 type="button"
                 onClick={() => syncQueue.retryFailedItems()}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
-                <FiRefreshCw size={13} aria-hidden="true" />
+                <FiRefreshCw size={12} aria-hidden="true" />
                 Retry Now
               </button>
             </div>
