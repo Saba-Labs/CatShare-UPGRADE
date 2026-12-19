@@ -240,7 +240,7 @@
   .desktop-workspace__content .catalogue-product-row__identity > div:last-child { min-width: 0; }
   .desktop-workspace__content .catalogue-product-row__identity > div:last-child > div:first-child { color: #202d43; font-size: 13px; }
   .desktop-workspace__content .catalogue-product-row__identity > div:last-child > div:nth-child(2) { margin-top: 4px; color: #78869a; font-size: 11px; }
-  .desktop-workspace__content .catalogue-product-row__actions { width: 280px; flex-shrink: 0; margin: 0; }
+  .desktop-workspace__content .catalogue-product-row__actions { width: 338px; flex-shrink: 0; margin: 0; }
   .desktop-workspace__content .catalogue-product-row__actions > div { display: flex; width: 100%; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 6px; }
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-action { display: inline-flex; flex: 0 0 74px; min-width: 74px; min-height: 36px; align-items: center; justify-content: center; gap: 6px; padding: 0 7px; border: 1px solid transparent; border-radius: 8px; font-size: 11px; font-weight: 650; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-action-label { display: inline; }
@@ -250,6 +250,8 @@
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-edit:hover { border-color: #bfdbfe; background: #dbeafe; }
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-shelf { border-color: #fee2e2; background: #fff7f5; color: #b54742; }
   .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-shelf:hover { border-color: #fecaca; background: #fee2e2; }
+  .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-history { flex: 0 0 68px; min-width: 68px; border-color: transparent; background: transparent; color: #929cad; }
+  .desktop-workspace__content .catalogue-product-row__actions .catalogue-product-history:hover { border-color: #e9edf3; background: #f7f8fa; color: #718096; }
   .desktop-workspace__content .catalogue-product-fab { right: 36px; bottom: 32px !important; }
   .desktop-workspace__content .bulk-edit-root { left: 244px; }
   body:has(.desktop-workspace) .main-app-bottom-nav { display: none; }

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from "re
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate, useSearchParams, useLocation, Outlet } from "react-router-dom";
 import { flushSync } from "react-dom";
-import { FiPlus, FiSearch, FiTrash2, FiEdit, FiMenu, FiMessageSquare, FiList, FiImage, FiChevronsDown } from "react-icons/fi";
+import { FiPlus, FiSearch, FiTrash2, FiEdit, FiMenu, FiMessageSquare, FiList, FiImage, FiChevronsDown, FiClock } from "react-icons/fi";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import SideDrawer from "./SideDrawer";
 import BulkEdit from "./BulkEdit";
@@ -10,6 +10,7 @@ import CatalogueView from "./CatalogueView";
 import CataloguesList from "./CataloguesList";
 import ManageCatalogues from "./ManageCatalogues";
 import ProductPreviewModal from "./ProductPreviewModal";
+import ProductHistoryModal from "./components/ProductHistoryModal";
 import EmptyStateIntro from "./EmptyStateIntro";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
@@ -357,6 +358,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
   const [renamingCatalogueIds, setRenamingCatalogueIds] = useState<Set<string>>(new Set());
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [productCountForRating, setProductCountForRating] = useState(0);
+  const [historyProduct, setHistoryProduct] = useState<{ id: string; name: string } | null>(null);
 
   // Listen for catalogue rename events
   useEffect(() => {
@@ -1943,6 +1945,16 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
                                 <MdInventory2 className="text-[18px]" />
                                 <span className="catalogue-product-action-label hidden">Shelf</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => setHistoryProduct({ id: String(p.id), name: p.name || "Product" })}
+                                className="catalogue-product-action catalogue-product-history hidden lg:inline-flex"
+                                title="Product history"
+                                aria-label={`History for ${p.name || "product"}`}
+                              >
+                                <FiClock size={14} />
+                                <span className="catalogue-product-action-label hidden">History</span>
+                              </button>
 
                               {/* Master Toggle Button - All Catalogues */}
                               <button
@@ -2233,6 +2245,15 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
           </div>
         </div>
         </PopupLayer>
+      )}
+
+      {historyProduct && (
+        <ProductHistoryModal
+          productId={historyProduct.id}
+          productName={historyProduct.name}
+          open
+          onClose={() => setHistoryProduct(null)}
+        />
       )}
 
       {previewProduct && (
