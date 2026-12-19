@@ -57,16 +57,30 @@ function historyChangeLabel(
 ): string {
   const cataloguePath = /^catalogueData(?:\.([^.]+))?(?:\.(.+))?$/.exec(path);
   const root = path.split(/[.\[]/)[0];
-  const field = fields.find((item) => item.key === root || item.unitField === root);
+  const field = fields.find((item) =>
+    item.key === root ||
+    item.unitField === root ||
+    item.legacyKeys?.some((alias) =>
+      alias.toLowerCase() === root.toLowerCase() || `${alias}Unit`.toLowerCase() === root.toLowerCase()
+    )
+  );
+  const isUnitField = Boolean(field && (
+    field.unitField === root ||
+    field.legacyKeys?.some((alias) => `${alias}Unit`.toLowerCase() === root.toLowerCase())
+  ));
+  const catalogueFieldKey = field
+    ? isUnitField ? field.unitField || root : field.key
+    : root;
   const fieldLabel = field
-    ? field.unitField === root && field.key !== root ? `${field.label} Unit` : field.label
+    ? isUnitField ? `${field.label} Unit` : field.label
     : humanize(root);
   if (!cataloguePath) {
     const owningCatalogue = catalogues.find((catalogue) =>
-      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField, `${catalogue.priceField}Offer`].includes(root)
+      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField, `${catalogue.priceField}Offer`].includes(root) ||
+      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField].includes(catalogueFieldKey)
     );
     return owningCatalogue
-      ? `${owningCatalogue.label} · ${catalogueFieldLabel(root, owningCatalogue, fields)}`
+      ? `${owningCatalogue.label} · ${catalogueFieldLabel(catalogueFieldKey, owningCatalogue, fields)}`
       : fieldLabel;
   }
 
@@ -107,6 +121,42 @@ function catalogueFieldLabel(key: string, catalogue: Catalogue | undefined, fiel
     if (configuredField) return `${configuredField.label} visibility`;
   }
   return humanize(key);
+}
+
+function historyCatalogueLabel(
+  path: string,
+  catalogueLabels: Map<string, string>,
+  catalogues: Catalogue[],
+  fields: ReturnType<typeof getAllFields>
+): string | null {
+  const cataloguePath = /^catalogueData\.([^.]+)/.exec(path);
+  if (cataloguePath) return catalogueLabels.get(cataloguePath[1]) || "Catalogue";
+
+  const root = path.split(/[.\[]/)[0];
+  const field = fields.find((item) =>
+    item.key === root ||
+    item.unitField === root ||
+    item.legacyKeys?.some((alias) =>
+      alias.toLowerCase() === root.toLowerCase() || `${alias}Unit`.toLowerCase() === root.toLowerCase()
+    )
+  );
+  const isUnitField = Boolean(field && (
+    field.unitField === root ||
+    field.legacyKeys?.some((alias) => `${alias}Unit`.toLowerCase() === root.toLowerCase())
+  ));
+  const fieldKey = field ? (isUnitField ? field.unitField || root : field.key) : root;
+  const catalogue = catalogues.find((item) =>
+    [item.priceField, item.priceUnitField, item.stockField, `${item.priceField}Offer`].includes(root) ||
+    [item.priceField, item.priceUnitField, item.stockField].includes(fieldKey)
+  );
+  if (catalogue) return catalogue.label;
+
+  const legacyCatalogueId = /^(price|price1|priceUnit|price1Unit|wholesale|wholesaleUnit|wholesaleStock|stock)$/i.test(root)
+    ? "cat1"
+    : /^(resell|resellUnit|resellStock)$/i.test(root)
+      ? "cat2"
+      : null;
+  return legacyCatalogueId ? catalogueLabels.get(legacyCatalogueId) || null : null;
 }
 
 function CatalogueDataSnapshot({
@@ -257,6 +307,11 @@ function ChangeDetails({
     <div className="mt-3 space-y-2">
       {changedFields.map((change, index) => {
         const catalogueSnapshot = /^catalogueData(?:\.([^.]+))?$/.exec(change.path);
+        const catalogueLabel = historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields);
+        const changeLabel = historyChangeLabel(change.path, catalogueLabels, fields, catalogues);
+        const visibleChangeLabel = catalogueLabel && changeLabel.startsWith(`${catalogueLabel} · `)
+          ? changeLabel.slice(catalogueLabel.length + 3)
+          : changeLabel;
         const renderValue = (value: unknown) => catalogueSnapshot ? (
           <CatalogueDataSnapshot
             value={value}
@@ -268,7 +323,14 @@ function ChangeDetails({
         ) : formatValue(value);
         return (
           <div key={`${change.path}-${index}`} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-3">
-            <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{historyChangeLabel(change.path, catalogueLabels, fields, catalogues)}</div>
+            <div className="mb-2">
+              <div className="text-xs font-semibold text-gray-700 dark:text-gray-200">{visibleChangeLabel}</div>
+              {catalogueLabel && (
+                <div className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">
+                  Catalogue: {catalogueLabel}
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div className="min-w-0 rounded bg-red-50 dark:bg-red-950/30 px-2.5 py-2">
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Before</div>
