@@ -309,8 +309,13 @@ function ChangeDetails({
         const catalogueSnapshot = /^catalogueData(?:\.([^.]+))?$/.exec(change.path);
         const catalogueLabel = historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields);
         const changeLabel = historyChangeLabel(change.path, catalogueLabels, fields, catalogues);
-        const visibleChangeLabel = catalogueLabel && changeLabel.startsWith(`${catalogueLabel} · `)
+        const fieldChangeLabel = catalogueLabel && changeLabel.startsWith(`${catalogueLabel} · `)
           ? changeLabel.slice(catalogueLabel.length + 3)
+          : catalogueLabel && changeLabel === `${catalogueLabel} settings`
+            ? "Settings"
+            : changeLabel;
+        const visibleChangeLabel = catalogueLabel
+          ? `${catalogueLabel} : ${fieldChangeLabel}`
           : changeLabel;
         const renderValue = (value: unknown) => catalogueSnapshot ? (
           <CatalogueDataSnapshot
@@ -323,14 +328,7 @@ function ChangeDetails({
         ) : formatValue(value);
         return (
           <div key={`${change.path}-${index}`} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-3">
-            <div className="mb-2">
-              <div className="text-xs font-semibold text-gray-700 dark:text-gray-200">{visibleChangeLabel}</div>
-              {catalogueLabel && (
-                <div className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">
-                  Catalogue: {catalogueLabel}
-                </div>
-              )}
-            </div>
+            <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{visibleChangeLabel}</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <div className="min-w-0 rounded bg-red-50 dark:bg-red-950/30 px-2.5 py-2">
                 <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Before</div>
