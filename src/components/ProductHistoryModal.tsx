@@ -150,6 +150,7 @@ function historyCatalogueLabel(
     [item.priceField, item.priceUnitField, item.stockField].includes(fieldKey)
   );
   if (catalogue) return catalogue.label;
+  if (field) return catalogueLabels.get("cat1") || null;
 
   const legacyCatalogueId = /^(price|price1|priceUnit|price1Unit|wholesale|wholesaleUnit|wholesaleStock|stock)$/i.test(root)
     ? "cat1"
