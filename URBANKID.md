@@ -2,6 +2,10 @@
 
 This is a fixed, isolated design with its own navigation and responsive pages. The normal CatShare layout remains in the draft. This does not import the pages as draggable blocks.
 
+## Local editor preview
+
+In the verified store’s homepage editor, choose the original ZIP under Preview urbanKID · Blush. This appears on builds without the deployed theme configured. The package stays in browser memory. This preview does not activate the theme, modify the saved draft, or need a Vercel environment variable. A digest of the immutable store ID controls visibility. Only the exact approved ZIP can load scripts. Run the policy tests with BLUSH_TEST_ZIP pointing to the original archive for offline coverage.
+
 ## Private preview
 
 1. In Supabase find the urbanKID row in stores. Confirm the owner and use the row's id, never a seller email, slug or user ID.

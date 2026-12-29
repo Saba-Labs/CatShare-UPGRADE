@@ -58,6 +58,7 @@ import PreviewPane from './PreviewPane';
 import { BuilderMediaProvider } from './media/BuilderMediaContext';
 import { BuilderCatalogueProvider } from './catalogue/BuilderCatalogueContext';
 import CookThemeWizard from './CookThemeWizard';
+import PreviewPicker from '../../urbanKid/PreviewPicker';
 import BrandSite from '../../urbanKid/BrandSite';
 import { isBrandStore } from '../../urbanKid/policy';
 import './HomepageBuilder.css';
@@ -794,6 +795,7 @@ export default function HomepageBuilder({
         </div>
       )}
 
+      {!eligible && !showPreview && <PreviewPicker key={storeId} storeId={storeId} />}
       {eligible && !showPreview && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, padding: '10px 18px', background: '#ffedf1', color: '#322337', fontSize: 14 }}>
           <label>Private theme{' '}

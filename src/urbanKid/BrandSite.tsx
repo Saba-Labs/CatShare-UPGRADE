@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { brandPages } from './policy';
 
 interface Props {
+  localPage?: (name: string) => string;
   page?: string;
   base?: string;
   preview?: boolean;
@@ -11,7 +12,7 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
@@ -30,6 +31,10 @@ export default function BrandSite({ page = '', base = '/', preview = false, show
     setFailure(false);
     setHtml('');
     const name = current.split('/').join('-') || 'home';
+    if (preview && localPage) {
+      setHtml(localPage(name));
+      return;
+    }
     fetch('/themes/urbankid/' + name + '.txt', { signal: controller.signal })
       .then(async response => {
         const body = await response.text();
@@ -40,7 +45,7 @@ export default function BrandSite({ page = '', base = '/', preview = false, show
       })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
-  }, [current, retry]);
+  }, [current, retry, preview, localPage]);
 
   useEffect(() => {
     if (anchor === '#categories') frame.current?.contentDocument?.getElementById('categories')?.scrollIntoView();
