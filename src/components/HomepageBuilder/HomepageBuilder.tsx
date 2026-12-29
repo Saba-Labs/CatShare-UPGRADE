@@ -92,6 +92,7 @@ export default function HomepageBuilder({
   const responsiveState = useResponsiveBuilder();
   const [config, setConfig] = useState<HomepageConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [shopOpen, setShopOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('insert');
   const [editingPageId, setEditingPageId] = useState('home');
@@ -746,11 +747,8 @@ export default function HomepageBuilder({
   const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
 
   useEffect(() => {
-    if (brand && !brand.products) {
-      setPreviewCategory(null);
-      setPreviewProduct(null);
-    }
-  }, [brand?.products]);
+    if (!brand?.products) setShopOpen(false);
+  }, [brand?.products, storeId]);
 
   if (!responsiveState.canEdit) {
     return <BuilderMobileGate onClose={onClose} />;
@@ -778,8 +776,8 @@ export default function HomepageBuilder({
       catalogue={previewCatalogue}
       viewport={viewport}
       selectedSectionId={state.selectedSectionId}
-      onSelectSection={brand ? () => {} : handleOverlaySelectSection}
-      onClose={brand ? handleOpenShopCatalog : () => setPreviewProduct(null)}
+      onSelectSection={handleOverlaySelectSection}
+      onClose={() => setPreviewProduct(null)}
       onProductPreview={handleProductPreview}
       onCategoryPreview={handleCategoryPreview}
     />
@@ -791,7 +789,7 @@ export default function HomepageBuilder({
       siteSettings={state.layout.websiteConfig?.siteSettings}
       viewport={viewport}
       selectedSectionId={state.selectedSectionId}
-      onSelectSection={brand ? () => {} : handleOverlaySelectSection}
+      onSelectSection={handleOverlaySelectSection}
       onClose={() => setPreviewCategory(null)}
       onProductPreview={handleProductPreview}
       onCategoryPreview={handleCategoryPreview}
@@ -833,7 +831,7 @@ export default function HomepageBuilder({
         onPublish={() => void handlePublish()}
         onViewLive={handleViewLive}
         onPreview={() => {
-          if (brand) { setPreviewCategory(null); setPreviewProduct(null); }
+          if (brand) setShopOpen(false);
           setShowPreview(!showPreview);
         }}
         showPreview={showPreview}
@@ -862,19 +860,16 @@ export default function HomepageBuilder({
             <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
               onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
             {brand.products && <button type="button" className="btn-secondary" onClick={() => {
-              setShowPreview(true);
-              handleOpenShopCatalog();
-            }}>Preview products</button>}
-            <small>{brand.products === true ? 'Open Collections in Preview to see your catalogue.' : 'Brand pages only. Products and checkout are hidden.'}</small>
+              setShopOpen(!shopOpen);
+            }}>{shopOpen ? 'Back to page' : 'Preview products'}</button>}
+            <small>{brand.products === true ? 'Preview orders stay in the editor.' : 'Brand pages only. Products and checkout are hidden.'}</small>
         </div>
       )}
       {brand ? (
-        brand.products && cataloguePreview ? (
-          <div className={`sites-editor-body ${viewportClassName}`}>
-            <main className={`sites-canvas-area ${viewportClassName}`}>{cataloguePreview}</main>
-          </div>
-        ) : <BrandEditor storeId={storeId} preview={showPreview}
-          onShop={brand.products ? handleOpenShopCatalog : undefined} edits={brand.edits || {}}
+        <BrandEditor key={storeId} storeId={storeId} preview={showPreview}
+          storeSlug={storeSlug} shopOpen={brand.products && shopOpen}
+          onCloseShop={() => setShopOpen(false)}
+          onShop={brand.products ? () => setShopOpen(true) : undefined} edits={brand.edits || {}}
           width={viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'}
           onChange={edits => updateWebsiteConfig({ urbanKid: { ...brand, edits } })} />
       ) : showPreview ? (

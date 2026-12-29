@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import BrandSite from './BrandSite';
 import { brandPages } from './policy';
 import { type Binding, type Edits, type Field, blocks, maxDraft, orderFor, pageNames, parseDraft, validPhoto } from './edits';
 import './BrandEditor.css';
 
+const ShopPreview = lazy(() => import('../pages/StoreView'));
+
 interface Props {
+  storeSlug?: string;
+  shopOpen?: boolean;
+  onCloseShop?: () => void;
   onShop?: () => void;
   storeId?: string;
   localPage?: (name: string) => string;
@@ -28,7 +33,7 @@ async function photoData(file: File) {
   return data;
 }
 
-export default function BrandEditor({ onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
+export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
   const [local, setLocal] = useState<Edits>({});
   const edits = external ?? local;
   const [page, setPage] = useState('');
@@ -39,7 +44,7 @@ export default function BrandEditor({ onShop, storeId, localPage, edits: externa
   const photo = useRef<HTMLInputElement>(null);
   const importer = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const editing = !preview && !browse;
+  const editing = !preview && !browse && !shopOpen;
   const field = binding?.fields.find(f => f.key === selected);
   const order = orderFor(edits.order);
   const latest = useRef(edits);
@@ -122,9 +127,9 @@ export default function BrandEditor({ onShop, storeId, localPage, edits: externa
     {!preview && <aside className="blush-panel">
       <div className="blush-head">
         <strong>urbanKID · Blush</strong>
-        <button type="button" onClick={() => setBrowse(!browse)}>{browse ? 'Edit' : 'Preview'}</button>
+        <button type="button" onClick={() => { onCloseShop?.(); setBrowse(!browse); }}>{browse ? 'Edit' : 'Preview'}</button>
       </div>
-      <select aria-label="Edit page" value={page} onChange={e => choosePage(e.target.value)}>
+      <select aria-label="Edit page" value={page} onChange={e => { onCloseShop?.(); choosePage(e.target.value); }}>
         {brandPages.map((slug,i) => <option key={slug} value={slug}>{pageNames[i]}</option>)}
       </select>
       {editing && <div className="blush-scroll" ref={panel}>
@@ -182,7 +187,12 @@ export default function BrandEditor({ onShop, storeId, localPage, edits: externa
       </div>}
     </aside>}
     <div className="blush-stage"><div style={{height:'100%', width, maxWidth:'100%', margin:'auto'}}>
+      {shopOpen && storeId && <Suspense fallback={<p>Opening collection…</p>}>
+        <ShopPreview blushPreview={{ id: storeId, slug: storeSlug || '', close: () => onCloseShop?.() }} />
+      </Suspense>}
+      <div style={{ height:'100%', display:shopOpen ? 'none' : 'block' }}>
       <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />
+      </div>
     </div></div>
   </div>;
 }

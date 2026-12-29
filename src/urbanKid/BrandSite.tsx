@@ -95,8 +95,8 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
       const shop = path === '/collections/all';
       const categories = shop && (!showProducts || preview);
       const url = prefix + (categories ? '/#categories' : path);
-      a.setAttribute('href', url);
-      a.setAttribute('target', '_top');
+      a.setAttribute('href', preview ? '#' : url);
+      a.setAttribute('target', preview ? '_self' : '_top');
       a.addEventListener('click', event => {
         event.preventDefault();
         if (shop && preview && shopPreview.current) {

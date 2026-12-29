@@ -80,6 +80,7 @@ import {
   resolveCatalogStorefrontSeo,
 } from '../utils/catalogStorefrontSeo';
 import { isStorePasswordUnlocked } from '../utils/storePasswordAccess';
+import BlushShop from '../urbanKid/BlushShop';
 import BrandSite from '../urbanKid/BrandSite';
 import { brandRoute, isBrandStore } from '../urbanKid/policy';
 import { getPublishedHomepageConfig } from '../services/homepageService';
@@ -959,24 +960,28 @@ function SkeletonCard() {
 /* ─────────────────────────────────────────────────────────────────────────────
    MAIN COMPONENT
 ───────────────────────────────────────────────────────────────────────────── */
-export default function StoreView() {
+export default function StoreView({ blushPreview }: {
+  blushPreview?: { id: string; slug: string; close: () => void }
+}) {
+  const embedded = !!blushPreview;
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { guardOnline } = useCloudWriteGate();
-  const { slug } = useParams<{ slug: string }>();
-  const hostSlug = useMemo(() => resolveStoreSlugFromHostname(), []);
+  const params = useParams<{ slug: string }>();
+  const slug = blushPreview?.slug ?? params.slug;
+  const hostSlug = useMemo(() => embedded ? null : resolveStoreSlugFromHostname(), [embedded]);
   const [customHostSlug, setCustomHostSlug] = useState<string | null>(null);
   /** False until custom-hostname lookup finishes (do not treat as "resolved" on first paint). */
   const [customHostResolved, setCustomHostResolved] = useState(() => {
-    if (hostSlug) return true;
+    if (embedded || hostSlug) return true;
     if (typeof window === 'undefined') return true;
     const host = window.location.hostname.trim().toLowerCase();
     return !host || isPlatformAppHostname(host);
   });
 
   useEffect(() => {
-    if (hostSlug) {
+    if (embedded || hostSlug) {
       setCustomHostSlug(null);
       setCustomHostResolved(true);
       return;
@@ -1022,8 +1027,8 @@ export default function StoreView() {
   const [layoutStore, setLayoutStore] = useState<string | null>(null);
   const [brandError, setBrandError] = useState(false);
   const assigned = isBrandStore(store?.id);
-  const waitingForBrand = assigned && (brandError || layoutStore !== store?.id);
-  const brand = assigned && !waitingForBrand ? homepageLayout?.websiteConfig?.urbanKid : undefined;
+  const waitingForBrand = !embedded && assigned && (brandError || layoutStore !== store?.id);
+  const brand = assigned && !embedded && !waitingForBrand ? homepageLayout?.websiteConfig?.urbanKid : undefined;
   const hideCatalogue = waitingForBrand || (!!brand && brand.products !== true);
   const [passwordUnlocked, setPasswordUnlocked] = useState(false);
 
@@ -1085,7 +1090,7 @@ export default function StoreView() {
 
   const catalogProductHandle = useMemo(
     () => {
-      if (store?.websiteModeEnabled) return null;
+      if (embedded || store?.websiteModeEnabled) return null;
       if (parseStorefrontCheckoutRoute(location.pathname, dedicatedHost)) return null;
       if (parseStorefrontCollectionRoute(location.pathname, dedicatedHost)) return null;
       return parseStorefrontProductHandle(location.pathname, dedicatedHost);
@@ -1095,7 +1100,7 @@ export default function StoreView() {
 
   const catalogCollectionRoute = useMemo(
     () => {
-      if (store?.websiteModeEnabled) return false;
+      if (embedded || store?.websiteModeEnabled) return false;
       if (parseStorefrontCheckoutRoute(location.pathname, dedicatedHost)) return false;
       return parseStorefrontCollectionRoute(location.pathname, dedicatedHost);
     },
@@ -1103,7 +1108,7 @@ export default function StoreView() {
   );
 
   const checkoutRoute = useMemo(
-    () => parseStorefrontCheckoutRoute(location.pathname, dedicatedHost),
+    () => embedded ? null : parseStorefrontCheckoutRoute(location.pathname, dedicatedHost),
     [location.pathname, dedicatedHost]
   );
 
@@ -1157,7 +1162,7 @@ export default function StoreView() {
 
   // Catalog listing ↔ product page: keep scroll on the listing, start product page at top.
   useEffect(() => {
-    if (store?.websiteModeEnabled) return;
+    if (embedded || store?.websiteModeEnabled) return;
     if (typeof window === 'undefined' || !('scrollRestoration' in history)) return;
     const previous = history.scrollRestoration;
     history.scrollRestoration = 'manual';
@@ -1190,6 +1195,7 @@ export default function StoreView() {
 
   // Listen for store-updated custom events from Store.tsx toggle
   useEffect(() => {
+    if (embedded) return;
     const handleStoreUpdated = (event: Event) => {
       console.log('STORE-UPDATED event received', event);
       if (event instanceof CustomEvent && effectiveSlugRef.current) {
@@ -1276,7 +1282,7 @@ export default function StoreView() {
 
   // Load published homepage layout for website mode and catalog (default-store template).
   useEffect(() => {
-    if (!store?.id) return;
+    if (embedded || !store?.id) return;
 
     let stale = false;
     setHomepageLoading(true);
@@ -1328,6 +1334,7 @@ export default function StoreView() {
 
   /** Re-hit Supabase when user returns to the tab or restores from bfcache — no local product/store cache in StoreView. */
   useEffect(() => {
+    if (embedded) return;
     let disposed = false;
     const reloadFromCloud = () => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
@@ -2054,6 +2061,7 @@ export default function StoreView() {
       return;
     }
 
+    if (embedded) { setCouponBlockReason(null); return; }
     const phone = customerWhatsappNumber.trim()
       ? `${customerWhatsappCountry}${customerWhatsappNumber.trim()}`
       : '';
@@ -2129,6 +2137,7 @@ export default function StoreView() {
   );
 
   const handlePlaceOrder = async () => {
+    if (embedded || isSubmitting) return;
     if (!listingCatalogueId) return;
     for (const item of reviewSummary.items) {
       const product = allProducts.find((p) => p.id === item.productId);
@@ -2300,7 +2309,7 @@ export default function StoreView() {
         const trackingUrl = createdOrder?.tracking_token
           ? buildOrderTrackingUrl(createdOrder.tracking_token)
           : null;
-        goToStoreHome();
+        if (!brand) goToStoreHome();
         setCartLines([]);
         setDraftVariantSelections({});
         setCustomerName('');
@@ -2315,7 +2324,7 @@ export default function StoreView() {
         setGiftMessage('');
         setSearchQuery('');
         setSelectedCategory('all');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!brand) window.scrollTo({ top: 0, behavior: 'smooth' });
         setOrderSuccess({
           trackingUrl,
           trackingToken: createdOrder?.tracking_token ?? null,
@@ -2392,6 +2401,13 @@ export default function StoreView() {
   const displayPhone = store?.sellerPhone?.trim() || store?.phone?.trim();
   const displayLocation = store?.sellerAddress?.trim() || store?.location?.trim();
   const displayEmail = store?.sellerEmail?.trim();
+  if (blushPreview) {
+    if (storeLoading) return <p role="status">Opening the collection…</p>;
+    if (!store || !assigned || store.id !== blushPreview.id || store.isLive === false ||
+      store.maintenanceMode || (store.passwordProtected && !passwordUnlocked)) {
+      return <div role="status">Catalogue unavailable for this store. <button type="button" onClick={blushPreview.close}>Back to page</button></div>;
+    }
+  }
   /* ── Loading ── */
   if (storeLoading) {
     return (
@@ -2514,10 +2530,46 @@ export default function StoreView() {
   // The live, maintenance and password checks above apply to every brand page.
   if (assigned && brandError) return <div role="alert">Unable to load storefront. <button type="button" onClick={() => window.location.reload()}>Retry</button></div>;
   if (waitingForBrand) return <div role="status">Loading storefront…</div>;
-  if (brand) {
+  if (brand || blushPreview) {
     const base = storeBasePath(slugForPath, dedicatedHost);
-    const page = brandRoute(location.pathname, base, brand.products === true);
-    if (page !== null) return <BrandSite storeId={store.id} edits={brand.edits} base={base} page={page} showProducts={brand.products === true} />;
+    const page = blushPreview ? null : brandRoute(location.pathname, base, brand?.products === true);
+    if (page !== null) return <BrandSite storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
+    return <BlushShop key={store.id} sid={store.id} preview={embedded}
+      home={blushPreview?.close ?? goToStoreHome}
+      products={storeProducts} loading={productsLoading}
+      initialProduct={findProductByHandle(storeProducts, parseStorefrontProductHandle(location.pathname, dedicatedHost) || '')?.id}
+      categories={availableCategories} symbol={currencySymbol}
+      data={product => {
+        const selection = draftVariantSelections[product.id] || {};
+        const groups = getProductVariantGroups(product);
+        const complete = isVariantSelectionComplete(groups, selection);
+        const variant = groups.length && complete ? getVariantCombinationData(product,selection,listingCatalogueId) : undefined;
+        const cat = getCatalogueData(product,listingCatalogueId);
+        const rules = getProductOrderQuantityRules(cat,variant?.customFields);
+        const qty = getCartLineQty(cartLines,product.id,selection);
+        const pricing = getStorefrontPriceAndUnit(cat,catalogue,product,selection,qty || rules.minQty);
+        const variantId = groups.length && complete ? generateVariantCombinationId(selection) : null;
+        const legacy = isProductInStockForCatalogue(product,listingCatalogueId,effectiveCatalogue);
+        const stock = variantId ? getVariantLegacyInStock(product,listingCatalogueId,variantId,legacy) : legacy;
+        const available = inventoryTracked ? getAvailableQty(effectiveCatalogue,inventoryMap,product.id,variantId,resolvedInventoryId) : null;
+        const src = getVariantPrimaryImageUrl(product,variant) || displayStoreProductImage(product);
+        return { ...pricing, ...rules, qty, selection, groups, complete, src, available,
+          inStock: available == null ? stock : available >= rules.minQty };
+      }}
+      select={applyDraftVariantSelection} change={changeQty} editLine={changeCartLineQty}
+      lines={reviewSummary.items} minimum={minimumOrderValue} totals={checkoutTotals}
+      details={{name:customerName, code:customerWhatsappCountry, phone:customerWhatsappNumber,
+        street:shipLine1,city:shipCity,state:shipState,pin:shipPincode,note:orderNote,gift:giftMessage,coupon:couponCode}}
+      update={{name:setCustomerName,code:setCustomerWhatsappCountry,phone:setCustomerWhatsappNumber,
+        street:setShipLine1,city:setShipCity,state:setShipState,pin:setShipPincode,note:setOrderNote,gift:setGiftMessage,coupon:setCouponCode}}
+      shipping={requiresShippingAddress} notes={checkoutSettings.experience.enableOrderNotes}
+      gifts={checkoutSettings.experience.enableGiftNotes} couponError={couponBlockMessage}
+      payment={orderPaymentMethod === 'manual' ? 'Arrange with seller' : checkoutPaymentLabel}
+      choices={checkoutPaymentChoices || []} choose={selectCheckoutPayment}
+      valid={customerDetailsComplete && !couponBlockReason} busy={isSubmitting}
+      submit={embedded ? undefined : handlePlaceOrder}
+      success={orderSuccess} reset={() => { setOrderSuccess(null); setCartLines([]); setCouponCode(''); }}
+    />;
   }
 
   /* ── Social links ── */
