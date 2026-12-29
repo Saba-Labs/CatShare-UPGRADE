@@ -63,3 +63,14 @@ test('Blush shelves respect catalogue scope, manual order, badges and actual dis
   assert.deepEqual(chooseShelves(products,edits,()=>true),{best:[products[2],products[0]],arrivals:[],offers:[]});
   assert.deepEqual(chooseShelves(products.slice(2),{},()=>false).best,[]);
 });
+
+import { hangerTiles } from '../src/urbanKid/hangers.ts';
+test('clothesline respects selected categories, photo precedence and catalogue scope',()=>{
+  const source={categoryIds:['frocks','towels','jablas'],categoryImages:{frocks:'cover'}};
+  const items=[{label:'Jablas',imageUrl:'shirt'},{label:'Frocks',imageUrl:'dress'}];
+  assert.deepEqual(hangerTiles(source,{},items),[{label:'Frocks',imageUrl:'cover'},items[0]]);
+  assert.equal(hangerTiles(source,{'hanger:Frocks':'custom'},items)[0].imageUrl,'custom');
+  assert.deepEqual(hangerTiles(undefined,{},items),items);
+  assert.deepEqual(hangerTiles(undefined,{}),[]);
+  assert.throws(()=>parseDraft(JSON.stringify({version:'blush-1',edits:{'hanger:Frocks':'javascript:bad'}})));
+});

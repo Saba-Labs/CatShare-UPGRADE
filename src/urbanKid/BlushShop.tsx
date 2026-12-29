@@ -1,3 +1,5 @@
+import { Hangers } from './Clothesline';
+import { categoryKey,hangerTiles } from './hangers';
 import { useEffect, useRef, useState } from 'react';
 import type { ProductWithCatalogueData as Product } from '../config/catalogueProductUtils';
 import type { CheckoutTotals } from '../utils/checkoutTotals';
@@ -51,8 +53,29 @@ export default function BlushShop(p:Props) {
     return !!(d.showOffer && d.listPrice && d.listPrice>d.price);
   }),[p.products,p.site.edits,p.data]);
   const groups=new Map<string,Product>();
-  for(const x of p.products) for(const c of getCats(x)) if(c&&!groups.has(c))groups.set(c,x);
-  const categories=Array.from(new Set([...p.categories,...groups.keys()])).filter(c=>groups.has(c));
+  for(const x of p.products)for(const label of getCats(x)){
+    const key=categoryKey(label);
+    if(key&&!groups.has(key))groups.set(key,x);
+  }
+  const labels=new Map<string,string>();
+  for(const label of [...p.categories,...p.products.flatMap(getCats)]){
+    const key=categoryKey(label);
+    if(groups.has(key)&&!labels.has(key))labels.set(key,label);
+  }
+  const categories=Array.from(labels.values());
+  const tiles=hangerTiles(p.site.showcase,p.site.edits||{},categories.map(label=>({
+    label,imageUrl:p.data(groups.get(categoryKey(label))!).src
+  })));
+  const savedKey='blush-favourites:'+p.sid+(p.preview?':preview':'');
+  const [saved,save]=useState<string[]>(()=>{
+    try{const ids=JSON.parse(localStorage.getItem(savedKey)||'[]');return Array.isArray(ids)?ids:[]}catch{return []}
+  });
+  const [onlySaved,showSaved]=useState(false);
+  function toggle(id:string){
+    const next=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];
+    save(next);
+    try{localStorage.setItem(savedKey,JSON.stringify(next))}catch{/* Keep this session usable. */}
+  }
   useEffect(()=>{if(p.initialProduct && !opened.current){opened.current=true;pick(p.initialProduct);go('detail')}},[p.initialProduct]);
   useLayoutEffect(()=>{
     if(!slots)return;
@@ -78,7 +101,7 @@ export default function BlushShop(p:Props) {
     go(next);
   }
   function browse(c='',key?:Shelf){
-    search('');sort('');setFilter(c);setShelf(key);enter('list');
+    showSaved(false);search('');sort('');setFilter(c);setShelf(key);enter('list');
     slots?.doc.defaultView?.scrollTo({top:0,behavior:'instant'});
   }
   function bind(binding:Parameters<NonNullable<SiteProps['onBind']>>[0]){
@@ -97,7 +120,8 @@ export default function BlushShop(p:Props) {
   const money=(n:number)=>p.symbol+n.toLocaleString('en-IN',{maximumFractionDigits:2});
   const count=p.lines.reduce((s,l)=>s+l.quantity,0);
   const product=p.products.find(x=>x.id===id);
-  const items=(shelf?featured[shelf]:p.products).filter(x=>(!filter||getCats(x).includes(filter)) &&
+  const items=(shelf?featured[shelf]:p.products).filter(x=>(!onlySaved||saved.includes(x.id)) &&
+    (!filter||getCats(x).some(label=>categoryKey(label)===categoryKey(filter))) &&
     [x.name,x.subtitle,...getCats(x)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   if(order)items.sort((a,b)=>(p.data(a).price-p.data(b).price)*(order==='low'?1:-1));
   const busy=locked||p.busy;
@@ -164,28 +188,32 @@ export default function BlushShop(p:Props) {
       ? money(d.listPrice-d.price) : '';
     const size=d.groups.find(g=>/size|age/i.test(g.name));
     const sizes=size?.options.filter(Boolean) || [];
-    return <button type="button" key={x.id} className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
+    return <article className="bs-piece" key={x.id}>
+      <button type="button" className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
       <div className="bs-photo" aria-hidden="true"><Picture src={d.src} name={x.name}/></div>
       {(sold||saving)&&<span className={sold?'bs-tag bs-sold':'bs-tag'}>{sold?'Sold out':'Save '+saving}</span>}
       <div className="bs-caption">
         <strong>{x.name}</strong>
+        {x.subtitle?.trim()&&<span className="bs-subtitle">{x.subtitle}</span>}
         {sizes.length>0&&<span className="bs-sizes">{sizes.length<=3?sizes.join(' · '):sizes.length+' '+(size?.name.toLowerCase().includes('age')?'age options':'sizes')}</span>}
         {price(x,d)}
       </div>
     </button>
+    <button type="button" className="bs-heart" aria-label={'Favourite '+x.name} aria-pressed={saved.includes(x.id)} onClick={()=>toggle(x.id)}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill={saved.includes(x.id)?'currentColor':'none'} stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8.5 2 2 9 1.5 12 6c3-4.5 10-4 10 2.5C22 14 14 19 12 21Z"/></svg>
+    </button>
+    </article>
   }
   const heading=(name:string,key?:Shelf)=><div className="bs-between"><h2>{name}</h2><button onClick={()=>browse('',key)}>View all</button></div>;
   return <>
     <BrandSite {...p.site} storeId={p.sid} showProducts onBind={bind} onShop={()=>browse()}/>
     {slots&&createPortal(<button disabled={busy} aria-label={'Shopping bag, '+count+' items'} onClick={()=>enter('bag')}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4"/></svg>{count>0&&<b>{count}</b>}</button>,slots.bag)}
-    {slots?.home&&createPortal(<div className="bs-shop">
+    {slots?.home&&createPortal(<>
+      {tiles.length>0&&<div className="bs-rail"><Hangers host={slots.home} tiles={tiles} select={c=>browse(c)}/></div>}
+      <div className="bs-shop">
       {p.loading?<p role="status">Loading collection…</p>:<>
-        {heading(categories.length?'Shop by Category':'Shop the Collection')}
-        {categories.length>0&&<div className="bs-cats">{categories.map(c=>{
-          const x=groups.get(c)!;
-          return <button key={c} onClick={()=>browse(c)}><div><Picture src={p.data(x).src} name={c}/></div>{c}</button>
-        })}</div>}
+        <div className="bs-all"><button onClick={()=>browse()}>View all products</button></div>
         {(Object.keys(shelves) as Shelf[]).map(key=>featured[key].length>0&&<section key={key}>
           {heading(shelves[key],key)}<div className="bs-grid">{featured[key].slice(0,4).map(card)}</div>
         </section>)}
@@ -193,19 +221,29 @@ export default function BlushShop(p:Props) {
           {heading('Explore the Collection')}<div className="bs-grid">{p.products.slice(0,4).map(card)}</div></section>}
         {!p.products.length&&<p>Our next collection is coming soon.</p>}
       </>}
-    </div>,slots.home)}
+    </div></>,slots.home)}
     {slots&&p.open&&createPortal(<div className="bs-shop">
     {p.preview&&<div className="bs-test">Preview only · Orders and payments are simulated</div>}
     <div className="bs-content">
     <div className="bs-between"><button disabled={busy} onClick={back}>{stage==='list'?'Home':'Back'}</button>
       {stage!=='done'&&<button disabled={busy} onClick={()=>go('bag')}>Bag ({count})</button>}</div>
     {stage==='list'?<>
-      <div className="bs-hero"><small>THE URBANKID COLLECTION</small><h1>{shelf?shelves[shelf]:filter||'Little everyday favourites'}</h1>
+      <div className="bs-hero"><small>THE URBANKID COLLECTION</small><h1>{filter||(shelf?shelves[shelf]:'Little everyday favourites')}</h1>
         <div className="bs-search"><input aria-label="Find products" type="search" placeholder="Search the collection" value={query} onChange={e=>search(e.target.value)}/>
         <select aria-label="Sort products" value={order} onChange={e=>sort(e.target.value)}><option value="">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
       </div>
-      <div className="bs-row">{(Object.keys(shelves) as Shelf[]).map(k=>featured[k].length>0&&<button key={'s-'+k} aria-pressed={shelf===k} onClick={()=>browse('',k)}>{shelves[k]}</button>)}
-        {['',...categories].map(c=><button key={c} aria-pressed={!shelf&&c===filter} onClick={()=>{setShelf(undefined);setFilter(c)}}>{c||'All'}</button>)}</div>
+      <div className="bs-filters">
+        <label>Category<select value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="">All categories</option>
+          {categories.map(c=><option key={c} value={c}>{c}</option>)}
+        </select></label>
+        <label>Collection<select value={shelf||''} onChange={e=>setShelf(e.target.value as Shelf||undefined)}>
+          <option value="">All products</option>
+          {(Object.keys(shelves) as Shelf[]).map(k=>featured[k].length>0&&<option key={k} value={k}>{shelves[k]}</option>)}
+        </select></label>
+        <label className="bs-saved"><input type="checkbox" checked={onlySaved} onChange={e=>showSaved(e.target.checked)}/> Favourites</label>
+        <span aria-live="polite">{items.length} {items.length===1?'product':'products'}</span>
+      </div>
       {p.loading?<p role="status">Loading collection…</p>:!items.length?<p>No items found. <button onClick={()=>browse()}>Clear filters</button></p>:
       <div className="bs-grid">{items.map(card)}</div>}
     </>:stage==='detail'?(product?detail(product):<button onClick={()=>go('list')}>Return to collection</button>):

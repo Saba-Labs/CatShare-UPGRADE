@@ -866,7 +866,7 @@ export default function HomepageBuilder({
         </div>
       )}
       {brand ? (
-        <BrandEditor key={storeId} storeId={storeId} preview={showPreview}
+        <BrandEditor layout={buildDraftLayout()} key={storeId} storeId={storeId} preview={showPreview}
           storeSlug={storeSlug} shopOpen={brand.products && shopOpen}
           onCloseShop={() => setShopOpen(false)}
           onShop={brand.products ? () => setShopOpen(true) : undefined} edits={brand.edits || {}}

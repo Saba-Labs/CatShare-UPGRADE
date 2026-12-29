@@ -22,6 +22,7 @@ export function parseDraft(source: string): Edits {
   for (const [key, value] of Object.entries(draft.edits)) {
     if (typeof value !== 'string') throw Error('Invalid value.');
     if (['arrivals','best','offers'].includes(key) && (value==='off'||(key!=='offers'&&pins(value).length))) continue;
+    if (key.startsWith('hanger:') && key.length>7 && key.length<308 && validPhoto(value)) continue;
     if (key === 'order' && orderFor(value).join(',') === value) continue;
     if (/^hide[13456]$/.test(key) && value === 'yes') continue;
     const parts = /^(\d+):(text|img|alt)(\d+)$/.exec(key);

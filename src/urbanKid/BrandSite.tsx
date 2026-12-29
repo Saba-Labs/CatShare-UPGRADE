@@ -1,9 +1,13 @@
+import { createPortal } from 'react-dom';
+import { Hangers } from './Clothesline';
+import { hangerTiles,type categorySection } from './hangers';
 import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { brandPages } from './policy';
 
 export interface SiteProps {
+  showcase?:ReturnType<typeof categorySection>;
   edits?: Edits;
   onBind?: (binding: Binding) => void;
   onPage?: (page: string) => void;
@@ -18,7 +22,9 @@ export interface SiteProps {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: SiteProps) {
+export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: SiteProps) {
+  const [rail,setRail]=useState<HTMLElement>();
+  const tiles=hangerTiles(showcase,edits||{});
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
@@ -75,6 +81,13 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
     if (!doc || !doc.querySelector('main')) return;
     binding.current = bindContent(doc, current);
     binding.current.apply(edits || {});
+    if(storeId && !showProducts){
+      const line=doc.querySelector<HTMLElement>('#categories .clothesline');
+      if(line){
+        line.previousElementSibling?.remove();
+        line.replaceChildren();line.className='bs-rail';setRail(line);
+      } else setRail(undefined);
+    }
     onBind?.(binding.current);
     if (!preview) document.title = doc.title;
     if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
@@ -127,7 +140,12 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
     Unable to load urbanKID. <button type="button" onClick={() => { loaded.current = null; setRetry(n => n + 1); }}>Try again</button>
   </div>;
   if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
-  return <iframe ref={frame} title="urbanKID" srcDoc={showProducts ? html.replace("img-src data: 'self'", "img-src data: blob: https: 'self'") : html} onLoad={ready}
+  return <>
+    {rail&&tiles.length>0&&createPortal(<Hangers tiles={tiles} host={rail} select={()=>{
+      if(preview)(onPage||setSample)('business-enquiry');
+      else navigate(prefix+'/business-enquiry/');
+    }}/>,rail)}
+    <iframe ref={frame} title="urbanKID" srcDoc={storeId ? html.replace("img-src data: 'self'", "img-src data: blob: https: 'self'") : html} onLoad={ready}
     style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
-      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} />;
+      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} /></>;
 }

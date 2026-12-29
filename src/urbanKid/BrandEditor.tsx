@@ -1,3 +1,5 @@
+import { categorySection,categoryKey } from './hangers';
+import type { HomepageLayout } from '../types/homepage';
 import { pins, shelves, type Shelf } from './shelves';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useBuilderCatalogue } from '../components/HomepageBuilder/catalogue/BuilderCatalogueContext';
@@ -9,6 +11,7 @@ import './BrandEditor.css';
 const ShopPreview = lazy(() => import('../pages/StoreView'));
 
 interface Props {
+  layout?:HomepageLayout;
   storeSlug?: string;
   shopOpen?: boolean;
   onCloseShop?: () => void;
@@ -21,11 +24,11 @@ interface Props {
   preview?: boolean;
 }
 
-async function photoData(file: File) {
+async function photoData(file: File,limit=1440) {
   if (!/^image\/(jpeg|webp|png)$/.test(file.type) || file.size > 12000000) throw Error('Select a JPG, PNG or WebP under 12 MB.');
   const img = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
-  const ratio = Math.min(1, 1440 / Math.max(img.width, img.height));
+  const ratio = Math.min(1, limit / Math.max(img.width, img.height));
   canvas.width = Math.max(1, Math.round(img.width * ratio));
   canvas.height = Math.max(1, Math.round(img.height * ratio));
   canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -35,8 +38,9 @@ async function photoData(file: File) {
   return data;
 }
 
-export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
+export default function BrandEditor({ layout,storeSlug, shopOpen, onCloseShop, onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
   const catalogue = useBuilderCatalogue();
+  const showcase=categorySection(layout);
   const [local, setLocal] = useState<Edits>({});
   const edits = external ?? local;
   const [page, setPage] = useState('');
@@ -140,6 +144,25 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
         <button onClick={onCloseShop}>Back to website</button>
       </div>}
       {editing && <div className="blush-scroll" ref={panel}>
+        {storeId && !page && <details>
+          <summary><strong>Category photos</strong></summary>
+          <p>Choose the photos on your homepage clothesline. Without a custom photo, the shop uses your category cover or a product image.</p>
+          {catalogue.categories.map(c=>{
+            const key='hanger:'+c.label;
+            const url=edits[key]||showcase?.categoryImages?.[categoryKey(c.label)]||c.imageUrl;
+            return <div key={key} className="blush-row" style={{padding:'8px 0'}}>
+              {url&&<img alt="" src={url} width="36" height="40" style={{objectFit:'cover'}}/>}
+              <span style={{flex:1}}>{c.label}</span>
+              <label style={{cursor:'pointer',textDecoration:'underline'}}>Choose
+                <input type="file" aria-label={'Photo for '+c.label} accept="image/png,image/jpeg,image/webp" style={{width:1,opacity:0}} onChange={async e=>{
+                  const file=e.target.files?.[0];e.target.value='';
+                  if(file)try{change(key,await photoData(file,540))}catch{setMessage('Choose a smaller JPG, PNG or WebP.')}
+                }}/>
+              </label>
+              {edits[key]&&<button onClick={()=>change(key)}>Reset</button>}
+            </div>
+          })}
+        </details>}
         {onShop && !page && <details open>
           <summary><strong>Shop on homepage</strong></summary>
           <p>Categories follow your CatShare catalogue. Set prices and offers on each product.</p>
@@ -218,9 +241,9 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
     <div className="blush-stage"><div style={{height:'100%', width, maxWidth:'100%', margin:'auto'}}>
       {onShop && storeId ? <Suspense fallback={<p>Opening collection…</p>}>
         <ShopPreview blushPreview={{ catalogue, id: storeId, slug: storeSlug || '', close: () => onCloseShop?.(), open:!!shopOpen,
-          site:{preview:true,page,edits,onBind:bind,onShop,onPage:next=>{onCloseShop?.();choosePage(next)}} }} />
+          site:{showcase,preview:true,page,edits,onBind:bind,onShop,onPage:next=>{onCloseShop?.();choosePage(next)}} }} />
       </Suspense> :
-      <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />}
+      <BrandSite showcase={showcase} onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />}
     </div></div>
   </div>;
 }
