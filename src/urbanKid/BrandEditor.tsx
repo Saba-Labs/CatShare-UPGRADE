@@ -5,6 +5,7 @@ import { type Binding, type Edits, type Field, blocks, maxDraft, orderFor, pageN
 import './BrandEditor.css';
 
 interface Props {
+  onShop?: () => void;
   storeId?: string;
   localPage?: (name: string) => string;
   edits?: Edits;
@@ -27,7 +28,7 @@ async function photoData(file: File) {
   return data;
 }
 
-export default function BrandEditor({ storeId, localPage, edits: external, onChange, width, preview }: Props) {
+export default function BrandEditor({ onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
   const [local, setLocal] = useState<Edits>({});
   const edits = external ?? local;
   const [page, setPage] = useState('');
@@ -181,7 +182,7 @@ export default function BrandEditor({ storeId, localPage, edits: external, onCha
       </div>}
     </aside>}
     <div className="blush-stage"><div style={{height:'100%', width, maxWidth:'100%', margin:'auto'}}>
-      <BrandSite storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />
+      <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />
     </div></div>
   </div>;
 }

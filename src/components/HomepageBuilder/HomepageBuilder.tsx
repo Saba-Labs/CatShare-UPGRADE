@@ -745,6 +745,13 @@ export default function HomepageBuilder({
   const eligible = !!ownerKey && verified === ownerKey;
   const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
 
+  useEffect(() => {
+    if (brand && !brand.products) {
+      setPreviewCategory(null);
+      setPreviewProduct(null);
+    }
+  }, [brand?.products]);
+
   if (!responsiveState.canEdit) {
     return <BuilderMobileGate onClose={onClose} />;
   }
@@ -757,6 +764,39 @@ export default function HomepageBuilder({
       </div>
     );
   }
+
+  const cataloguePreview = previewProduct ? (
+    <BuilderProductPageOverlay
+      product={previewProduct}
+      template={
+        state.layout.websiteConfig?.templates.product ||
+        createDefaultWebsiteModeConfig().templates.product
+      }
+      theme={state.layout.theme}
+      siteSettings={state.layout.websiteConfig?.siteSettings}
+      currencySymbol={currencySymbol}
+      catalogue={previewCatalogue}
+      viewport={viewport}
+      selectedSectionId={state.selectedSectionId}
+      onSelectSection={brand ? () => {} : handleOverlaySelectSection}
+      onClose={brand ? handleOpenShopCatalog : () => setPreviewProduct(null)}
+      onProductPreview={handleProductPreview}
+      onCategoryPreview={handleCategoryPreview}
+    />
+  ) : previewCategory ? (
+    <BuilderCategoryPageOverlay
+      category={previewCategory}
+      layout={state.layout}
+      theme={state.layout.theme}
+      siteSettings={state.layout.websiteConfig?.siteSettings}
+      viewport={viewport}
+      selectedSectionId={state.selectedSectionId}
+      onSelectSection={brand ? () => {} : handleOverlaySelectSection}
+      onClose={() => setPreviewCategory(null)}
+      onProductPreview={handleProductPreview}
+      onCategoryPreview={handleCategoryPreview}
+    />
+  ) : null;
 
   return (
     <BuilderMediaProvider storeId={storeId} layout={state.layout}>
@@ -792,7 +832,10 @@ export default function HomepageBuilder({
         onSave={() => void handleSave()}
         onPublish={() => void handlePublish()}
         onViewLive={handleViewLive}
-        onPreview={() => setShowPreview(!showPreview)}
+        onPreview={() => {
+          if (brand) { setPreviewCategory(null); setPreviewProduct(null); }
+          setShowPreview(!showPreview);
+        }}
         showPreview={showPreview}
         canUndo={state.history.length > 0}
         canRedo={state.future.length > 0}
@@ -811,17 +854,27 @@ export default function HomepageBuilder({
         <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:14, background:'#ffedf1', padding:'10px 18px', color:'#322337', fontSize:14 }}>
           <button type="button" disabled={isPublishing} onClick={() => {
             if (!window.confirm('Return to the previous layout and remove Blush edits from this draft?')) return;
+            setPreviewProduct(null); setPreviewCategory(null);
             updateWebsiteConfig({ urbanKid: undefined });
             handleSidebarTabChange('templates');
           }}>← Theme Hub</button>
           <strong>urbanKID · Blush</strong>
             <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
               onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
-            <small>{brand.products === true ? 'Publishing opens the live catalogue from Collections. Preview shows categories only.' : 'Brand pages only. Products and checkout are hidden.'}</small>
+            {brand.products && <button type="button" className="btn-secondary" onClick={() => {
+              setShowPreview(true);
+              handleOpenShopCatalog();
+            }}>Preview products</button>}
+            <small>{brand.products === true ? 'Open Collections in Preview to see your catalogue.' : 'Brand pages only. Products and checkout are hidden.'}</small>
         </div>
       )}
       {brand ? (
-        <BrandEditor storeId={storeId} preview={showPreview} edits={brand.edits || {}}
+        brand.products && cataloguePreview ? (
+          <div className={`sites-editor-body ${viewportClassName}`}>
+            <main className={`sites-canvas-area ${viewportClassName}`}>{cataloguePreview}</main>
+          </div>
+        ) : <BrandEditor storeId={storeId} preview={showPreview}
+          onShop={brand.products ? handleOpenShopCatalog : undefined} edits={brand.edits || {}}
           width={viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'}
           onChange={edits => updateWebsiteConfig({ urbanKid: { ...brand, edits } })} />
       ) : showPreview ? (
@@ -839,38 +892,7 @@ export default function HomepageBuilder({
         >
           <div className={`sites-editor-body ${viewportClassName}${showThemeHub ? ' sites-editor-body--theme-hub' : ''}`}>
             <main className={`sites-canvas-area ${viewportClassName}${showThemeHub ? ' sites-canvas-area--theme-hub' : ''}`}>
-              {previewProduct ? (
-                <BuilderProductPageOverlay
-                  product={previewProduct}
-                  template={
-                    state.layout.websiteConfig?.templates.product ||
-                    createDefaultWebsiteModeConfig().templates.product
-                  }
-                  theme={state.layout.theme}
-                  siteSettings={state.layout.websiteConfig?.siteSettings}
-                  currencySymbol={currencySymbol}
-                  catalogue={previewCatalogue}
-                  viewport={viewport}
-                  selectedSectionId={state.selectedSectionId}
-                  onSelectSection={handleOverlaySelectSection}
-                  onClose={() => setPreviewProduct(null)}
-                  onProductPreview={handleProductPreview}
-                  onCategoryPreview={handleCategoryPreview}
-                />
-              ) : previewCategory ? (
-                <BuilderCategoryPageOverlay
-                  category={previewCategory}
-                  layout={state.layout}
-                  theme={state.layout.theme}
-                  siteSettings={state.layout.websiteConfig?.siteSettings}
-                  viewport={viewport}
-                  selectedSectionId={state.selectedSectionId}
-                  onSelectSection={handleOverlaySelectSection}
-                  onClose={() => setPreviewCategory(null)}
-                  onProductPreview={handleProductPreview}
-                  onCategoryPreview={handleCategoryPreview}
-                />
-              ) : (
+              {cataloguePreview || (
                 <div className={`sites-page-frame viewport-${viewport}${showThemeHub ? ' sites-page-frame--theme-hub' : ''}`}>
                   <GridCanvas
                     layout={state.layout}

@@ -7,6 +7,7 @@ interface Props {
   edits?: Edits;
   onBind?: (binding: Binding) => void;
   onPage?: (page: string) => void;
+  onShop?: () => void;
   storeId?: string;
   localPage?: (name: string) => string;
   page?: string;
@@ -17,12 +18,14 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
   const [retry, setRetry] = useState(0);
   const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
+  const shopPreview = useRef(onShop);
+  shopPreview.current = onShop;
   const frame = useRef<HTMLIFrameElement>(null);
   const jump = useRef(false);
   const current = preview && !onPage ? sample : page;
@@ -96,6 +99,10 @@ export default function BrandSite({ storeId, edits, onBind, onPage, localPage, p
       a.setAttribute('target', '_top');
       a.addEventListener('click', event => {
         event.preventDefault();
+        if (shop && preview && shopPreview.current) {
+          shopPreview.current();
+          return;
+        }
         if (!preview) navigate(url);
         const next = categories ? '' : path.replace(/^\/|\/$/g, '');
         if (preview) (onPage || setSample)(next);
