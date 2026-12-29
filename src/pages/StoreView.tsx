@@ -961,7 +961,7 @@ function SkeletonCard() {
    MAIN COMPONENT
 ───────────────────────────────────────────────────────────────────────────── */
 export default function StoreView({ blushPreview }: {
-  blushPreview?: { catalogue: {products:ProductWithCatalogueData[];loading:boolean;catalogueId:string;error:string|null;reload:()=>void}; id: string; slug: string; close: () => void }
+  blushPreview?: { open:boolean; site:import('../urbanKid/BrandSite').SiteProps; catalogue: {products:ProductWithCatalogueData[];loading:boolean;catalogueId:string;error:string|null;reload:()=>void}; id: string; slug: string; close: () => void }
 }) {
   const embedded = !!blushPreview;
   const navigate = useNavigate();
@@ -2538,8 +2538,11 @@ export default function StoreView({ blushPreview }: {
   if (brand || blushPreview) {
     const base = storeBasePath(slugForPath, dedicatedHost);
     const page = blushPreview ? null : brandRoute(location.pathname, base, brand?.products === true);
-    if (page !== null) return <BrandSite storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
+    if (!embedded && !brand?.products && page !== null) return <BrandSite storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
     return <BlushShop key={store.id} sid={store.id} preview={embedded}
+      site={blushPreview?.site ?? {page:page || '',base,edits:brand?.edits}}
+      open={blushPreview?.open ?? (page === null)}
+      enter={blushPreview?.site.onShop ?? (()=>navigate(base.replace(/\/$/,'')+'/collections/all'))}
       home={blushPreview?.close ?? goToStoreHome}
       products={storeProducts} loading={blushPreview?.catalogue.loading ?? productsLoading}
       initialProduct={findProductByHandle(storeProducts, parseStorefrontProductHandle(location.pathname, dedicatedHost) || '')?.id}

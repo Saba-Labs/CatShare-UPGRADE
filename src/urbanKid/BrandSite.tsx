@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { brandPages } from './policy';
 
-interface Props {
+export interface SiteProps {
   edits?: Edits;
   onBind?: (binding: Binding) => void;
   onPage?: (page: string) => void;
@@ -18,7 +18,7 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: SiteProps) {
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
@@ -26,6 +26,8 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
   const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
   const shopPreview = useRef(onShop);
   shopPreview.current = onShop;
+  const pageAction=useRef(onPage);
+  pageAction.current=onPage;
   const frame = useRef<HTMLIFrameElement>(null);
   const jump = useRef(false);
   const current = preview && !onPage ? sample : page;
@@ -99,13 +101,13 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
       a.setAttribute('target', preview ? '_self' : '_top');
       a.addEventListener('click', event => {
         event.preventDefault();
-        if (shop && preview && shopPreview.current) {
+        if (shop && shopPreview.current) {
           shopPreview.current();
           return;
         }
         if (!preview) navigate(url);
         const next = categories ? '' : path.replace(/^\/|\/$/g, '');
-        if (preview) (onPage || setSample)(next);
+        if (preview) (pageAction.current || setSample)(next);
         if (categories && preview && next !== current) {
           jump.current = true;
         }
@@ -125,7 +127,7 @@ export default function BrandSite({ onShop, storeId, edits, onBind, onPage, loca
     Unable to load urbanKID. <button type="button" onClick={() => { loaded.current = null; setRetry(n => n + 1); }}>Try again</button>
   </div>;
   if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
-  return <iframe ref={frame} title="urbanKID" srcDoc={html} onLoad={ready}
+  return <iframe ref={frame} title="urbanKID" srcDoc={showProducts ? html.replace("img-src data: 'self'", "img-src data: blob: https: 'self'") : html} onLoad={ready}
     style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
       ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} />;
 }

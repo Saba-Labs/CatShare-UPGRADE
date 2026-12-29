@@ -1,0 +1,33 @@
+import type { Edits } from './edits';
+
+export const shelves = { arrivals: 'New Arrivals', best: 'Bestsellers', offers: 'On Sale' };
+export type Shelf = keyof typeof shelves;
+export function pins(value?:string):string[] {
+  try {
+    const ids=JSON.parse(value || '[]');
+    if(Array.isArray(ids) && ids.length<=12 && ids.every(id=>typeof id==='string' && id.length<=200)) return ids;
+  } catch { /* Ignore invalid drafts */ }
+  return [];
+}
+export function chooseShelves<T extends {id:string;badge?:string;createdAt?:unknown;created_at?:unknown}>(
+  products:T[], edits:Edits, discounted:(p:T)=>boolean
+) {
+  const stamp=(p:T)=> {
+    const v=p.createdAt ?? p.created_at;
+    return typeof v==='number'?v:Date.parse(String(v))||0;
+  };
+  const selected=(key:Shelf,auto:()=>T[])=>{
+    if(edits[key]==='off')return [];
+    const ids=pins(edits[key]);
+    if(ids.length)return ids.flatMap(id=>products.filter(p=>p.id===id));
+    return auto();
+  };
+  return {
+    arrivals:selected('arrivals',()=>{
+      const tagged=products.filter(p=>/\bnew(?: arrivals?)?\b/i.test(p.badge||''));
+      return tagged.length?tagged:[...products].filter(stamp).sort((a,b)=>stamp(b)-stamp(a)).slice(0,12);
+    }),
+    best:selected('best',()=>products.filter(p=>/best[ -]?sellers?/i.test(p.badge||''))),
+    offers:edits.offers==='off'?[]:products.filter(discounted)
+  };
+}

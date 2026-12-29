@@ -1,3 +1,4 @@
+import { pins, shelves, type Shelf } from './shelves';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useBuilderCatalogue } from '../components/HomepageBuilder/catalogue/BuilderCatalogueContext';
 import BrandSite from './BrandSite';
@@ -48,7 +49,7 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
   const panel = useRef<HTMLDivElement>(null);
   const editing = !preview && !browse && !shopOpen;
   const field = binding?.fields.find(f => f.key === selected);
-  const order = orderFor(edits.order);
+  const order = orderFor(edits.order || (onShop ? '0,2,1,3,4,5,6' : undefined));
   const latest = useRef(edits);
   latest.current = edits;
 
@@ -139,6 +140,28 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
         <button onClick={onCloseShop}>Back to website</button>
       </div>}
       {editing && <div className="blush-scroll" ref={panel}>
+        {onShop && !page && <details open>
+          <summary><strong>Shop on homepage</strong></summary>
+          <p>Categories follow your CatShare catalogue. Set prices and offers on each product.</p>
+          {(Object.keys(shelves) as Shelf[]).map(key=>{
+            const selected=pins(edits[key]);
+            return <details key={key} style={{padding:'8px 0'}}>
+              <summary>{shelves[key]} · {edits[key]==='off'?'Hidden':selected.length||'Auto'}</summary>
+              <label><input type="checkbox" checked={edits[key]!=='off'} onChange={e=>change(key,e.target.checked?undefined:'off')}/> Show section</label>
+              {key!=='offers' && edits[key]!=='off' && <>
+                <p>{key==='best'?'Auto uses Bestseller badges.':'Auto uses New badges or creation dates.'} Or pick up to 12 in display order.</p>
+                {!!selected.length && <button onClick={()=>change(key)}>Reset to auto</button>}
+                <div style={{maxHeight:190,overflowY:'auto'}}>{catalogue.products.map(x=>{
+                  const i=selected.indexOf(x.id);
+                  return <label key={x.id} style={{display:'block',padding:'5px 0'}}><input type="checkbox" checked={i>=0} disabled={i<0&&selected.length>=12} onChange={()=>{
+                    const next=i<0?[...selected,x.id]:selected.filter(id=>id!==x.id);
+                    change(key,next.length?JSON.stringify(next):undefined);
+                  }}/>{i>=0?' '+(i+1)+'. ':' '}{x.name}</label>
+                })}</div>
+              </>}
+            </details>
+          })}
+        </details>}
         <p>Click text or a photo on the page to edit it. Switch to Preview to follow links.</p>
         <select aria-label="Choose content" value={selected} onChange={e => {
           const item = binding?.fields.find(f => f.key === e.target.value);
@@ -193,12 +216,11 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
       </div>}
     </aside>}
     <div className="blush-stage"><div style={{height:'100%', width, maxWidth:'100%', margin:'auto'}}>
-      {shopOpen && storeId && <Suspense fallback={<p>Opening collection…</p>}>
-        <ShopPreview blushPreview={{ catalogue, id: storeId, slug: storeSlug || '', close: () => onCloseShop?.() }} />
-      </Suspense>}
-      <div style={{ height:'100%', display:shopOpen ? 'none' : 'block' }}>
-      <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />
-      </div>
+      {onShop && storeId ? <Suspense fallback={<p>Opening collection…</p>}>
+        <ShopPreview blushPreview={{ catalogue, id: storeId, slug: storeSlug || '', close: () => onCloseShop?.(), open:!!shopOpen,
+          site:{preview:true,page,edits,onBind:bind,onShop,onPage:next=>{onCloseShop?.();choosePage(next)}} }} />
+      </Suspense> :
+      <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />}
     </div></div>
   </div>;
 }

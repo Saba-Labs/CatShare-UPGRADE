@@ -1,3 +1,4 @@
+import { pins } from './shelves.ts';
 import { brandPages } from './policy.ts';
 
 export type Edits = Record<string, string>;
@@ -20,6 +21,7 @@ export function parseDraft(source: string): Edits {
   if (draft.version !== 'blush-1' || !draft.edits || typeof draft.edits !== 'object' || Array.isArray(draft.edits)) throw Error('Choose a Blush draft.');
   for (const [key, value] of Object.entries(draft.edits)) {
     if (typeof value !== 'string') throw Error('Invalid value.');
+    if (['arrivals','best','offers'].includes(key) && (value==='off'||(key!=='offers'&&pins(value).length))) continue;
     if (key === 'order' && orderFor(value).join(',') === value) continue;
     if (/^hide[13456]$/.test(key) && value === 'yes') continue;
     const parts = /^(\d+):(text|img|alt)(\d+)$/.exec(key);
@@ -62,7 +64,7 @@ export function bindContent(doc: Document, page: string) {
       }
     }
     if (sections.length !== blocks.length) return;
-    const nextOrder = orderFor(edits.order);
+    const nextOrder = orderFor(edits.order || (main.querySelector('.bs-home') ? '0,2,1,3,4,5,6' : undefined));
     if (nextOrder.join() !== lastOrder && (lastOrder || edits.order)) {
       nextOrder.forEach(i => main.appendChild(sections[i]));
     }

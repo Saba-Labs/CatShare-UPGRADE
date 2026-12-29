@@ -52,3 +52,14 @@ test('draft import refuses scripts, unknown fields, invalid assets and broken se
     assert.throws(() => parseDraft(JSON.stringify({ version:'blush-1', edits })));
   }
 });
+
+import { chooseShelves } from '../src/urbanKid/shelves.ts';
+test('Blush shelves respect catalogue scope, manual order, badges and actual discounts',()=>{
+  const products=[{id:'1',badge:'Best Seller'},{id:'2',badge:'New Arrival'},{id:'3'}];
+  const auto=chooseShelves(products,{},p=>p.id==='3');
+  assert.deepEqual(auto,{best:[products[0]],arrivals:[products[1]],offers:[products[2]]});
+  const edits={best:'["3","unlisted","1"]',arrivals:'off',offers:'off'};
+  assert.deepEqual(parseDraft(JSON.stringify({version:'blush-1',edits})),edits);
+  assert.deepEqual(chooseShelves(products,edits,()=>true),{best:[products[2],products[0]],arrivals:[],offers:[]});
+  assert.deepEqual(chooseShelves(products.slice(2),{},()=>false).best,[]);
+});

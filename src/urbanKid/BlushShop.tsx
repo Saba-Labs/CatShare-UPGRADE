@@ -5,14 +5,17 @@ import type { ProductVariantGroup } from '../utils/productVariants';
 import { getCats } from '../components/Storefront/storefrontOrderHelpers';
 import { getProductImageUrls } from '../utils/productImages';
 import { buildUpiPaymentUrl } from '../utils/upiPayment';
-import { loadBlush } from './access';
-import './BlushShop.css';
+import { createPortal } from 'react-dom';
+import { useLayoutEffect, useMemo } from 'react';
+import BrandSite, { type SiteProps } from './BrandSite';
+import { chooseShelves, shelves, type Shelf } from './shelves';
+import css from './BlushShop.css?inline';
 
 type Field = 'name'|'code'|'phone'|'street'|'city'|'state'|'pin'|'note'|'gift'|'coupon';
 type Page = 'list'|'detail'|'bag'|'address'|'review'|'done';
 type Method = 'cod'|'upi'|'prepaid';
 interface Props {
-  sid:string; preview:boolean; home:()=>void; products:Product[]; loading:boolean;
+  site:SiteProps; open:boolean; enter:()=>void; sid:string; preview:boolean; home:()=>void; products:Product[]; loading:boolean;
   initialProduct?:string; categories:string[]; symbol:string;
   data:(p:Product)=>{price:number;priceUnit?:string;listPrice?:number;showOffer:boolean;priceFrom?:boolean;
     minQty:number;step:number;qty:number;selection:Record<string,string>;groups:ProductVariantGroup[];
@@ -28,7 +31,7 @@ interface Props {
 }
 function Picture({src,name}:{src?:string;name:string}) {
   const [failed,setFailed]=useState('');
-  return src && src!==failed ? <img src={src} alt={name} onError={()=>setFailed(src)}/> : <span className="bs-fallback">{name.slice(0,1)}</span>;
+  return src && src!==failed ? <img loading="lazy" src={src} alt={name} onError={()=>setFailed(src)}/> : <span className="bs-fallback">{name.slice(0,1)}</span>;
 }
 export default function BlushShop(p:Props) {
   const [page,go]=useState<Page>('list');
@@ -37,29 +40,64 @@ export default function BlushShop(p:Props) {
   const [filter,setFilter]=useState('');
   const [query,search]=useState('');
   const [order,sort]=useState('');
-  const [identity,setIdentity]=useState({icon:'',name:'',fonts:''});
-  const root=useRef<HTMLDivElement>(null);
+  const [slots,mount]=useState<{doc:Document;shop:HTMLElement;bag:HTMLElement;home?:HTMLElement}>();
+  const [shelf,setShelf]=useState<Shelf>();
+  const previous=useRef(0);
   const opened=useRef(false);
   const [locked,lock]=useState(false);
   const stage=p.success?'done':page;
+  const featured=useMemo(()=>chooseShelves(p.products,p.site.edits||{},x=>{
+    const d=p.data(x);
+    return !!(d.showOffer && d.listPrice && d.listPrice>d.price);
+  }),[p.products,p.site.edits,p.data]);
+  const groups=new Map<string,Product>();
+  for(const x of p.products) for(const c of getCats(x)) if(c&&!groups.has(c))groups.set(c,x);
+  const categories=Array.from(new Set([...p.categories,...groups.keys()])).filter(c=>groups.has(c));
   useEffect(()=>{if(p.initialProduct && !opened.current){opened.current=true;pick(p.initialProduct);go('detail')}},[p.initialProduct]);
-  useEffect(()=>{root.current?.scrollTo(0,0)},[stage,id]);
-  useEffect(()=>{
-    let active=true;
-    loadBlush(p.sid,p.preview).then(render=>{
-      if(!active)return;
-      const html=render('home');
-      const logo=html.match(/<a class="brand"[^>]*>(.*?)<\/a>/)?.[1] || '';
-      const urls=Array.from(logo.matchAll(/src="(data:image[^"]+)"/g),m=>m[1]);
-      const fonts=(html.match(/@font-face\{[^}]+\}/g)||[]).join('').replace(/font-family:DM;/g, 'font-family:BlushDM;').replace(/font-family:Fraunces;/g, 'font-family:BlushSerif;');
-      setIdentity({icon:urls[0],name:urls[1],fonts});
-    }).catch(()=>{});
-    return ()=>{active=false};
-  },[p.sid,p.preview]);
+  useLayoutEffect(()=>{
+    if(!slots)return;
+    const {doc,shop}=slots;
+    const main=doc.querySelector('main')!;
+    main.hidden=p.open;
+    shop.hidden=!p.open;
+    doc.body.classList.toggle('shopping',p.open);
+    for(const a of doc.querySelectorAll<HTMLAnchorElement>('header a, #mobile a')){
+      if(a.textContent?.trim()==='Collections') {
+        if(p.open)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+      } else if(p.open && a.hasAttribute('aria-current')){
+        a.dataset.restoreCurrent='1';a.removeAttribute('aria-current');
+      } else if(!p.open && a.dataset.restoreCurrent)a.setAttribute('aria-current','page');
+    }
+    if(p.open)doc.defaultView?.scrollTo({top:0,behavior:'instant'});
+    else {go('list');doc.defaultView?.scrollTo({top:previous.current,behavior:'instant'});previous.current=0}
+  },[slots,p.open,stage,id,p.site.page]);
+  function enter(next:Page) {
+    if(busy)return;
+    if(p.success)p.reset();
+    if(!p.open){previous.current=slots?.doc.defaultView?.scrollY||0;p.enter()}
+    go(next);
+  }
+  function browse(c='',key?:Shelf){
+    search('');sort('');setFilter(c);setShelf(key);enter('list');
+    slots?.doc.defaultView?.scrollTo({top:0,behavior:'instant'});
+  }
+  function bind(binding:Parameters<NonNullable<SiteProps['onBind']>>[0]){
+    const {doc}=binding;
+    p.site.onBind?.(binding);
+    const style=doc.createElement('style');style.textContent=css;doc.head.append(style);
+    const shop=doc.createElement('div');
+    shop.setAttribute('role','main');
+    doc.querySelector('main')!.after(shop);
+    const bag=doc.createElement('div');bag.className='bs-bag';
+    doc.querySelector('.head-inner .burger')!.before(bag);
+    const home=doc.getElementById('categories') || undefined;
+    if(home){home.replaceChildren();home.className='shell bs-home';binding.apply(p.site.edits||{})}
+    mount({doc,shop,bag,home});
+  }
   const money=(n:number)=>p.symbol+n.toLocaleString('en-IN',{maximumFractionDigits:2});
   const count=p.lines.reduce((s,l)=>s+l.quantity,0);
   const product=p.products.find(x=>x.id===id);
-  const items=p.products.filter(x=>(!filter||getCats(x).includes(filter)) &&
+  const items=(shelf?featured[shelf]:p.products).filter(x=>(!filter||getCats(x).includes(filter)) &&
     [x.name,x.subtitle,...getCats(x)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   if(order)items.sort((a,b)=>(p.data(a).price-p.data(b).price)*(order==='low'?1:-1));
   const busy=locked||p.busy;
@@ -120,24 +158,47 @@ export default function BlushShop(p:Props) {
     try{await p.submit?.()}finally{lock(false)}
   };
   const title=stage==='bag'?'Your bag':stage==='address'?'Your details':'Review your order';
-  return <div ref={root} className={'bs-shop '+(p.preview?'bs-preview':'bs-live')}>
-    <style>{identity.fonts}</style>
-    <header><button disabled={busy} onClick={back}>{stage==='list'?'← Home':'← Back'}</button>
-      <button className="bs-logo" disabled={busy} onClick={p.home}>{identity.name?<><img src={identity.icon} alt=""/><img src={identity.name} alt="urbanKID"/></>:'urbanKID'}</button>
-      <button disabled={busy||stage==='done'} onClick={()=>go('bag')}>Bag ({count})</button>
-    </header>
+  function card(x:Product){
+    const d=p.data(x);
+    return <button key={x.id} className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
+      <div className="bs-photo"><Picture src={d.src} name={x.name}/>
+        {d.complete&&!d.inStock?<b>Sold out</b>:d.showOffer&&!!d.listPrice&&d.listPrice>d.price?<b>Sale</b>:null}<span>↗</span></div>
+      <strong>{x.name}</strong>{price(x)}</button>
+  }
+  const heading=(name:string,key?:Shelf)=><div className="bs-between"><h2>{name}</h2><button onClick={()=>browse('',key)}>View all ↗</button></div>;
+  return <>
+    <BrandSite {...p.site} storeId={p.sid} showProducts onBind={bind} onShop={()=>browse()}/>
+    {slots&&createPortal(<button disabled={busy} aria-label={'Shopping bag, '+count+' items'} onClick={()=>enter('bag')}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4"/></svg>{count>0&&<b>{count}</b>}</button>,slots.bag)}
+    {slots?.home&&createPortal(<div className="bs-shop">
+      {p.loading?<p role="status">Loading collection…</p>:<>
+        {heading(categories.length?'Shop by Category':'Shop the Collection')}
+        {categories.length>0&&<div className="bs-cats">{categories.map(c=>{
+          const x=groups.get(c)!;
+          return <button key={c} onClick={()=>browse(c)}><div><Picture src={p.data(x).src} name={c}/></div>{c}</button>
+        })}</div>}
+        {(Object.keys(shelves) as Shelf[]).map(key=>featured[key].length>0&&<section key={key}>
+          {heading(shelves[key],key)}<div className="bs-grid">{featured[key].slice(0,4).map(card)}</div>
+        </section>)}
+        {!Object.values(featured).some(list=>list.length)&&p.products.length>0&&<section>
+          {heading('Explore the Collection')}<div className="bs-grid">{p.products.slice(0,4).map(card)}</div></section>}
+        {!p.products.length&&<p>Our next collection is coming soon.</p>}
+      </>}
+    </div>,slots.home)}
+    {slots&&p.open&&createPortal(<div className="bs-shop">
     {p.preview&&<div className="bs-test">Preview only · Orders and payments are simulated</div>}
-    <main>
+    <div className="bs-content">
+    <div className="bs-between"><button disabled={busy} onClick={back}>{stage==='list'?'← Home':'← Back'}</button>
+      {stage!=='done'&&<button disabled={busy} onClick={()=>go('bag')}>Bag ({count})</button>}</div>
     {stage==='list'?<>
-      <div className="bs-hero"><small>THE URBANKID COLLECTION</small><h1>Little everyday favourites</h1>
+      <div className="bs-hero"><small>THE URBANKID COLLECTION</small><h1>{shelf?shelves[shelf]:filter||'Little everyday favourites'}</h1>
         <div className="bs-search"><input aria-label="Find products" type="search" placeholder="Search the collection" value={query} onChange={e=>search(e.target.value)}/>
         <select aria-label="Sort products" value={order} onChange={e=>sort(e.target.value)}><option value="">Featured</option><option value="low">Price ↑</option><option value="high">Price ↓</option></select></div>
       </div>
-      <div className="bs-row">{['',...p.categories].map(c=><button key={c} aria-pressed={c===filter} onClick={()=>setFilter(c)}>{c||'All'}</button>)}</div>
-      {p.loading?<p role="status">Loading collection…</p>:!items.length?<p>No items found. <button onClick={()=>{search('');setFilter('')}}>Clear filters</button></p>:
-      <div className="bs-grid">{items.map(x=><button key={x.id} className="bs-card" onClick={()=>{pick(x.id);setPhoto('');go('detail')}}>
-        <div className="bs-photo"><Picture src={p.data(x).src} name={x.name}/><span>↗</span></div>
-        <strong>{x.name}</strong>{price(x)}</button>)}</div>}
+      <div className="bs-row">{(Object.keys(shelves) as Shelf[]).map(k=>featured[k].length>0&&<button key={'s-'+k} aria-pressed={shelf===k} onClick={()=>browse('',k)}>{shelves[k]}</button>)}
+        {['',...categories].map(c=><button key={c} aria-pressed={!shelf&&c===filter} onClick={()=>{setShelf(undefined);setFilter(c)}}>{c||'All'}</button>)}</div>
+      {p.loading?<p role="status">Loading collection…</p>:!items.length?<p>No items found. <button onClick={()=>browse()}>Clear filters</button></p>:
+      <div className="bs-grid">{items.map(card)}</div>}
     </>:stage==='detail'?(product?detail(product):<button onClick={()=>go('list')}>Return to collection</button>):
     stage==='done'?<section className="bs-hero"><h1>{p.preview?'Preview complete':'Thank you for your order'}</h1>
       {p.preview?<p>No order was sent or payment taken.</p>:<>
@@ -163,7 +224,8 @@ export default function BlushShop(p:Props) {
           {stage==='bag'?'Continue to details →':stage==='address'?'Review order →':busy?'Placing order…':p.preview?'Simulate order':'Place order · '+money(p.totals.grandTotal)}</button>
       </div>
     </div>}
-    </main>
-    {count>0&&stage==='list'&&<footer><button className="bs-primary" onClick={()=>go('bag')}>View bag · {count} · {money(p.totals.subtotal)} →</button></footer>}
-  </div>
+    </div>
+    {count>0&&stage==='list'&&<div className="bs-sticky"><button className="bs-primary" onClick={()=>go('bag')}>View bag · {count} · {money(p.totals.subtotal)} →</button></div>}
+  </div>,slots.shop)}
+  </>
 }
