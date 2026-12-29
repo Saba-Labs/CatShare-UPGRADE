@@ -39,3 +39,15 @@ test('private preview resolves every page offline', { skip: !process.env.BLUSH_T
     assert.ok(html.includes('<script>'), page);
   }
 });
+
+import { parseDraft, orderFor } from '../src/urbanKid/edits.ts';
+test('draft export and re-import preserves page edits and section order', () => {
+  const edits = { '0:text0': 'For little ones', '1:alt0': 'Muslin weave', order: '0,2,1,3,4,6,5', hide3: 'yes' };
+  assert.deepEqual(parseDraft(JSON.stringify({ version: 'blush-1', edits })), edits);
+  assert.deepEqual(orderFor(edits.order), [0,2,1,3,4,6,5]);
+});
+test('draft import refuses scripts, unknown fields, invalid assets and broken section order', () => {
+  for (const edits of [{ products: true }, { '0:img1': 'javascript:alert(1)' }, { '0:img0': 'data:image/svg+xml;base64,YQ==' }, { order: '0,1,2,3,4,4,5' }, { hide2:'yes' }, { '11:text1':'extra' }]) {
+    assert.throws(() => parseDraft(JSON.stringify({ version:'blush-1', edits })));
+  }
+});

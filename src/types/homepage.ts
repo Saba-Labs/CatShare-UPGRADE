@@ -734,7 +734,7 @@ export type WebsiteActiveTemplateId =
 
 export interface WebsiteModeConfig {
   /** Store-specific overlay. Preserve the regular editor layout when switching back. */
-  urbanKid?: { products: boolean };
+  urbanKid?: { products: boolean; edits?: Record<string, string> };
   siteSettings: WebsiteSiteSettings;
   seo?: WebsiteSeoSettings;
   /** Last applied website template (colors, footer, collection/product layouts). */

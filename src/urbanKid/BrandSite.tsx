@@ -1,8 +1,12 @@
+import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { brandPages } from './policy';
 
 interface Props {
+  edits?: Edits;
+  onBind?: (binding: Binding) => void;
+  onPage?: (page: string) => void;
   localPage?: (name: string) => string;
   page?: string;
   base?: string;
@@ -12,14 +16,16 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
   const [retry, setRetry] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const jump = useRef(false);
-  const current = preview ? sample : page;
+  const current = preview && !onPage ? sample : page;
+  const binding = useRef<Binding | null>(null);
+  useEffect(() => { binding.current?.apply(edits || {}); }, [edits]);
   const navigate = useNavigate();
   const location = useLocation();
   const prefix = base.replace(/\/$/, '');
@@ -41,7 +47,7 @@ export default function BrandSite({ localPage, page = '', base = '/', preview = 
         if (!response.ok || !body.includes('<main id="content">') || !body.includes('/themes/urbankid/site.js')) {
           throw new Error('Missing theme document');
         }
-        if (!controller.signal.aborted) setHtml(body);
+        if (!controller.signal.aborted) setHtml(body.replace("img-src 'self'", "img-src data: 'self'"));
       })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
@@ -60,6 +66,9 @@ export default function BrandSite({ localPage, page = '', base = '/', preview = 
   function ready() {
     const doc = frame.current?.contentDocument;
     if (!doc || !doc.querySelector('main')) return;
+    binding.current = bindContent(doc, current);
+    binding.current.apply(edits || {});
+    onBind?.(binding.current);
     if (!preview) document.title = doc.title;
     if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
     for (const a of doc.querySelectorAll('a[href]')) {
@@ -87,7 +96,7 @@ export default function BrandSite({ localPage, page = '', base = '/', preview = 
         event.preventDefault();
         if (!preview) navigate(url);
         const next = categories ? '' : path.replace(/^\/|\/$/g, '');
-        if (preview) setSample(next);
+        if (preview) (onPage || setSample)(next);
         if (categories && preview && next !== current) {
           jump.current = true;
         }

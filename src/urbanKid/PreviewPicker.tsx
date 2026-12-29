@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { canPreview, openPrivatePackage } from './privatePreview';
-import BrandSite from './BrandSite';
+import BrandEditor from './BrandEditor';
 
 export default function PreviewPicker({ storeId }: { storeId: string }) {
   const [allowed, setAllowed] = useState(false);
@@ -29,14 +29,14 @@ export default function PreviewPicker({ storeId }: { storeId: string }) {
 
   return (
     <div style={{ padding: '9px 18px', color: '#322337', background: '#ffedf1', fontSize: 14 }}>
-      <label>Preview urbanKID · Blush{' '}
+      <label>Edit urbanKID · Blush{' '}
         <input type="file" accept=".zip" onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';
           if (file) void preview(file);
         }} />
       </label>
-      <span role="status">{status || 'Local preview only. No upload or publishing.'}</span>
+      <span role="status">{status || 'Local draft only. Download your edits before closing.'}</span>
       <dialog ref={modal} aria-label="Private urbanKID preview" onClose={() => setPages(null)}
         style={{ width: '96vw', height: '94vh', margin: 'auto', padding: 0, border: 0, borderRadius: 14, background: '#ece8eb' }}>
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -47,9 +47,7 @@ export default function PreviewPicker({ storeId }: { storeId: string }) {
             </select>
             <button type="button" style={{ marginLeft: 'auto' }} onClick={() => modal.current?.close()}>Close preview</button>
           </div>
-          <div style={{ flex: 1, minHeight: 0, width, maxWidth: '100%', margin: 'auto' }}>
-            {pages && <BrandSite preview localPage={pages} />}
-          </div>
+          {pages && <BrandEditor width={width} localPage={pages} />}
         </div>
       </dialog>
     </div>

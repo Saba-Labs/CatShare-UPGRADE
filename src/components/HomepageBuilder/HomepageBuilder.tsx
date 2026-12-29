@@ -59,7 +59,7 @@ import { BuilderMediaProvider } from './media/BuilderMediaContext';
 import { BuilderCatalogueProvider } from './catalogue/BuilderCatalogueContext';
 import CookThemeWizard from './CookThemeWizard';
 import PreviewPicker from '../../urbanKid/PreviewPicker';
-import BrandSite from '../../urbanKid/BrandSite';
+import BrandEditor from '../../urbanKid/BrandEditor';
 import { isBrandStore } from '../../urbanKid/policy';
 import './HomepageBuilder.css';
 
@@ -808,15 +808,15 @@ export default function HomepageBuilder({
           </label>
           {brand && <>
             <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
-              onChange={e => updateWebsiteConfig({ urbanKid: { products: e.target.checked } })} /> Show CatShare products</label>
+              onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
             <small>{brand.products === true ? 'Publishing opens the live catalogue from Collections. Preview shows categories only.' : 'Brand pages only. Products and checkout are hidden.'}</small>
           </>}
         </div>
       )}
       {brand ? (
-        <main style={{ flex: 1, minHeight: 0, width: '100%', margin: '0 auto', maxWidth: viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : '100%' }}>
-          <BrandSite preview />
-        </main>
+        <BrandEditor preview={showPreview} edits={brand.edits || {}}
+          width={viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'}
+          onChange={edits => updateWebsiteConfig({ urbanKid: { ...brand, edits } })} />
       ) : showPreview ? (
         <div className={`sites-editor-body ${viewportClassName}`}>
           <main className={`sites-canvas-area ${viewportClassName}`}>
