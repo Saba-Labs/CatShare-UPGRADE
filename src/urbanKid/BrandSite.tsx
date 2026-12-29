@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { brandPages } from './policy';
+
+interface Props {
+  page?: string;
+  base?: string;
+  preview?: boolean;
+  showProducts?: boolean;
+}
+
+// Keep original typography, document scrolling, media queries and scripts isolated from the app.
+// Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
+export default function BrandSite({ page = '', base = '/', preview = false, showProducts = false }: Props) {
+  const [sample, setSample] = useState('');
+  const [failure, setFailure] = useState(false);
+  const [html, setHtml] = useState('');
+  const [retry, setRetry] = useState(0);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const jump = useRef(false);
+  const current = preview ? sample : page;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const prefix = base.replace(/\/$/, '');
+  const anchor = preview ? '' : location.hash;
+
+  useEffect(() => {
+    if (!brandPages.includes(current)) return;
+    const controller = new AbortController();
+    setFailure(false);
+    setHtml('');
+    const name = current.split('/').join('-') || 'home';
+    fetch('/themes/urbankid/' + name + '.txt', { signal: controller.signal })
+      .then(async response => {
+        const body = await response.text();
+        if (!response.ok || !body.includes('<main id="content">') || !body.includes('/themes/urbankid/site.js')) {
+          throw new Error('Missing theme document');
+        }
+        if (!controller.signal.aborted) setHtml(body);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailure(true); });
+    return () => controller.abort();
+  }, [current, retry]);
+
+  useEffect(() => {
+    if (anchor === '#categories') frame.current?.contentDocument?.getElementById('categories')?.scrollIntoView();
+  }, [anchor]);
+
+  useEffect(() => {
+    if (preview) return;
+    const original = document.title;
+    return () => { document.title = original; };
+  }, [preview]);
+
+  function ready() {
+    const doc = frame.current?.contentDocument;
+    if (!doc || !doc.querySelector('main')) return;
+    if (!preview) document.title = doc.title;
+    if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const path = a.getAttribute('href') || '';
+      if (path.startsWith('#')) {
+        a.addEventListener('click', event => {
+          event.preventDefault();
+          doc.getElementById(path.slice(1))?.scrollIntoView();
+        });
+        continue;
+      }
+      if (!path.startsWith('/')) {
+        if (path.startsWith('https://')) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener');
+        }
+        continue;
+      }
+      const shop = path === '/collections/all';
+      const categories = shop && (!showProducts || preview);
+      const url = prefix + (categories ? '/#categories' : path);
+      a.setAttribute('href', url);
+      a.setAttribute('target', '_top');
+      a.addEventListener('click', event => {
+        event.preventDefault();
+        if (!preview) navigate(url);
+        const next = categories ? '' : path.replace(/^\/|\/$/g, '');
+        if (preview) setSample(next);
+        if (categories && preview && next !== current) {
+          jump.current = true;
+        }
+        if (next === current) {
+          if (categories) doc.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+          else doc.defaultView?.scrollTo(0, 0);
+        }
+      });
+    }
+    if (jump.current) {
+      doc.getElementById('categories')?.scrollIntoView();
+      jump.current = false;
+    }
+  }
+
+  if (failure) return <div role="alert" style={{ padding: 32 }}>
+    Unable to load urbanKID. <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>
+  </div>;
+  if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
+  return <iframe ref={frame} title="urbanKID" srcDoc={html} onLoad={ready}
+    style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
+      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} />;
+}

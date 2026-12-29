@@ -72,7 +72,8 @@ async function fetchHomepageConfigFromCloud(storeId: string): Promise<HomepageCo
 
 /** Public storefront: always load published (live) layout from Supabase — never localStorage. */
 export async function getPublishedHomepageConfig(
-  storeId: string
+  storeId: string,
+  throwOnError = false
 ): Promise<Pick<HomepageConfig, 'publishedLayout' | 'publishedAt' | 'layout'> | null> {
   if (!isPersistedStoreId(storeId)) return null;
 
@@ -96,7 +97,8 @@ export async function getPublishedHomepageConfig(
         layout: data.layout as HomepageLayout,
       };
     });
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return null;
   }
 }

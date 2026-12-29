@@ -58,6 +58,8 @@ import PreviewPane from './PreviewPane';
 import { BuilderMediaProvider } from './media/BuilderMediaContext';
 import { BuilderCatalogueProvider } from './catalogue/BuilderCatalogueContext';
 import CookThemeWizard from './CookThemeWizard';
+import BrandSite from '../../urbanKid/BrandSite';
+import { isBrandStore } from '../../urbanKid/policy';
 import './HomepageBuilder.css';
 
 interface HomepageBuilderProps {
@@ -727,6 +729,9 @@ export default function HomepageBuilder({
       : state.layout.websiteConfig?.pages.custom?.find((p) => p.id === editingPageId)?.title || 'Page';
   const viewportClassName = `viewport-${viewport}`;
 
+  const eligible = isBrandStore(storeId);
+  const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
+
   if (!responsiveState.canEdit) {
     return <BuilderMobileGate onClose={onClose} />;
   }
@@ -764,7 +769,7 @@ export default function HomepageBuilder({
         isSaving={state.isDirty && !isPublishing}
         isPublishing={isPublishing}
         error={state.error}
-        pageLabel={editingPageLabel}
+        pageLabel={brand ? 'urbanKID' : editingPageLabel}
         viewport={viewport}
         publishedAt={config?.publishedAt}
         hasUnpublishedChanges={hasUnpublishedChanges}
@@ -789,7 +794,28 @@ export default function HomepageBuilder({
         </div>
       )}
 
-      {showPreview ? (
+      {eligible && !showPreview && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, padding: '10px 18px', background: '#ffedf1', color: '#322337', fontSize: 14 }}>
+          <label>Private theme{' '}
+            <select style={{ borderRadius: 8, padding: 6, background: 'white', color: '#322337' }}
+              value={brand ? 'brand' : 'standard'} disabled={isPublishing}
+              onChange={e => updateWebsiteConfig({ urbanKid: e.target.value === 'brand' ? { products: false } : undefined })}>
+              <option value="standard">Current CatShare layout</option>
+              <option value="brand">urbanKID · Blush</option>
+            </select>
+          </label>
+          {brand && <>
+            <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
+              onChange={e => updateWebsiteConfig({ urbanKid: { products: e.target.checked } })} /> Show CatShare products</label>
+            <small>{brand.products === true ? 'Publishing opens the live catalogue from Collections. Preview shows categories only.' : 'Brand pages only. Products and checkout are hidden.'}</small>
+          </>}
+        </div>
+      )}
+      {brand ? (
+        <main style={{ flex: 1, minHeight: 0, width: '100%', margin: '0 auto', maxWidth: viewport === 'mobile' ? 390 : viewport === 'tablet' ? 768 : '100%' }}>
+          <BrandSite preview />
+        </main>
+      ) : showPreview ? (
         <div className={`sites-editor-body ${viewportClassName}`}>
           <main className={`sites-canvas-area ${viewportClassName}`}>
             <PreviewPane layout={state.layout} />
