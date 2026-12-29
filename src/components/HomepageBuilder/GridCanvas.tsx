@@ -59,6 +59,7 @@ interface GridCanvasProps {
   onUpdateSectionLayout: (id: string, blockLayout: BlockLayout) => void;
   onReorderSections: (sections: HomepageSection[]) => void;
   onApplyTemplate?: (id: WebsiteTemplateId) => void;
+  onBlush?: () => void;
   onCookTheme?: () => void;
   onStartBlank?: () => void;
   themeHubMode?: boolean;
@@ -87,6 +88,7 @@ export default function GridCanvas({
   onReorderSections,
   onApplyTemplate,
   onStartBlank,
+  onBlush,
   onCookTheme,
   themeHubMode = false,
   blankStarted = false,
@@ -315,6 +317,7 @@ export default function GridCanvas({
             <TemplateGallery
               variant="full"
               onApply={onApplyTemplate!}
+              onBlush={onBlush}
               onCookTheme={onCookTheme}
               onStartBlank={onStartBlank}
             />

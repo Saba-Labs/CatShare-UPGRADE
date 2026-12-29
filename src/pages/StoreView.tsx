@@ -2517,7 +2517,7 @@ export default function StoreView() {
   if (brand) {
     const base = storeBasePath(slugForPath, dedicatedHost);
     const page = brandRoute(location.pathname, base, brand.products === true);
-    if (page !== null) return <BrandSite edits={brand.edits} base={base} page={page} showProducts={brand.products === true} />;
+    if (page !== null) return <BrandSite storeId={store.id} edits={brand.edits} base={base} page={page} showProducts={brand.products === true} />;
   }
 
   /* ── Social links ── */

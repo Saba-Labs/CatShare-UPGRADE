@@ -7,6 +7,7 @@ interface Props {
   edits?: Edits;
   onBind?: (binding: Binding) => void;
   onPage?: (page: string) => void;
+  storeId?: string;
   localPage?: (name: string) => string;
   page?: string;
   base?: string;
@@ -16,11 +17,12 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
   const [retry, setRetry] = useState(0);
+  const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const jump = useRef(false);
   const current = preview && !onPage ? sample : page;
@@ -41,17 +43,17 @@ export default function BrandSite({ edits, onBind, onPage, localPage, page = '',
       setHtml(localPage(name));
       return;
     }
-    fetch('/themes/urbankid/' + name + '.txt', { signal: controller.signal })
-      .then(async response => {
-        const body = await response.text();
-        if (!response.ok || !body.includes('<main id="content">') || !body.includes('/themes/urbankid/site.js')) {
-          throw new Error('Missing theme document');
-        }
-        if (!controller.signal.aborted) setHtml(body.replace("img-src 'self'", "img-src data: 'self'"));
-      })
+    if (!storeId) { setFailure(true); return; }
+    const key = storeId + '/' + preview;
+    if (loaded.current?.key !== key) {
+      loaded.current = { key, promise: import('./access').then(m => m.loadBlush(storeId, preview)) };
+    }
+    loaded.current.promise.then(render => {
+      if (!controller.signal.aborted) setHtml(render(name));
+    })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
-  }, [current, retry, preview, localPage]);
+  }, [current, retry, preview, localPage, storeId]);
 
   useEffect(() => {
     if (anchor === '#categories') frame.current?.contentDocument?.getElementById('categories')?.scrollIntoView();
@@ -113,7 +115,7 @@ export default function BrandSite({ edits, onBind, onPage, localPage, page = '',
   }
 
   if (failure) return <div role="alert" style={{ padding: 32 }}>
-    Unable to load urbanKID. <button type="button" onClick={() => setRetry(n => n + 1)}>Try again</button>
+    Unable to load urbanKID. <button type="button" onClick={() => { loaded.current = null; setRetry(n => n + 1); }}>Try again</button>
   </div>;
   if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
   return <iframe ref={frame} title="urbanKID" srcDoc={html} onLoad={ready}
