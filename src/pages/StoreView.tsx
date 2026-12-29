@@ -961,7 +961,7 @@ function SkeletonCard() {
    MAIN COMPONENT
 ───────────────────────────────────────────────────────────────────────────── */
 export default function StoreView({ blushPreview }: {
-  blushPreview?: { id: string; slug: string; close: () => void }
+  blushPreview?: { catalogue: {products:ProductWithCatalogueData[];loading:boolean;catalogueId:string;error:string|null;reload:()=>void}; id: string; slug: string; close: () => void }
 }) {
   const embedded = !!blushPreview;
   const navigate = useNavigate();
@@ -1052,7 +1052,8 @@ export default function StoreView({ blushPreview }: {
       });
   }, [store?.sellerUserId]);
 
-  const [allProducts, setAllProducts] = useState<ProductWithCatalogueData[]>([]);
+  const [cloudProducts, setAllProducts] = useState<ProductWithCatalogueData[]>([]);
+  const allProducts = blushPreview?.catalogue.products ?? cloudProducts;
   const [productsLoading, setProductsLoading] = useState(true);
   const [cartLines, setCartLines] = useState<OrderCartLine[]>([]);
   const [draftVariantSelections, setDraftVariantSelections] = useState<Record<string, Record<string, string>>>({});
@@ -1260,6 +1261,7 @@ export default function StoreView({ blushPreview }: {
 
   useEffect(() => {
     if (!store?.sellerUserId) return;
+    if (embedded) return;
     if (hideCatalogue || store.isLive === false || store.maintenanceMode === true) {
       setAllProducts([]);
       setProductsLoading(false);
@@ -1398,8 +1400,8 @@ export default function StoreView({ blushPreview }: {
   }, [store?.id]);
 
   const listingCatalogueId = useMemo(
-    () => resolveListingCatalogueId(store?.catalogueId),
-    [store?.catalogueId]
+    () => resolveListingCatalogueId(blushPreview?.catalogue.catalogueId || store?.catalogueId),
+    [blushPreview?.catalogue.catalogueId, store?.catalogueId]
   );
   const behavior = useMemo(
     () => resolveStoreBehaviorSettings(store?.behaviorSettings),
@@ -1507,6 +1509,8 @@ export default function StoreView({ blushPreview }: {
       listingCatalogueId
     );
 
+    // A seller may inspect unavailable styles in the draft. Stock still gates the bag.
+    if (embedded) return scoped;
     const enabledInStock = scoped.filter(productInStockForStore);
 
     let listed = enabledInStock;
@@ -2403,6 +2407,7 @@ export default function StoreView({ blushPreview }: {
   const displayEmail = store?.sellerEmail?.trim();
   if (blushPreview) {
     if (storeLoading) return <p role="status">Opening the collection…</p>;
+    if (blushPreview.catalogue.error) return <p role="alert">Could not load the catalogue. <button onClick={blushPreview.catalogue.reload}>Retry</button></p>;
     if (!store || !assigned || store.id !== blushPreview.id || store.isLive === false ||
       store.maintenanceMode || (store.passwordProtected && !passwordUnlocked)) {
       return <div role="status">Catalogue unavailable for this store. <button type="button" onClick={blushPreview.close}>Back to page</button></div>;
@@ -2536,7 +2541,7 @@ export default function StoreView({ blushPreview }: {
     if (page !== null) return <BrandSite storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
     return <BlushShop key={store.id} sid={store.id} preview={embedded}
       home={blushPreview?.close ?? goToStoreHome}
-      products={storeProducts} loading={productsLoading}
+      products={storeProducts} loading={blushPreview?.catalogue.loading ?? productsLoading}
       initialProduct={findProductByHandle(storeProducts, parseStorefrontProductHandle(location.pathname, dedicatedHost) || '')?.id}
       categories={availableCategories} symbol={currencySymbol}
       data={product => {

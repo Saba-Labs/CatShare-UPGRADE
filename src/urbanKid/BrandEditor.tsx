@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useBuilderCatalogue } from '../components/HomepageBuilder/catalogue/BuilderCatalogueContext';
 import BrandSite from './BrandSite';
 import { brandPages } from './policy';
 import { type Binding, type Edits, type Field, blocks, maxDraft, orderFor, pageNames, parseDraft, validPhoto } from './edits';
@@ -34,6 +35,7 @@ async function photoData(file: File) {
 }
 
 export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, storeId, localPage, edits: external, onChange, width, preview }: Props) {
+  const catalogue = useBuilderCatalogue();
   const [local, setLocal] = useState<Edits>({});
   const edits = external ?? local;
   const [page, setPage] = useState('');
@@ -132,6 +134,10 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
       <select aria-label="Edit page" value={page} onChange={e => { onCloseShop?.(); choosePage(e.target.value); }}>
         {brandPages.map((slug,i) => <option key={slug} value={slug}>{pageNames[i]}</option>)}
       </select>
+      {shopOpen && <div className="blush-scroll"><h3>Shopping preview</h3>
+        <p>Try a size, change quantities and review an order. No orders or payments will be sent.</p>
+        <button onClick={onCloseShop}>Back to website</button>
+      </div>}
       {editing && <div className="blush-scroll" ref={panel}>
         <p>Click text or a photo on the page to edit it. Switch to Preview to follow links.</p>
         <select aria-label="Choose content" value={selected} onChange={e => {
@@ -188,7 +194,7 @@ export default function BrandEditor({ storeSlug, shopOpen, onCloseShop, onShop, 
     </aside>}
     <div className="blush-stage"><div style={{height:'100%', width, maxWidth:'100%', margin:'auto'}}>
       {shopOpen && storeId && <Suspense fallback={<p>Opening collection…</p>}>
-        <ShopPreview blushPreview={{ id: storeId, slug: storeSlug || '', close: () => onCloseShop?.() }} />
+        <ShopPreview blushPreview={{ catalogue, id: storeId, slug: storeSlug || '', close: () => onCloseShop?.() }} />
       </Suspense>}
       <div style={{ height:'100%', display:shopOpen ? 'none' : 'block' }}>
       <BrandSite onShop={onShop} storeId={storeId} preview localPage={localPage} edits={edits} page={page} onPage={choosePage} onBind={bind} />

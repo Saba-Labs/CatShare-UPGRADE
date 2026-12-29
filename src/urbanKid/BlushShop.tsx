@@ -72,7 +72,7 @@ export default function BlushShop(p:Props) {
   const price=(x:Product)=>{
     const d=p.data(x);
     return <div className="bs-price">{d.priceFrom && !d.complete?'From ':''}{money(d.price)}
-      {d.priceUnit && d.priceUnit!=='None' && <small> / {d.priceUnit}</small>}
+      {d.priceUnit && d.priceUnit!=='None' && <small> / {d.priceUnit.replace(/^\/\s*/, '')}</small>}
       {d.showOffer && !!d.listPrice && d.listPrice>d.price && <del>{money(d.listPrice)}</del>}</div>
   };
   const stepper=(qty:number,adjust:(n:number)=>void,limit=false)=><div className="bs-step">
