@@ -1,0 +1,19 @@
+.blush-work{display:flex;flex:1;min-height:0;height:100%;width:100%;background:#eee9ec}
+.blush-panel{box-sizing:border-box;display:flex;flex-direction:column;width:302px;gap:10px;padding:14px;background:#fff;color:#382135;border-right:1px solid #e5dfe1;font:14px/1.4 system-ui,sans-serif;text-align:left}
+.blush-panel :is(button,select,textarea,input[type=text]){font:inherit;color:inherit;border:1px solid #e3d6dc;border-radius:8px;background:white;padding:7px;box-sizing:border-box}
+.blush-panel :is(select,textarea,input[type=text]){width:100%;margin:3px 0;min-width:0}
+.blush-panel button{font-size:13px;cursor:pointer}
+.blush-panel button:hover{background:#fff1f5}
+.blush-panel button:disabled{opacity:.3;cursor:default}
+.blush-panel .blush-head button,.blush-files button:first-child{background:#582c48;color:white}
+.blush-head,.blush-row{display:flex;align-items:center;gap:4px;justify-content:space-between}
+.blush-row{border-bottom:1px solid #eee;padding:4px 0}
+.blush-row button:first-child{text-align:left;flex:1;border:none}
+.blush-scroll{flex:1;min-height:0;overflow:auto}
+.blush-panel p{font-size:12px;color:#715e6c;margin:6px 0}
+.blush-field{background:#fff1f5;padding:10px;border-radius:12px;margin:10px 0}
+.blush-field label{display:block;margin:5px 0}
+.blush-files{padding-top:10px;border-top:1px solid #eee}
+.blush-files button{margin-right:5px}
+.blush-stage{flex:1;min-width:0;min-height:0}
+@media(max-width:760px){.blush-work{flex-direction:column-reverse}.blush-panel{width:100%;max-height:48%;overflow:auto;display:block;padding:10px}.blush-scroll{overflow:visible}.blush-panel:has(.blush-scroll){height:43%}}

@@ -350,6 +350,8 @@ export default defineConfig({
       },
     },
     rollupOptions: {
+      // Standalone local file viewer only in preview builds. No app session or seller APIs.
+      input: process.env.VERCEL_ENV === "preview" ? ["index.html", "blush-preview.html"] : "index.html",
       output: {
         manualChunks: {
           // Optimize code splitting for faster load times (ASO factor)

@@ -1,0 +1,54 @@
+// node --experimental-strip-types --test scripts/brand-policy.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isBrandStore, brandRoute, brandPages } from '../src/urbanKid/policy.ts';
+
+test('assignment requires the exact configured store', () => {
+  assert.equal(isBrandStore('other'), false);
+  assert.equal(isBrandStore('', ''), false);
+  assert.equal(isBrandStore('55dfa764-bcf8-4a46-bcf3-a2a050ad7b65'), true);
+  assert.equal(isBrandStore('62def850-8b0b-482c-8f42-65a7134dbcda'), true);
+});
+for (const base of ['/', '/store/example']) {
+  const prefix = base === '/' ? '' : base;
+  test('brand routes on ' + base, () => {
+    for (const page of brandPages) {
+      assert.equal(brandRoute(prefix + '/' + page + '/', base, false), page);
+    }
+    for (const path of ['/products/example', '/collections/all', '/checkout/details', '/checkout/review']) {
+      assert.equal(brandRoute(prefix + path, base, false), '');
+      assert.equal(brandRoute(prefix + path, base, true), null);
+    }
+    assert.equal(brandRoute(prefix + '/unknown', base, false), '');
+  });
+}
+
+import { readFile } from 'node:fs/promises';
+import { openPrivatePackage, canPreview } from '../src/urbanKid/privatePreview.ts';
+
+test('a copied slug and an unverified archive cannot open a private preview', async () => {
+  assert.equal(await canPreview('urbankid'), false);
+  await assert.rejects(openPrivatePackage(new Blob(['invalid'])), /Unexpected package/);
+});
+
+test('private preview resolves every page offline', { skip: !process.env.BLUSH_TEST_ZIP }, async () => {
+  const render = await openPrivatePackage(new Blob([await readFile(process.env.BLUSH_TEST_ZIP)]));
+  for (const page of brandPages) {
+    const html = render(page.replace('/', '-') || 'home');
+    assert.ok(html.includes('data:font/woff') && html.includes('data:image/'), page);
+    assert.doesNotMatch(html, /\/themes\/urbankid\/|Bestsellers|class="card"|id="muslin-range"/);
+    assert.ok(html.includes('<script>'), page);
+  }
+});
+
+import { parseDraft, orderFor } from '../src/urbanKid/edits.ts';
+test('draft export and re-import preserves page edits and section order', () => {
+  const edits = { '0:text0': 'For little ones', '1:alt0': 'Muslin weave', order: '0,2,1,3,4,6,5', hide3: 'yes' };
+  assert.deepEqual(parseDraft(JSON.stringify({ version: 'blush-1', edits })), edits);
+  assert.deepEqual(orderFor(edits.order), [0,2,1,3,4,6,5]);
+});
+test('draft import refuses scripts, unknown fields, invalid assets and broken section order', () => {
+  for (const edits of [{ products: true }, { '0:img1': 'javascript:alert(1)' }, { '0:img0': 'data:image/svg+xml;base64,YQ==' }, { order: '0,1,2,3,4,4,5' }, { hide2:'yes' }, { '11:text1':'extra' }]) {
+    assert.throws(() => parseDraft(JSON.stringify({ version:'blush-1', edits })));
+  }
+});

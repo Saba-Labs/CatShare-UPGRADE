@@ -82,7 +82,11 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function fetchSubscriptionFromServer(accessToken: string): Promise<CachedEntitlement | null> {
-  const baseUrl = resolveApiBaseUrl();
+  // Keep the Blush preview's authenticated request on its own Vercel deployment.
+  // Production, native apps and all other deployments keep their configured API.
+  const baseUrl = window.location.origin === 'https://cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app'
+    ? window.location.origin
+    : resolveApiBaseUrl();
   if (!baseUrl) return null;
 
   const controller = new AbortController();

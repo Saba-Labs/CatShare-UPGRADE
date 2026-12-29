@@ -80,6 +80,8 @@ import {
   resolveCatalogStorefrontSeo,
 } from '../utils/catalogStorefrontSeo';
 import { isStorePasswordUnlocked } from '../utils/storePasswordAccess';
+import BrandSite from '../urbanKid/BrandSite';
+import { brandRoute, isBrandStore } from '../urbanKid/policy';
 import { getPublishedHomepageConfig } from '../services/homepageService';
 import '../components/HomepageBuilder/sites-theme-button.css';
 import WebsiteRuntime from '../components/WebsiteBuilder/WebsiteRuntime';
@@ -1017,6 +1019,12 @@ export default function StoreView() {
   const [sellerFieldsDefinition, setSellerFieldsDefinition] = useState<any>(null);
   const [homepageLayout, setHomepageLayout] = useState<HomepageLayout | null>(null);
   const [homepageLoading, setHomepageLoading] = useState(false);
+  const [layoutStore, setLayoutStore] = useState<string | null>(null);
+  const [brandError, setBrandError] = useState(false);
+  const assigned = isBrandStore(store?.id);
+  const waitingForBrand = assigned && (brandError || layoutStore !== store?.id);
+  const brand = assigned && !waitingForBrand ? homepageLayout?.websiteConfig?.urbanKid : undefined;
+  const hideCatalogue = waitingForBrand || (!!brand && brand.products !== true);
   const [passwordUnlocked, setPasswordUnlocked] = useState(false);
 
   useEffect(() => {
@@ -1246,7 +1254,7 @@ export default function StoreView() {
 
   useEffect(() => {
     if (!store?.sellerUserId) return;
-    if (store.isLive === false || store.maintenanceMode === true) {
+    if (hideCatalogue || store.isLive === false || store.maintenanceMode === true) {
       setAllProducts([]);
       setProductsLoading(false);
       return;
@@ -1264,14 +1272,18 @@ export default function StoreView() {
       }
       setProductsLoading(false);
     });
-  }, [store?.sellerUserId, store?.isLive, store?.maintenanceMode, store?.passwordProtected, passwordUnlocked, store?.catalogueId, store?.cataloguesDefinition]);
+  }, [hideCatalogue, store?.sellerUserId, store?.isLive, store?.maintenanceMode, store?.passwordProtected, passwordUnlocked, store?.catalogueId, store?.cataloguesDefinition]);
 
   // Load published homepage layout for website mode and catalog (default-store template).
   useEffect(() => {
     if (!store?.id) return;
 
+    let stale = false;
     setHomepageLoading(true);
-    getPublishedHomepageConfig(store.id).then((config) => {
+    getPublishedHomepageConfig(store.id, assigned).then((config) => {
+      if (stale) return;
+      setBrandError(false);
+      setLayoutStore(store.id);
       const nextLayout = config?.publishedLayout || null;
       if (nextLayout) {
         setHomepageLayout(normalizeHomepageLayoutForWebsiteMode(nextLayout));
@@ -1280,9 +1292,13 @@ export default function StoreView() {
       }
       setHomepageLoading(false);
     }).catch(() => {
+      if (stale) return;
       setHomepageLayout(null);
+      setBrandError(assigned);
+      if (!assigned) setLayoutStore(store.id);
       setHomepageLoading(false);
     });
+    return () => { stale = true; };
   }, [store?.id]);
 
   useEffect(() => {
@@ -1312,22 +1328,25 @@ export default function StoreView() {
 
   /** Re-hit Supabase when user returns to the tab or restores from bfcache — no local product/store cache in StoreView. */
   useEffect(() => {
+    let disposed = false;
     const reloadFromCloud = () => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       const slug = effectiveSlugRef.current;
       if (!slug) return;
       void getStoreBySlug(slug).then((r) => {
-        if (!r.success || !r.data) return;
+        if (disposed || !r.success || !r.data || slug !== effectiveSlugRef.current) return;
         setStoreError(null);
         setStore(r.data);
         if (r.data.id) {
-          void getPublishedHomepageConfig(r.data.id).then((config) => {
+          void getPublishedHomepageConfig(r.data.id, isBrandStore(r.data.id)).then((config) => {
+            if (disposed || slug !== effectiveSlugRef.current) return;
             const nextLayout = config?.publishedLayout || null;
             setHomepageLayout(nextLayout ? normalizeHomepageLayoutForWebsiteMode(nextLayout) : null);
-          });
+          }).catch(() => { /* Keep the last verified publication during connection loss. */ });
         } else {
           setHomepageLayout(null);
         }
+        if (isBrandStore(r.data.id)) return; // Primary effect respects product visibility.
         if (r.data.sellerUserId && r.data.isLive !== false) {
           setProductsLoading(true);
 
@@ -1365,6 +1384,7 @@ export default function StoreView() {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
     return () => {
+      disposed = true;
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
     };
@@ -1425,12 +1445,12 @@ export default function StoreView() {
   );
 
   const reloadStoreInventory = useCallback(() => {
-    if (!store?.sellerUserId || !listingCatalogueId) return;
+    if (hideCatalogue || !store?.sellerUserId || !listingCatalogueId) return;
     void getStorefrontInventory(store.sellerUserId, listingCatalogueId).then((res) => {
       setInventoryMap(buildInventoryAvailabilityMap(res.data.lines));
       setResolvedInventoryId(res.data.inventoryId);
     });
-  }, [store?.sellerUserId, listingCatalogueId]);
+  }, [hideCatalogue, store?.sellerUserId, listingCatalogueId]);
 
   useEffect(() => {
     reloadStoreInventory();
@@ -1913,7 +1933,7 @@ export default function StoreView() {
     (minimumOrderValue <= 0 || minimumOrderMet);
 
   useEffect(() => {
-    if (!store || !checkoutRoute || !slugForPath) return;
+    if (hideCatalogue || !store || !checkoutRoute || !slugForPath) return;
     if (selectedProductCount === 0) {
       navigate(storeBasePath(slugForPath, dedicatedHost), { replace: true });
       return;
@@ -1924,6 +1944,7 @@ export default function StoreView() {
   }, [
     store,
     checkoutRoute,
+    hideCatalogue,
     slugForPath,
     selectedProductCount,
     customerDetailsComplete,
@@ -2488,6 +2509,15 @@ export default function StoreView() {
         />
       </>
     );
+  }
+
+  // The live, maintenance and password checks above apply to every brand page.
+  if (assigned && brandError) return <div role="alert">Unable to load storefront. <button type="button" onClick={() => window.location.reload()}>Retry</button></div>;
+  if (waitingForBrand) return <div role="status">Loading storefront…</div>;
+  if (brand) {
+    const base = storeBasePath(slugForPath, dedicatedHost);
+    const page = brandRoute(location.pathname, base, brand.products === true);
+    if (page !== null) return <BrandSite storeId={store.id} edits={brand.edits} base={base} page={page} showProducts={brand.products === true} />;
   }
 
   /* ── Social links ── */

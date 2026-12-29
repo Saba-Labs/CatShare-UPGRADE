@@ -1,0 +1,124 @@
+import { bindContent, type Binding, type Edits } from './edits';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { brandPages } from './policy';
+
+interface Props {
+  edits?: Edits;
+  onBind?: (binding: Binding) => void;
+  onPage?: (page: string) => void;
+  storeId?: string;
+  localPage?: (name: string) => string;
+  page?: string;
+  base?: string;
+  preview?: boolean;
+  showProducts?: boolean;
+}
+
+// Keep original typography, document scrolling, media queries and scripts isolated from the app.
+// Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
+export default function BrandSite({ storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+  const [sample, setSample] = useState('');
+  const [failure, setFailure] = useState(false);
+  const [html, setHtml] = useState('');
+  const [retry, setRetry] = useState(0);
+  const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const jump = useRef(false);
+  const current = preview && !onPage ? sample : page;
+  const binding = useRef<Binding | null>(null);
+  useEffect(() => { binding.current?.apply(edits || {}); }, [edits]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const prefix = base.replace(/\/$/, '');
+  const anchor = preview ? '' : location.hash;
+
+  useEffect(() => {
+    if (!brandPages.includes(current)) return;
+    const controller = new AbortController();
+    setFailure(false);
+    setHtml('');
+    const name = current.split('/').join('-') || 'home';
+    if (preview && localPage) {
+      setHtml(localPage(name));
+      return;
+    }
+    if (!storeId) { setFailure(true); return; }
+    const key = storeId + '/' + preview;
+    if (loaded.current?.key !== key) {
+      loaded.current = { key, promise: import('./access').then(m => m.loadBlush(storeId, preview)) };
+    }
+    loaded.current.promise.then(render => {
+      if (!controller.signal.aborted) setHtml(render(name));
+    })
+      .catch(() => { if (!controller.signal.aborted) setFailure(true); });
+    return () => controller.abort();
+  }, [current, retry, preview, localPage, storeId]);
+
+  useEffect(() => {
+    if (anchor === '#categories') frame.current?.contentDocument?.getElementById('categories')?.scrollIntoView();
+  }, [anchor]);
+
+  useEffect(() => {
+    if (preview) return;
+    const original = document.title;
+    return () => { document.title = original; };
+  }, [preview]);
+
+  function ready() {
+    const doc = frame.current?.contentDocument;
+    if (!doc || !doc.querySelector('main')) return;
+    binding.current = bindContent(doc, current);
+    binding.current.apply(edits || {});
+    onBind?.(binding.current);
+    if (!preview) document.title = doc.title;
+    if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const path = a.getAttribute('href') || '';
+      if (path.startsWith('#')) {
+        a.addEventListener('click', event => {
+          event.preventDefault();
+          doc.getElementById(path.slice(1))?.scrollIntoView();
+        });
+        continue;
+      }
+      if (!path.startsWith('/')) {
+        if (path.startsWith('https://')) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener');
+        }
+        continue;
+      }
+      const shop = path === '/collections/all';
+      const categories = shop && (!showProducts || preview);
+      const url = prefix + (categories ? '/#categories' : path);
+      a.setAttribute('href', url);
+      a.setAttribute('target', '_top');
+      a.addEventListener('click', event => {
+        event.preventDefault();
+        if (!preview) navigate(url);
+        const next = categories ? '' : path.replace(/^\/|\/$/g, '');
+        if (preview) (onPage || setSample)(next);
+        if (categories && preview && next !== current) {
+          jump.current = true;
+        }
+        if (next === current) {
+          if (categories) doc.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+          else doc.defaultView?.scrollTo(0, 0);
+        }
+      });
+    }
+    if (jump.current) {
+      doc.getElementById('categories')?.scrollIntoView();
+      jump.current = false;
+    }
+  }
+
+  if (failure) return <div role="alert" style={{ padding: 32 }}>
+    Unable to load urbanKID. <button type="button" onClick={() => { loaded.current = null; setRetry(n => n + 1); }}>Try again</button>
+  </div>;
+  if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
+  return <iframe ref={frame} title="urbanKID" srcDoc={html} onLoad={ready}
+    style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
+      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} />;
+}

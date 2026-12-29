@@ -31,3 +31,7 @@ Thumbs.db
 # Signin Key Files
 android/key.properties
 android/app/catshare-release-key.jks
+
+# Private brand package and extracted files
+/urbanKID-Blush.zip
+/public/themes/urbankid/

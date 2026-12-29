@@ -58,6 +58,9 @@ import PreviewPane from './PreviewPane';
 import { BuilderMediaProvider } from './media/BuilderMediaContext';
 import { BuilderCatalogueProvider } from './catalogue/BuilderCatalogueContext';
 import CookThemeWizard from './CookThemeWizard';
+import { canEditBlush } from '../../urbanKid/access';
+import BrandEditor from '../../urbanKid/BrandEditor';
+import { isBrandStore } from '../../urbanKid/policy';
 import './HomepageBuilder.css';
 
 interface HomepageBuilderProps {
@@ -727,6 +730,21 @@ export default function HomepageBuilder({
       : state.layout.websiteConfig?.pages.custom?.find((p) => p.id === editingPageId)?.title || 'Page';
   const viewportClassName = `viewport-${viewport}`;
 
+  const [verified, setVerified] = useState('');
+  const ownerKey = user?.uid && user.uid === sellerUserId && isBrandStore(storeId)
+    ? storeId + '/' + user.uid : '';
+  useEffect(() => {
+    setVerified('');
+    if (!ownerKey) return;
+    let active = true;
+    canEditBlush(storeId).then(ok => {
+      if (active && ok) setVerified(ownerKey);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [ownerKey, storeId]);
+  const eligible = !!ownerKey && verified === ownerKey;
+  const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
+
   if (!responsiveState.canEdit) {
     return <BuilderMobileGate onClose={onClose} />;
   }
@@ -764,7 +782,7 @@ export default function HomepageBuilder({
         isSaving={state.isDirty && !isPublishing}
         isPublishing={isPublishing}
         error={state.error}
-        pageLabel={editingPageLabel}
+        pageLabel={brand ? 'urbanKID' : editingPageLabel}
         viewport={viewport}
         publishedAt={config?.publishedAt}
         hasUnpublishedChanges={hasUnpublishedChanges}
@@ -789,7 +807,24 @@ export default function HomepageBuilder({
         </div>
       )}
 
-      {showPreview ? (
+      {brand && !showPreview && (
+        <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:14, background:'#ffedf1', padding:'10px 18px', color:'#322337', fontSize:14 }}>
+          <button type="button" disabled={isPublishing} onClick={() => {
+            if (!window.confirm('Return to the previous layout and remove Blush edits from this draft?')) return;
+            updateWebsiteConfig({ urbanKid: undefined });
+            handleSidebarTabChange('templates');
+          }}>← Theme Hub</button>
+          <strong>urbanKID · Blush</strong>
+            <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
+              onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
+            <small>{brand.products === true ? 'Publishing opens the live catalogue from Collections. Preview shows categories only.' : 'Brand pages only. Products and checkout are hidden.'}</small>
+        </div>
+      )}
+      {brand ? (
+        <BrandEditor storeId={storeId} preview={showPreview} edits={brand.edits || {}}
+          width={viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'}
+          onChange={edits => updateWebsiteConfig({ urbanKid: { ...brand, edits } })} />
+      ) : showPreview ? (
         <div className={`sites-editor-body ${viewportClassName}`}>
           <main className={`sites-canvas-area ${viewportClassName}`}>
             <PreviewPane layout={state.layout} />
@@ -856,6 +891,9 @@ export default function HomepageBuilder({
                     onReorderSections={actions.reorderSections}
                     onApplyTemplate={editingPageId === 'home' ? handleApplyTemplate : undefined}
                     onStartBlank={handleStartBlank}
+                    onBlush={eligible && editingPageId === 'home' && !isPublishing
+                      ? () => updateWebsiteConfig({ urbanKid: { products: false } })
+                      : undefined}
                     onCookTheme={editingPageId === 'home' ? handleCookThemeOpen : undefined}
                     themeHubMode={showThemeHub}
                     blankStarted={blankStarted}

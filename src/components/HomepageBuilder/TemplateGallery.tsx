@@ -7,6 +7,7 @@ interface TemplateGalleryProps {
   variant?: 'full' | 'compact';
   onApply: (id: WebsiteTemplateId) => void;
   onStartBlank?: () => void;
+  onBlush?: () => void;
   onCookTheme?: () => void;
 }
 
@@ -165,6 +166,7 @@ export default function TemplateGallery({
   variant = 'full',
   onApply,
   onStartBlank,
+  onBlush,
   onCookTheme,
 }: TemplateGalleryProps) {
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
@@ -182,6 +184,7 @@ export default function TemplateGallery({
     []
   );
 
+  const showBlush = onBlush && matchesStyleFilter('modern', styleFilter) && matchesIndustryFilter('fashion', industryFilter);
   const filteredTemplates = useMemo(
     () =>
       catalogTemplates.filter(
@@ -240,6 +243,22 @@ export default function TemplateGallery({
       ) : null}
 
       <div className={`template-gallery-grid${isFull ? ' template-gallery-grid--picker' : ''}`}>
+        {showBlush && (
+          <article className="template-card">
+            <span className="template-card-badge template-card-badge--cook">Private</span>
+            <div className="template-card-preview" style={{display:'grid',placeItems:'center',background:'radial-gradient(ellipse at 15% 85%,#fff7ef 0 24%,transparent 25%),radial-gradient(ellipse at 90% 10%,#f4c4cf 0 27%,transparent 28%),#ffe6eb'}}>
+              <span style={{font:'bold 32px Georgia,serif',color:'#422638'}}>urbanKID</span>
+            </div>
+            <div className="template-card-body">
+              <div className="template-card-headline">
+                <span className="template-card-name">urbanKID · Blush</span>
+                <span className="template-card-tag">Modern · Fashion</span>
+              </div>
+              <p className="template-card-desc">A pastel babywear website. Products start hidden.</p>
+              <button type="button" className="template-apply-btn" onClick={onBlush}>Use Blush</button>
+            </div>
+          </article>
+        )}
         {onStartBlank ? (
           <article className="template-card template-card--blank">
             <div className="template-card-preview template-card-preview--blank">
@@ -326,7 +345,7 @@ export default function TemplateGallery({
         {filteredTemplates.map((tpl) => renderTemplateCard(tpl))}
       </div>
 
-      {isFull && filteredTemplates.length === 0 ? (
+      {isFull && !showBlush && filteredTemplates.length === 0 ? (
         <p className="template-gallery-empty">No themes match these filters. Try a broader style or business type.</p>
       ) : null}
 
