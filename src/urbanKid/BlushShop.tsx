@@ -107,8 +107,7 @@ export default function BlushShop(p:Props) {
   const back=()=>{if(stage==='done'){p.reset();go('list');return}if(stage==='list')p.home();else go(stage==='review'?'address':stage==='address'?'bag':'list')};
   const field=(key:Field,label:string,type='text')=><label>{label}<input type={type} value={p.details[key]}
     onChange={e=>p.update[key](e.target.value)} maxLength={key==='pin'?6:key==='phone'?14:key==='code'?5:240}/></label>;
-  const price=(x:Product)=>{
-    const d=p.data(x);
+  const price=(x:Product,d=p.data(x))=>{
     return <div className="bs-price">{d.priceFrom && !d.complete?'From ':''}{money(d.price)}
       {d.priceUnit && d.priceUnit!=='None' && <small> / {d.priceUnit.replace(/^\/\s*/, '')}</small>}
       {d.showOffer && !!d.listPrice && d.listPrice>d.price && <del>{money(d.listPrice)}</del>}</div>
@@ -132,7 +131,7 @@ export default function BlushShop(p:Props) {
         {(d.minQty>1||d.step>1)&&<p>Minimum {d.minQty} · In steps of {d.step}</p>}
         {!d.complete?<p>Choose your options to add this item.</p>:!d.inStock?<p>Unavailable in this selection</p>:
         d.qty?<><div className="bs-between">{stepper(d.qty,n=>p.change(id,n),limit)}<strong>{money(d.qty*d.price)}</strong></div>
-        <button className="bs-primary" onClick={()=>go('bag')}>View bag →</button></>:
+        <button className="bs-primary" onClick={()=>go('bag')}>View bag</button></>:
         <button className="bs-primary" onClick={()=>p.change(id,1)}>Add {d.minQty>1?d.minQty+' ':''}to bag</button>}
         <button onClick={()=>go('list')}>Continue shopping</button>
       </section>
@@ -160,12 +159,22 @@ export default function BlushShop(p:Props) {
   const title=stage==='bag'?'Your bag':stage==='address'?'Your details':'Review your order';
   function card(x:Product){
     const d=p.data(x);
-    return <button key={x.id} className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
-      <div className="bs-photo"><Picture src={d.src} name={x.name}/>
-        {d.complete&&!d.inStock?<b>Sold out</b>:d.showOffer&&!!d.listPrice&&d.listPrice>d.price?<b>Sale</b>:null}<span>↗</span></div>
-      <strong>{x.name}</strong>{price(x)}</button>
+    const sold=d.complete&&!d.inStock;
+    const saving=d.showOffer && d.listPrice && d.listPrice>d.price && (!d.priceFrom||d.complete)
+      ? money(d.listPrice-d.price) : '';
+    const size=d.groups.find(g=>/size|age/i.test(g.name));
+    const sizes=size?.options.filter(Boolean) || [];
+    return <button type="button" key={x.id} className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
+      <div className="bs-photo" aria-hidden="true"><Picture src={d.src} name={x.name}/></div>
+      {(sold||saving)&&<span className={sold?'bs-tag bs-sold':'bs-tag'}>{sold?'Sold out':'Save '+saving}</span>}
+      <div className="bs-caption">
+        <strong>{x.name}</strong>
+        {sizes.length>0&&<span className="bs-sizes">{sizes.length<=3?sizes.join(' · '):sizes.length+' '+(size?.name.toLowerCase().includes('age')?'age options':'sizes')}</span>}
+        {price(x,d)}
+      </div>
+    </button>
   }
-  const heading=(name:string,key?:Shelf)=><div className="bs-between"><h2>{name}</h2><button onClick={()=>browse('',key)}>View all ↗</button></div>;
+  const heading=(name:string,key?:Shelf)=><div className="bs-between"><h2>{name}</h2><button onClick={()=>browse('',key)}>View all</button></div>;
   return <>
     <BrandSite {...p.site} storeId={p.sid} showProducts onBind={bind} onShop={()=>browse()}/>
     {slots&&createPortal(<button disabled={busy} aria-label={'Shopping bag, '+count+' items'} onClick={()=>enter('bag')}>
@@ -188,12 +197,12 @@ export default function BlushShop(p:Props) {
     {slots&&p.open&&createPortal(<div className="bs-shop">
     {p.preview&&<div className="bs-test">Preview only · Orders and payments are simulated</div>}
     <div className="bs-content">
-    <div className="bs-between"><button disabled={busy} onClick={back}>{stage==='list'?'← Home':'← Back'}</button>
+    <div className="bs-between"><button disabled={busy} onClick={back}>{stage==='list'?'Home':'Back'}</button>
       {stage!=='done'&&<button disabled={busy} onClick={()=>go('bag')}>Bag ({count})</button>}</div>
     {stage==='list'?<>
       <div className="bs-hero"><small>THE URBANKID COLLECTION</small><h1>{shelf?shelves[shelf]:filter||'Little everyday favourites'}</h1>
         <div className="bs-search"><input aria-label="Find products" type="search" placeholder="Search the collection" value={query} onChange={e=>search(e.target.value)}/>
-        <select aria-label="Sort products" value={order} onChange={e=>sort(e.target.value)}><option value="">Featured</option><option value="low">Price ↑</option><option value="high">Price ↓</option></select></div>
+        <select aria-label="Sort products" value={order} onChange={e=>sort(e.target.value)}><option value="">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
       </div>
       <div className="bs-row">{(Object.keys(shelves) as Shelf[]).map(k=>featured[k].length>0&&<button key={'s-'+k} aria-pressed={shelf===k} onClick={()=>browse('',k)}>{shelves[k]}</button>)}
         {['',...categories].map(c=><button key={c} aria-pressed={!shelf&&c===filter} onClick={()=>{setShelf(undefined);setFilter(c)}}>{c||'All'}</button>)}</div>
@@ -221,11 +230,11 @@ export default function BlushShop(p:Props) {
         {minimum>0&&<p>Add {money(minimum)} more to reach the order minimum.</p>}
         <button className="bs-primary" disabled={busy||!!minimum||!!couponIssue||(stage!=='bag'&&(!p.valid||!phoneValid))}
           onClick={()=>stage==='review'?void finish():go(stage==='bag'?'address':'review')}>
-          {stage==='bag'?'Continue to details →':stage==='address'?'Review order →':busy?'Placing order…':p.preview?'Simulate order':'Place order · '+money(p.totals.grandTotal)}</button>
+          {stage==='bag'?'Continue to details':stage==='address'?'Review order':busy?'Placing order…':p.preview?'Simulate order':'Place order · '+money(p.totals.grandTotal)}</button>
       </div>
     </div>}
     </div>
-    {count>0&&stage==='list'&&<div className="bs-sticky"><button className="bs-primary" onClick={()=>go('bag')}>View bag · {count} · {money(p.totals.subtotal)} →</button></div>}
+    {count>0&&stage==='list'&&<div className="bs-sticky"><button className="bs-primary" onClick={()=>go('bag')}>View bag · {count} · {money(p.totals.subtotal)}</button></div>}
   </div>,slots.shop)}
   </>
 }
