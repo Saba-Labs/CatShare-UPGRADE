@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import html2canvas from 'html2canvas';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSwipeable } from 'react-swipeable';
 import { Capacitor } from '@capacitor/core';
@@ -29,6 +40,7 @@ import { OdIntegrationsStack } from '../integrations/components/orderDetailUi';
 import type { CheckoutTotals } from '../types/checkoutSettings';
 import './OrderDetail.css';
 import MainAppBottomNav from '../components/MainAppBottomNav';
+import PopupLayer from '../components/PopupLayer';
 import { SyncBusyOverlay } from '../components/SyncBusyOverlay';
 import { safeGetFromStorage, getStorageKey } from '../utils/safeStorage';
 import { isBrowserOnline } from '../utils/cloudWritePolicy';
@@ -970,6 +982,28 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
+type SortableOrderItemProps = {
+  id: string;
+  children: (sortable: ReturnType<typeof useSortable>) => React.ReactNode;
+};
+
+function SortableOrderItem({ id, children }: SortableOrderItemProps) {
+  const sortable = useSortable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(sortable.transform),
+    transition: sortable.transition,
+    opacity: sortable.isDragging ? 0.65 : 1,
+    position: 'relative',
+    zIndex: sortable.isDragging ? 1 : undefined,
+  };
+
+  return (
+    <div ref={sortable.setNodeRef} style={style} className="order-item-sortable">
+      {children(sortable)}
+    </div>
+  );
+}
+
 // ─── Card shell ───────────────────────────────────────────────────────────────
 function Card({ children, style = {} }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (
@@ -1256,6 +1290,19 @@ export default function OrderDetail() {
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
   const [editItems, setEditItems] = useState<(OrderItem & { _key: string })[]>([]);
+  const reorderSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const handleEditItemsDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    setEditItems((items) => {
+      const from = items.findIndex((item) => item._key === active.id);
+      const to = items.findIndex((item) => item._key === over.id);
+      if (from === -1 || to === -1) return items;
+      return arrayMove(items, from, to);
+    });
+  };
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editShipLine1, setEditShipLine1] = useState('');
@@ -2301,9 +2348,23 @@ useEffect(() => {
               <SectionLabel>Edit Items</SectionLabel>
               <Card>
                 <div style={{ padding: '4px 16px' }}>
+                  {editItems.length > 1 && (
+                    <div className="order-items-reorder-hint">Drag an item number to reorder</div>
+                  )}
+                  <DndContext
+                    sensors={reorderSensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleEditItemsDragEnd}
+                  >
+                    <SortableContext
+                      items={editItems.map((item) => item._key)}
+                      strategy={verticalListSortingStrategy}
+                    >
                   {editItems.map((it, i) => (
-                    <div key={it._key}>
+                    <React.Fragment key={it._key}>
                       {i > 0 && <Divider />}
+                      <SortableOrderItem id={it._key}>
+                        {({ attributes, listeners, setActivatorNodeRef }) => (
                       <div
                         style={{
                           display: 'flex',
@@ -2314,12 +2375,19 @@ useEffect(() => {
                           transition: 'opacity 0.2s ease',
                         }}
                       >
-                        <div style={{
-  fontSize: 13, fontWeight: 700, color: '#94A3B8',
-  flexShrink: 0, minWidth: 20, marginRight: -12,
-}}>
-  {i + 1}.
-</div>
+                        <div className="order-item-reorder">
+                          <button
+                            ref={setActivatorNodeRef}
+                            type="button"
+                            className="order-item-reorder__handle"
+                            aria-label={`Drag item ${i + 1}, ${it.name}, to reorder`}
+                            title={`Drag item ${i + 1} to reorder`}
+                            {...attributes}
+                            {...listeners}
+                          >
+                            {i + 1}
+                          </button>
+                        </div>
                         <ProductThumb url={resolveOrderItemImageUrl(it)} name={it.name} imageVersion={it.imageVersion} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.text, marginBottom: 2 }}>{it.name}</div>
@@ -2445,8 +2513,12 @@ useEffect(() => {
                           )}
                         </div>
                       </div>
-                    </div>
+                        )}
+                      </SortableOrderItem>
+                    </React.Fragment>
                   ))}
+                    </SortableContext>
+                  </DndContext>
                   {editItems.length === 0 && (
                     <div style={{ padding: '20px 0', textAlign: 'center', color: COLORS.subtle, fontSize: 14 }}>
                       No items remaining
@@ -2464,7 +2536,7 @@ useEffect(() => {
                       type="button"
                       onClick={() => {
                         void safeHapticsLight();
-                        setAddItemsOpen((o) => !o);
+                        setAddItemsOpen(true);
                       }}
                       style={{
                         width: '100%',
@@ -2495,33 +2567,92 @@ useEffect(() => {
                       ) : null}
                     </button>
                     {addItemsOpen && (
-                      <div style={{ marginTop: 12 }}>
-                        <input
-                          type="search"
-                          value={addItemsSearch}
-                          onChange={(e) => setAddItemsSearch(e.target.value)}
-                          placeholder="Search products…"
+                      <PopupLayer>
+                        <div
+                          role="presentation"
+                          onClick={() => setAddItemsOpen(false)}
                           style={{
-                            width: '100%',
-                            padding: '10px 12px',
-                            borderRadius: 10,
-                            border: `1.5px solid ${COLORS.border}`,
-                            fontSize: 14,
-                            background: '#FAFAFA',
-                            fontFamily: FONT,
-                            marginBottom: 10,
+                            position: 'fixed',
+                            inset: 0,
+                            zIndex: 100,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: 16,
+                            background: 'rgba(0, 0, 0, 0.4)',
+                            backdropFilter: 'blur(4px)',
                             boxSizing: 'border-box',
                           }}
-                        />
-                        <div
-                          style={{
-                            maxHeight: 280,
-                            overflowY: 'auto',
-                            borderRadius: 10,
-                            border: `1px solid ${COLORS.border}`,
-                            background: COLORS.surface,
-                          }}
                         >
+                          <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`Add items from ${orderCatalogueConfig.label || 'catalogue'}`}
+                            onClick={(event) => event.stopPropagation()}
+                            style={{
+                              width: 'min(560px, 100%)',
+                              maxHeight: 'min(720px, 85vh)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              padding: 16,
+                              borderRadius: 16,
+                              background: COLORS.surface,
+                              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.2)',
+                              boxSizing: 'border-box',
+                            }}
+                          >
+                            <div style={{ display: 'flex', flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+                              <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.text }}>
+                                Add items {orderCatalogueConfig.label ? `(${orderCatalogueConfig.label})` : ''}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setAddItemsOpen(false)}
+                                aria-label="Close product picker"
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  flexShrink: 0,
+                                  border: 'none',
+                                  borderRadius: 8,
+                                  background: '#F2F2F7',
+                                  color: COLORS.muted,
+                                  cursor: 'pointer',
+                                  fontSize: 18,
+                                }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <input
+                              type="search"
+                              value={addItemsSearch}
+                              onChange={(e) => setAddItemsSearch(e.target.value)}
+                              placeholder="Search products…"
+                              style={{
+                                flexShrink: 0,
+                                width: '100%',
+                                padding: '10px 12px',
+                                borderRadius: 10,
+                                border: `1.5px solid ${COLORS.border}`,
+                                fontSize: 14,
+                                background: '#FAFAFA',
+                                fontFamily: FONT,
+                                marginBottom: 10,
+                                boxSizing: 'border-box',
+                              }}
+                            />
+                            <div
+                              style={{
+                                flex: '1 1 auto',
+                                minHeight: 0,
+                                maxHeight: 'calc(85vh - 150px)',
+                                overflowY: 'auto',
+                                borderRadius: 10,
+                                border: `1px solid ${COLORS.border}`,
+                                background: COLORS.surface,
+                              }}
+                            >
                           {addableCatalogueProducts.length === 0 ? (
                             <div
                               style={{
@@ -2611,8 +2742,10 @@ useEffect(() => {
                               );
                             })
                           )}
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      </PopupLayer>
                     )}
                   </div>
                 ) : null}

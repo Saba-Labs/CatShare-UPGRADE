@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { FiHome, FiSun, FiLayout, FiDroplet, FiSliders, FiDollarSign, FiStar } from "react-icons/fi";
+import { FiHome, FiSun, FiLayout, FiDroplet, FiSliders, FiDollarSign, FiStar, FiUser } from "react-icons/fi";
 import "./SettingsDesktop.css";
 
 const SETTINGS_NAV = [
@@ -9,6 +9,7 @@ const SETTINGS_NAV = [
   { label: "Watermark", to: "/settings/watermark", icon: FiDroplet },
   { label: "Product Fields", to: "/settings/fields", icon: FiSliders },
   { label: "Currency", to: "/settings/currency", icon: FiDollarSign },
+  { label: "Account", to: "/settings/account", icon: FiUser },
   { label: "CatShare Pro", to: "/settings/pro", icon: FiStar },
 ];
 

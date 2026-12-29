@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import {
   FiMail,
   FiLogOut,
-  FiArrowLeft,
   FiAlertCircle,
   FiBriefcase,
   FiImage,
@@ -17,6 +16,7 @@ import {
   FiTwitter,
   FiTrash2,
 } from 'react-icons/fi';
+import { MdArrowBack, MdOutlineHome } from 'react-icons/md';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useSubscription } from '../context/SubscriptionContext';
@@ -259,39 +259,54 @@ export default function Account() {
     'w-full border-0 border-b border-slate-200 bg-transparent px-0 py-2 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-blue-500 focus:ring-0 resize-y';
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div className="sticky top-0 h-[40px] bg-black z-50 shrink-0" />
+    <div className="w-full h-screen flex flex-col bg-gray-50 relative sd-page">
+      <div className="sticky top-0 h-[40px] bg-black z-50 shrink-0 lg:hidden" />
 
-      <header className="sticky top-[40px] z-40 bg-white border-b border-gray-200">
-        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/");
-              // Open the sidemenu
-              window.dispatchEvent(new CustomEvent("toggle-menu"));
-            }}
-            className="p-2 -ml-2 rounded-xl hover:bg-gray-100 active:bg-gray-200 transition-colors touch-manipulation"
-            title="Go to dashboard"
-          >
-            <FiArrowLeft className="text-gray-700 w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-semibold text-gray-900 truncate">Account</h1>
+      <header className="hidden lg:flex sd-header">
+        <div className="sd-header__main">
+          <nav className="sd-crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate("/settings")}>Settings</button>
+            <span aria-hidden="true">›</span>
+            <span>Account</span>
+          </nav>
+          <h1 className="sd-title">Account</h1>
+          <p className="sd-subtitle">Profile, plan, and business details</p>
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-4 space-y-4">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+      <header className="lg:hidden sticky top-[40px] z-40 bg-white border-b border-gray-200 h-14 flex items-center gap-3 px-4 relative">
+        <button
+          type="button"
+          onClick={() => navigate("/settings")}
+          className="w-8 h-8 shrink-0 flex items-center justify-center text-gray-700 hover:bg-gray-100 rounded-md transition"
+          aria-label="Back to Settings"
+        >
+          <MdArrowBack size={24} />
+        </button>
+        <h1 className="text-xl font-bold flex-1 text-center truncate">Account</h1>
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="w-8 h-8 flex items-center justify-center rounded-md text-gray-600 hover:text-blue-600 hover:bg-gray-100 transition"
+          aria-label="Go to Home"
+        >
+          <MdOutlineHome size={24} />
+        </button>
+      </header>
+
+      <main className="sd-body max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex-1 min-h-0 overflow-y-auto pb-8">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,0.78fr)_minmax(0,1.22fr)] lg:items-start lg:gap-6">
           {error ? (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-100 flex gap-2 items-start">
+            <div className="p-3 rounded-xl bg-red-50 border border-red-100 flex gap-2 items-start lg:col-span-2">
               <FiAlertCircle className="text-red-600 shrink-0 mt-0.5" />
               <p className="text-sm text-red-800 break-words">{error}</p>
             </div>
           ) : null}
 
           {/* Intro: compact profile */}
+          <div className="space-y-4">
           <SectionCard>
-            <div className="p-4 sm:p-5">
+            <div className="p-4 sm:p-5 lg:p-6">
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Your account</p>
               <div className="flex gap-3 items-start">
                 <img
@@ -394,10 +409,12 @@ export default function Account() {
               </div>
             </button>
           </SectionCard>
+          </div>
 
+          <div className="space-y-4">
           {/* WhatsApp — directly under intro */}
           <SectionCard>
-            <div className="p-4 sm:p-5">
+            <div className="p-4 sm:p-5 lg:p-6">
               <div className="flex items-center gap-2 mb-1">
                 <FiMessageCircle className="text-green-600 w-5 h-5" />
                 <h2 className="text-base font-semibold text-gray-900">WhatsApp</h2>
@@ -448,9 +465,10 @@ export default function Account() {
               </div>
             </div>
           </SectionCard>
+          </div>
 
           {/* Business — collapsible on small screens */}
-          <SectionCard>
+          <SectionCard className="lg:col-span-2">
             <button
               type="button"
               onClick={() => setBusinessSectionOpen((o) => !o)}
@@ -469,8 +487,8 @@ export default function Account() {
               />
             </button>
             <div className={`${businessSectionOpen ? 'block' : 'hidden'} sm:block`}>
-              <div className="px-4 pb-4 sm:px-5 sm:pb-5 sm:pt-5 space-y-5 border-t border-slate-100 sm:border-t-0 bg-gradient-to-b from-slate-50/70 to-white">
-                <div className="hidden sm:flex items-start gap-2 mb-1">
+              <div className="px-4 pb-4 sm:px-5 sm:pb-5 sm:pt-5 space-y-5 border-t border-slate-100 sm:border-t-0 bg-gradient-to-b from-slate-50/70 to-white lg:grid lg:grid-cols-2 lg:gap-x-8 lg:gap-y-5 lg:space-y-0">
+                <div className="hidden sm:flex items-start gap-2 mb-1 lg:col-span-2">
                   <FiBriefcase className="text-slate-700 mt-0.5 w-5 h-5" />
                   <div>
                     <h2 className="text-base font-semibold text-slate-900">Business profile</h2>
@@ -480,7 +498,7 @@ export default function Account() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 lg:col-span-2">
                   {user?.email ? (
                     <button
                       type="button"
@@ -503,7 +521,7 @@ export default function Account() {
                   ) : null}
                 </div>
 
-                <div>
+                <div className="lg:col-span-2">
                   <label className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
                     <FiImage className="text-slate-500 w-4 h-4" />
                     Logo
@@ -575,7 +593,7 @@ export default function Account() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
                   <div>
                     <label className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
                       <FiMail className="text-slate-500 w-4 h-4" />
@@ -683,7 +701,7 @@ export default function Account() {
                   type="button"
                   onClick={saveBusinessDetails}
                   disabled={busy}
-                  className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-900/90 disabled:bg-slate-300 text-white text-sm font-semibold transition-colors touch-manipulation"
+                  className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:bg-slate-900/90 disabled:bg-slate-300 text-white text-sm font-semibold transition-colors touch-manipulation lg:col-span-2"
                 >
                   {businessSaving ? 'Saving…' : 'Save business details'}
                 </button>
@@ -691,9 +709,10 @@ export default function Account() {
             </div>
           </SectionCard>
 
+          <div className="grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-2">
           {/* Log out — separate, minimal */}
           <SectionCard>
-            <div className="p-4 sm:p-5">
+            <div className="p-4 sm:p-5 lg:p-6">
               <button
                 type="button"
                 onClick={handleLogout}
@@ -709,7 +728,7 @@ export default function Account() {
 
           {/* Delete account — separate, warning */}
           <SectionCard>
-            <div className="p-4 sm:p-5">
+            <div className="p-4 sm:p-5 lg:p-6">
               <button
                 type="button"
                 onClick={() => setShowDeleteConfirm(true)}
@@ -722,6 +741,7 @@ export default function Account() {
               <p className="text-center text-xs text-gray-400 mt-3">Permanently delete all account data and stored files</p>
             </div>
           </SectionCard>
+          </div>
 
           {/* Delete confirmation modal */}
           {showDeleteConfirm && (

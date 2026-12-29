@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { FiAlertCircle, FiCheck, FiChevronDown, FiRefreshCw } from 'react-icons/fi';
 import { syncQueue, type SyncQueueItem } from '../services/syncQueue';
 
 interface QueueStats {
@@ -55,6 +56,39 @@ export const OfflineStatusIndicator: React.FC = () => {
     return null; // Don't show if online and no queue
   }
 
+  const statusLabel = queueStats.failed > 0
+    ? `${queueStats.failed} failed to sync`
+    : queueStats.syncing > 0
+      ? `${queueStats.syncing} syncing`
+      : queueStats.pending > 0
+        ? `${queueStats.pending} waiting to sync`
+        : `${queueStats.succeeded} synced`;
+  const StatusIcon = queueStats.failed > 0
+    ? FiAlertCircle
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? FiRefreshCw
+      : FiCheck;
+  const statusTone = queueStats.failed > 0
+    ? 'bg-amber-100 text-amber-800 ring-amber-200'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'bg-blue-100 text-blue-800 ring-blue-200'
+      : 'bg-emerald-100 text-emerald-800 ring-emerald-200';
+  const statusPanelTone = queueStats.failed > 0
+    ? 'border-amber-200 bg-amber-50'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'border-blue-200 bg-blue-50'
+      : 'border-emerald-200 bg-emerald-50';
+  const statusDetailsTone = queueStats.failed > 0
+    ? 'border-amber-200/80 bg-amber-100/50'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'border-blue-200/80 bg-blue-100/50'
+      : 'border-emerald-200/80 bg-emerald-100/50';
+  const statusHoverTone = queueStats.failed > 0
+    ? 'hover:bg-amber-100/70'
+    : queueStats.pending > 0 || queueStats.syncing > 0
+      ? 'hover:bg-blue-100/70'
+      : 'hover:bg-emerald-100/70';
+
   return (
     <>
       {/* Offline Banner */}
@@ -79,53 +113,60 @@ export const OfflineStatusIndicator: React.FC = () => {
 
       {/* Sync Queue Status */}
       {queueStats.total > 0 && (
-        <div
-          className={`
-            fixed bottom-20 right-4 z-40
-            px-4 py-3 rounded-lg shadow-lg
-            ${
-              queueStats.failed > 0
-                ? 'bg-orange-500'
-                : queueStats.pending > 0
-                ? 'bg-yellow-500'
-                : 'bg-blue-500'
-            }
-            text-white text-xs
-            cursor-pointer transition-all duration-200
-          `}
-          onClick={() => setShowDetails(!showDetails)}
-        >
-          <div className="font-medium mb-1">
-            {queueStats.failed > 0
-              ? `⚠️ ${queueStats.failed} failed to sync`
-              : queueStats.pending > 0
-              ? `🔄 ${queueStats.pending} waiting to sync`
-              : `✓ ${queueStats.succeeded} synced`}
-          </div>
+        <section className={`fixed bottom-20 right-4 z-40 w-64 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border text-slate-800 shadow-lg shadow-slate-900/10 ${statusPanelTone}`}>
+          <button
+            type="button"
+            className={`flex w-full items-center gap-2.5 p-2.5 text-left transition ${statusHoverTone} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500`}
+            aria-expanded={showDetails}
+            onClick={() => setShowDetails((expanded) => !expanded)}
+          >
+            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset ${statusTone}`}>
+              <StatusIcon size={16} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold">{statusLabel}</span>
+              <span className="mt-0.5 block text-[11px] text-slate-500">
+                {isOnline ? 'Sync queue status' : 'Sync resumes when online'}
+              </span>
+            </span>
+            <FiChevronDown
+              className={`shrink-0 text-slate-400 transition-transform ${showDetails ? 'rotate-180' : ''}`}
+              size={16}
+              aria-hidden="true"
+            />
+          </button>
 
           {showDetails && (
-            <div className="text-xs mt-2 border-t border-white/20 pt-2 space-y-1">
-              <div>Pending: {queueStats.pending}</div>
-              <div>Syncing: {queueStats.syncing}</div>
-              <div>Succeeded: {queueStats.succeeded}</div>
-              <div>Failed: {queueStats.failed}</div>
+            <div className={`border-t p-2.5 ${statusDetailsTone}`}>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  ['Pending', queueStats.pending],
+                  ['Syncing', queueStats.syncing],
+                  ['Succeeded', queueStats.succeeded],
+                  ['Failed', queueStats.failed],
+                ].map(([label, count]) => (
+                  <div key={label} className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5">
+                    <div className="text-[10px] font-medium text-slate-500">{label}</div>
+                    <div className="text-[13px] font-semibold tabular-nums text-slate-800">{count}</div>
+                  </div>
+                ))}
+              </div>
               {failedItems.slice(-3).map((item) => (
-                <div key={item.id} className="max-w-48 break-words text-[10px] text-white/90">
-                  <span className="font-medium">{item.type}:</span> {item.error || 'Unknown sync error'}
+                <div key={item.id} className="mt-1.5 break-words rounded-lg bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800">
+                  <span className="font-semibold">{item.type}:</span> {item.error || 'Unknown sync error'}
                 </div>
               ))}
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  syncQueue.retryFailedItems();
-                }}
-                className="mt-2 w-full bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-xs transition"
+                type="button"
+                onClick={() => syncQueue.retryFailedItems()}
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
+                <FiRefreshCw size={12} aria-hidden="true" />
                 Retry Now
               </button>
             </div>
           )}
-        </div>
+        </section>
       )}
     </>
   );

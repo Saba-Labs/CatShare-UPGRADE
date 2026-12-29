@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FiChevronDown, FiClock, FiTrash2, FiX } from "react-icons/fi";
 import PopupLayer from "./PopupLayer";
 import { getPersistedAuthUserId } from "../utils/authUserId";
-import { getAllCatalogues } from "../config/catalogueConfig";
+import { getAllCatalogues, type Catalogue } from "../config/catalogueConfig";
 import { getAllFields } from "../config/fieldConfig";
 import {
   removeProductHistoryEntry,
@@ -52,17 +52,41 @@ function formatValue(value: unknown): string {
 function historyChangeLabel(
   path: string,
   catalogueLabels: Map<string, string>,
-  fields: ReturnType<typeof getAllFields>
+  fields: ReturnType<typeof getAllFields>,
+  catalogues: Catalogue[]
 ): string {
-  const cataloguePath = /^catalogueData\.([^.]+)\.(.+)$/.exec(path);
+  const cataloguePath = /^catalogueData(?:\.([^.]+))?(?:\.(.+))?$/.exec(path);
   const root = path.split(/[.\[]/)[0];
-  const field = fields.find((item) => item.key === root || item.unitField === root);
+  const field = fields.find((item) =>
+    item.key === root ||
+    item.unitField === root ||
+    item.legacyKeys?.some((alias) =>
+      alias.toLowerCase() === root.toLowerCase() || `${alias}Unit`.toLowerCase() === root.toLowerCase()
+    )
+  );
+  const isUnitField = Boolean(field && (
+    field.unitField === root ||
+    field.legacyKeys?.some((alias) => `${alias}Unit`.toLowerCase() === root.toLowerCase())
+  ));
+  const catalogueFieldKey = field
+    ? isUnitField ? field.unitField || root : field.key
+    : root;
   const fieldLabel = field
-    ? field.unitField === root && field.key !== root ? `${field.label} Unit` : field.label
+    ? isUnitField ? `${field.label} Unit` : field.label
     : humanize(root);
-  if (!cataloguePath) return fieldLabel;
+  if (!cataloguePath) {
+    const owningCatalogue = catalogues.find((catalogue) =>
+      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField, `${catalogue.priceField}Offer`].includes(root) ||
+      [catalogue.priceField, catalogue.priceUnitField, catalogue.stockField].includes(catalogueFieldKey)
+    );
+    return owningCatalogue
+      ? `${owningCatalogue.label} · ${catalogueFieldLabel(catalogueFieldKey, owningCatalogue, fields)}`
+      : fieldLabel;
+  }
 
   const [, catalogueId, catalogueFieldPath] = cataloguePath;
+  const catalogueLabel = catalogueId ? catalogueLabels.get(catalogueId) || "Catalogue" : "Catalogue";
+  if (!catalogueFieldPath) return `${catalogueLabel} settings`;
   const pathParts = catalogueFieldPath.split(/[.\[]/);
   const catalogueField = pathParts.shift() || "";
   const configuredField = fields.find(
@@ -75,7 +99,150 @@ function historyChangeLabel(
     : humanize(catalogueField);
   const nestedPath = pathParts.filter(Boolean).join(" ");
   const suffix = nestedPath ? ` · ${humanize(nestedPath)}` : "";
-  return `${catalogueLabels.get(catalogueId) || "Catalogue"} · ${label}${suffix}`;
+  return `${catalogueLabel} · ${label}${suffix}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function catalogueFieldLabel(key: string, catalogue: Catalogue | undefined, fields: ReturnType<typeof getAllFields>): string {
+  if (key === "enabled") return "Catalogue access";
+  if (catalogue?.stockField === key) return "Stock status";
+  if (catalogue?.priceField === key) return "Price";
+  if (catalogue?.priceUnitField === key) return "Price unit";
+  if (catalogue && key === `${catalogue.priceField}Offer`) return "Offer price";
+  if (key === "updatedAt") return "";
+  const field = fields.find((item) => item.key === key || item.unitField === key);
+  if (field) return field.unitField === key && field.key !== key ? `${field.label} unit` : field.label;
+  const visibilityField = /^(.*)Visible$/.exec(key);
+  if (visibilityField) {
+    const configuredField = fields.find((item) => item.key === visibilityField[1]);
+    if (configuredField) return `${configuredField.label} visibility`;
+  }
+  return humanize(key);
+}
+
+function historyCatalogueLabel(
+  path: string,
+  catalogueLabels: Map<string, string>,
+  catalogues: Catalogue[],
+  fields: ReturnType<typeof getAllFields>
+): string | null {
+  const cataloguePath = /^catalogueData\.([^.]+)/.exec(path);
+  if (cataloguePath) return catalogueLabels.get(cataloguePath[1]) || "Catalogue";
+
+  const root = path.split(/[.\[]/)[0];
+  const field = fields.find((item) =>
+    item.key === root ||
+    item.unitField === root ||
+    item.legacyKeys?.some((alias) =>
+      alias.toLowerCase() === root.toLowerCase() || `${alias}Unit`.toLowerCase() === root.toLowerCase()
+    )
+  );
+  const isUnitField = Boolean(field && (
+    field.unitField === root ||
+    field.legacyKeys?.some((alias) => `${alias}Unit`.toLowerCase() === root.toLowerCase())
+  ));
+  const fieldKey = field ? (isUnitField ? field.unitField || root : field.key) : root;
+  const catalogue = catalogues.find((item) =>
+    [item.priceField, item.priceUnitField, item.stockField, `${item.priceField}Offer`].includes(root) ||
+    [item.priceField, item.priceUnitField, item.stockField].includes(fieldKey)
+  );
+  if (catalogue) return catalogue.label;
+  if (field) return catalogueLabels.get("cat1") || null;
+
+  const legacyCatalogueId = /^(price|price1|priceUnit|price1Unit|wholesale|wholesaleUnit|wholesaleStock|stock)$/i.test(root)
+    ? "cat1"
+    : /^(resell|resellUnit|resellStock)$/i.test(root)
+      ? "cat2"
+      : null;
+  return legacyCatalogueId ? catalogueLabels.get(legacyCatalogueId) || null : null;
+}
+
+function CatalogueDataSnapshot({
+  value,
+  catalogueId,
+  catalogueLabels,
+  catalogues,
+  fields,
+}: {
+  value: unknown;
+  catalogueId?: string;
+  catalogueLabels: Map<string, string>;
+  catalogues: Catalogue[];
+  fields: ReturnType<typeof getAllFields>;
+}) {
+  const catalogueEntries = catalogueId
+    ? [[catalogueId, value] as const]
+    : isRecord(value)
+      ? Object.entries(value)
+      : [];
+
+  if (catalogueEntries.length === 0) {
+    return <span className="text-gray-500 dark:text-gray-400">Not configured</span>;
+  }
+
+  return (
+    <div className="space-y-2">
+      {catalogueEntries.map(([id, data]) => {
+        if (!isRecord(data)) {
+          return (
+            <div key={id} className="text-gray-700 dark:text-gray-200">
+              {catalogueEntries.length > 1 && (
+                <div className="mb-1 font-medium">{catalogueLabels.get(id) || "Catalogue"}</div>
+              )}
+              {data == null || data === "" ? "Not configured" : formatValue(data)}
+            </div>
+          );
+        }
+        const catalogue = catalogues.find((item) => item.id === id);
+        const enabled = typeof data.enabled === "boolean" ? data.enabled : undefined;
+        const details = Object.entries(data).filter(([key, fieldValue]) =>
+          key !== "enabled" &&
+          key !== "updatedAt" &&
+          fieldValue != null &&
+          fieldValue !== "" &&
+          fieldValue !== "None"
+        );
+
+        return (
+          <div key={id}>
+            {catalogueEntries.length > 1 && (
+              <div className="mb-1 font-medium text-gray-700 dark:text-gray-200">
+                {catalogueLabels.get(id) || "Catalogue"}
+              </div>
+            )}
+            {enabled !== undefined && (
+              <div className="font-medium text-gray-700 dark:text-gray-200">
+                {enabled ? "Included in this catalogue" : "Not included in this catalogue"}
+              </div>
+            )}
+            {details.length > 0 ? (
+              <dl className="mt-1 space-y-1">
+                {details.map(([key, fieldValue]) => {
+                  const label = catalogueFieldLabel(key, catalogue, fields);
+                  if (!label) return null;
+                  return (
+                    <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+                      <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
+                      <dd className="break-words text-gray-700 dark:text-gray-200">
+                        {key === catalogue?.stockField && typeof fieldValue === "boolean"
+                          ? fieldValue ? "In stock" : "Out of stock"
+                          : isRecord(fieldValue) ? "Updated" : formatValue(fieldValue)}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            ) : enabled === undefined ? (
+              <div className="text-gray-500 dark:text-gray-400">No catalogue-specific values are set.</div>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function entryTitle(entry: ProductHistoryEntry): string {
@@ -127,31 +294,61 @@ function ChangeDetails({
   changes,
   catalogueLabels,
   fields,
+  catalogues,
   omittedChangeCount = 0,
 }: {
   changes: ProductHistoryChange[];
   catalogueLabels: Map<string, string>;
   fields: ReturnType<typeof getAllFields>;
+  catalogues: Catalogue[];
   omittedChangeCount?: number;
 }) {
   const changedFields = changes.filter((change) => !areProductHistoryValuesEqual(change.before, change.after));
+  const changedCatalogueLabels = Array.from(new Set(
+    changedFields
+      .map((change) => historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields))
+      .filter((label): label is string => Boolean(label))
+  ));
+  const sharedCatalogueLabel = changedCatalogueLabels.length === 1 ? changedCatalogueLabels[0] : null;
   return (
     <div className="mt-3 space-y-2">
-      {changedFields.map((change, index) => (
-        <div key={`${change.path}-${index}`} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-3">
-          <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{historyChangeLabel(change.path, catalogueLabels, fields)}</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="min-w-0 rounded bg-red-50 dark:bg-red-950/30 px-2.5 py-2">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Before</div>
-              <div className="break-words text-gray-700 dark:text-gray-200">{formatValue(change.before)}</div>
-            </div>
-            <div className="min-w-0 rounded bg-green-50 dark:bg-green-950/30 px-2.5 py-2">
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-green-700 dark:text-green-300">After</div>
-              <div className="break-words text-gray-700 dark:text-gray-200">{formatValue(change.after)}</div>
+      {changedFields.map((change, index) => {
+        const catalogueSnapshot = /^catalogueData(?:\.([^.]+))?$/.exec(change.path);
+        const catalogueLabel = historyCatalogueLabel(change.path, catalogueLabels, catalogues, fields) || sharedCatalogueLabel;
+        const changeLabel = historyChangeLabel(change.path, catalogueLabels, fields, catalogues);
+        const fieldChangeLabel = catalogueLabel && changeLabel.startsWith(`${catalogueLabel} · `)
+          ? changeLabel.slice(catalogueLabel.length + 3)
+          : catalogueLabel && changeLabel === `${catalogueLabel} settings`
+            ? "Settings"
+            : changeLabel;
+        const visibleChangeLabel = catalogueLabel
+          ? `${catalogueLabel} : ${fieldChangeLabel}`
+          : changeLabel;
+        const renderValue = (value: unknown) => catalogueSnapshot ? (
+          <CatalogueDataSnapshot
+            value={value}
+            catalogueId={catalogueSnapshot[1]}
+            catalogueLabels={catalogueLabels}
+            catalogues={catalogues}
+            fields={fields}
+          />
+        ) : formatValue(value);
+        return (
+          <div key={`${change.path}-${index}`} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 p-3">
+            <div className="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-200">{visibleChangeLabel}</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div className="min-w-0 rounded bg-red-50 dark:bg-red-950/30 px-2.5 py-2">
+                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Before</div>
+                <div className="break-words text-gray-700 dark:text-gray-200">{renderValue(change.before)}</div>
+              </div>
+              <div className="min-w-0 rounded bg-green-50 dark:bg-green-950/30 px-2.5 py-2">
+                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-green-700 dark:text-green-300">After</div>
+                <div className="break-words text-gray-700 dark:text-gray-200">{renderValue(change.after)}</div>
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       {omittedChangeCount > 0 && (
         <p className="text-xs text-gray-500">{omittedChangeCount} additional field changes are not shown.</p>
       )}
@@ -166,9 +363,10 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
   const [cloudStatus, setCloudStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [hasPendingSync, setHasPendingSync] = useState(false);
   const userId = getPersistedAuthUserId() || undefined;
+  const catalogues = useMemo(() => getAllCatalogues(userId), [userId]);
   const catalogueLabels = useMemo(
-    () => new Map(getAllCatalogues(userId).map((catalogue) => [catalogue.id, catalogue.label])),
-    [userId]
+    () => new Map(catalogues.map((catalogue) => [catalogue.id, catalogue.label])),
+    [catalogues]
   );
   const fields = useMemo(() => getAllFields(), [userId]);
 
@@ -371,6 +569,7 @@ export default function ProductHistoryModal({ productId, productName, open, onCl
                         changes={visibleChanges}
                         catalogueLabels={catalogueLabels}
                         fields={fields}
+                        catalogues={catalogues}
                         omittedChangeCount={legacyEntry ? 0 : entry.omittedChangeCount}
                       />
                     )}

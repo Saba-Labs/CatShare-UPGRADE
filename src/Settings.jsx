@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { MdOutlineHome } from "react-icons/md";
-import { FiSun, FiLayout, FiDroplet, FiSliders, FiDollarSign, FiTrash2, FiStar, FiChevronRight } from "react-icons/fi";
+import { FiSun, FiLayout, FiDroplet, FiSliders, FiDollarSign, FiTrash2, FiStar, FiChevronRight, FiUser } from "react-icons/fi";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { logThemeChanged } from "./config/analyticsEvents";
@@ -289,6 +289,22 @@ export default function Settings({
                 <div className="flex flex-col gap-1 min-w-0 flex-1">
                   <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Currency</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Set default currency for your products</p>
+                </div>
+                <FiChevronRight className="sd-chevron hidden lg:block" />
+              </div>
+            </div>
+
+            <div className="lg:hidden border-t border-gray-200 dark:border-gray-800"></div>
+
+            <div
+              onClick={() => navigate("/settings/account")}
+              className="p-4 lg:p-5 hover:bg-gray-50 dark:hover:bg-gray-800 lg:rounded-xl lg:border lg:border-[#e1e6ed] dark:lg:border-gray-800 lg:bg-white dark:lg:bg-gray-900 lg:hover:border-[#93b4f5] lg:hover:shadow-md transition cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-3">
+                <span className="sd-tile hidden lg:grid"><FiUser /></span>
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-white">Account</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Manage sign-in, plan, and business details</p>
                 </div>
                 <FiChevronRight className="sd-chevron hidden lg:block" />
               </div>
