@@ -1,5 +1,5 @@
 import {VariantContext} from '../variants/ShopByVariant';
-import {query as variantQuery,selection as linkedSelection,firstMatch,readChoices,sections as readFacets,type Choices,type Facet} from '../variants/showcase';
+import {query as variantQuery,selection as linkedSelection,firstEnabled,firstMatch,readChoices,sections as readFacets,type Choices,type Facet} from '../variants/showcase';
 import {stockOrder} from '../utils/storefrontStock';
 import {collectionPagePath} from '../utils/websiteStorefront';
 import { categorySection } from '../urbanKid/hangers';
@@ -1506,7 +1506,12 @@ export default function StoreView({ blushPreview }: {
       if(!fixed||!item)return false;
       const available=item.available(fixed);
       if(!available&&!behavior.showOutOfStock)return false;
-      defaults[product.id]=available?firstMatch(groups,fixed,item.available):fixed;
+      const disabled=(product.variants as {disabledIds?:string[]}|undefined)?.disabledIds;
+      const excluded=new Set(Array.isArray(disabled)?disabled:[]);
+      const selected=available?firstMatch(groups,fixed,item.available):
+        firstEnabled(groups,fixed,s=>!excluded.has(generateVariantCombinationId(s)));
+      if(!selected)return false;
+      defaults[product.id]=selected;
       viewStock.set(product.id,{...item,available:(s=fixed)=>item.available(s)});
       return true;
     });

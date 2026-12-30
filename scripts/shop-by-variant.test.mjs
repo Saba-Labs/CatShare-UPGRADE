@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selection,firstMatch,query,readChoices,emptyFacet,sections} from '../src/variants/showcase.ts';
+import {selection,firstEnabled,firstMatch,query,readChoices,emptyFacet,sections} from '../src/variants/showcase.ts';
 import {variantStock} from '../src/utils/storefrontStock.ts';
 import {parseDraft} from '../src/urbanKid/edits.ts';
 const groups=[
@@ -32,4 +32,10 @@ test('Blush draft accepts multiple sections and rejects unsafe photos',()=>{
   assert.equal(sections(parseDraft(draft()).variantSections).length,2);
   f.options[0].image='javascript:alert(1)';
   assert.throws(()=>parseDraft(draft()));
+});
+
+test('sold out listings skip disabled combinations and preserve matching sizes',()=>{
+  const fixed=selection(groups,age);
+  assert.equal(firstEnabled(groups,fixed,()=>false),null);
+  assert.deepEqual(firstEnabled(groups,fixed,s=>s.tone!=='Yellow'),{size:'6 - 12',tone:'Green'});
 });

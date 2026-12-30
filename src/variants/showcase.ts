@@ -51,3 +51,15 @@ export function firstMatch(groups:ProductVariantGroup[],fixed:Record<string,stri
   }
   return result;
 }
+
+// Out-of-stock settings may include enabled SKUs with no stock, never retired SKUs.
+export function firstEnabled(groups:ProductVariantGroup[],fixed:Record<string,string>,enabled:(s:Record<string,string>)=>boolean){
+  const current={...fixed};
+  function visit(i:number):boolean{
+    if(i===groups.length)return enabled(current);
+    const g=groups[i];
+    if(fixed[g.id])return visit(i+1);
+    return g.options.some(value=>{current[g.id]=value;return visit(i+1)});
+  }
+  return visit(0)?current:null;
+}

@@ -1,6 +1,6 @@
-import {VariantFilters} from '../../../variants/ShopByVariant';
+import {VariantContext,VariantFilters} from '../../../variants/ShopByVariant';
 import { useStockOrder, useItemStock } from '../../Storefront/StoreStock';
-import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useContext,useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   getCatalogueData,
@@ -120,12 +120,15 @@ export default function CollectionPageRuntime({
     );
   }, [products, selectedCategoryIds]);
 
+  // Keep a selected category even when its intersection with the variant is empty.
+  const variantContext=useContext(VariantContext);
+  const categorySource=!embedded&&variantContext?.choices.size?variantContext.products:scopedProducts;
   const availableCategories = useMemo(() => {
-    const all = Array.from(new Set(scopedProducts.flatMap((product) => normalizeProductCategories(product.category))));
+    const all = Array.from(new Set(categorySource.flatMap((product) => normalizeProductCategories(product.category))));
     return selectedCategoryIds.size === 0
       ? all
       : all.filter((category) => selectedCategoryIds.has(category.toLowerCase()));
-  }, [scopedProducts, selectedCategoryIds]);
+  }, [categorySource, selectedCategoryIds]);
 
   const selectedCategory = useMemo(() => {
     const resolved = resolveStoreCategoryParam(categoryParam, availableCategories);
@@ -185,7 +188,7 @@ export default function CollectionPageRuntime({
     return next;
   }, [
     filteredProducts,
-    orderBridge?.catalogue,
+    orderBridge,
     sortBy,
     store.catalogueId,
     embedded,
