@@ -62,7 +62,15 @@ function LibraryEditor(){
   }
   return <>
     <p>Reuse sizes and colours across products. Keep each design’s prints inside that product.</p>
-    {current.local&&<p className="vl-alert">Preview storage · Saved only on this device until cloud storage is connected.</p>}
+    {current.backup&&<div className="vl-alert" role="status">
+      A cloud library already exists. Your earlier device copy is separate.
+      <button type="button" onClick={()=>{
+        const url=URL.createObjectURL(new Blob([JSON.stringify(current.backup,null,2)],{type:'application/json'}));
+        const link=document.createElement('a');
+        link.href=url;link.download='CatShare-device-variants.json';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1500);
+      }}>Download device copy</button>
+    </div>}
     <fieldset disabled={busy}>
       {!draft?<><div className="vl-row">
         {(['groups','templates'] as const).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{switchTab(t);search('');open(null)}}>{t==='groups'?'Groups':'Templates'} · {t==='groups'?active.length:templates.length}</button>)}
