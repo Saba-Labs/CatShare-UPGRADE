@@ -1,3 +1,5 @@
+import {previewPhoto,uploadOptions,type PhotoCache} from './optionPhotos';
+import {uploadProductImageToR2} from '../services/r2Upload';
 import {styles,type Style} from './showcase';
 import {useState,useEffect,useRef,type ReactNode} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
@@ -82,7 +84,8 @@ function LibraryEditor(){
   const [query,search]=useState('');
   const [archived,showArchive]=useState(false);
   const [failed,fail]=useState('');
-  const [photo,setPhoto]=useState('');
+  const uploads=useRef<PhotoCache>(new Map());
+  const [preparing,prepare]=useState(false);
   const [remove,setRemove]=useState<Template|null>(null);
   if(!current)return <Page>{error?<button onClick={retry}>{error} Retry</button>:<p>Loading groups…</p>}</Page>;
   const {groups,templates}=current.library;
@@ -93,22 +96,27 @@ function LibraryEditor(){
     const terms='options' in g?g.options.filter(o=>!o.archived).map(o=>o.label):g.ids.map(id=>groups.find(x=>x.id===id)?.name||'');
     return [g.name,...terms].some(value=>key(value).includes(key(query)));
   });
-  function open(d:typeof draft){edit(d);setPhoto('');setRemove(null);enter('');fail('');notify('')}
+  function open(d:typeof draft){uploads.current.clear();edit(d);setRemove(null);enter('');fail('');notify('')}
   async function commit(next:Library){
     if(busy)return;
     fail('');notify('');wait(true);
-    try{await save(next); if(draft){search('');if(!existing)showArchive(false)} open(null);notify('Saved successfully.');}
+    try{
+      if(draft&&'options' in draft){
+        const group=next.groups.find(g=>g.id===draft.id)!;
+        const ready=await uploadOptions(group,uploads.current,uploadProductImageToR2);
+        next={...next,groups:next.groups.map(g=>g.id===ready.id?ready:g)};
+      }
+      await save(next); if(draft){search('');if(!existing)showArchive(false)} open(null);notify('Saved successfully.');}
     catch(e){fail((e as Error).message)}
     finally{wait(false)}
   }
   function submit(){
-    if(!draft)return;
+    if(!draft||preparing||busy)return;
     try{
       const name=draft.name.trim();
       if(!name)throw Error('Enter a name.');
       if((tab==='groups'?groups:templates).some(g=>g.id!==draft.id&&key(g.name)===key(name)))throw Error('This name is already used. Check archived groups too.');
       if('options' in draft){
-        if(draft.mode!=='local'&&draft.options.some(o=>o.image&&!/^https:\/\//i.test(o.image)))throw Error('Use HTTPS photo links.');
         const options=draft.mode==='local'?[]:[...draft.options.map(o=>({...o,label:o.label.trim()})),...splitValues(values).map(label=>({label,id:uid(),archived:false}))];
         if(options.some(o=>!o.label))throw Error('Enter a name for every option.');
         checkValues(options.map(o=>o.label));
@@ -124,7 +132,7 @@ function LibraryEditor(){
   }
   const existing=!!draft&&list.some(g=>g.id===draft.id);
   const add=()=>open(tab==='groups'?{id:uid(),name:'',mode:'shared',options:[]}:{id:uid(),name:'',ids:[]});
-  const close=()=>{if(!busy)open(null)};
+  const close=()=>{if(!busy&&!preparing)open(null)};
   const reload=()=>{if(!draft||confirm('Discard unsaved changes and reload?')){open(null);retry()}};
   const alert=failed&&<div role="alert" className="p-3 text-sm bg-red-50 text-red-700 rounded-lg">{failed}
     {/reload/i.test(failed)&&<button className="ml-2 underline" onClick={reload}>Reload</button>}
@@ -213,11 +221,11 @@ function LibraryEditor(){
     </Sheet>}
     {draft&&<Sheet title={(existing?'Edit ':'New ')+label} close={close}>
       <div className="overflow-y-auto min-h-0">
-        <fieldset disabled={busy} className="p-5 space-y-4 min-w-0">
+        <fieldset disabled={busy||preparing} className="p-5 space-y-4 min-w-0">
           <label className={field}><span>{tab==='groups'?'Group':'Template'} name</span>
             <input data-name className={input} maxLength={48} placeholder={tab==='groups'?'e.g. Age':'e.g. Baby Jabla'} value={draft.name} onChange={e=>edit({...draft,name:e.target.value})}/>
           </label>
-          {'options' in draft?<GroupFields draft={draft} existing={existing} edit={edit} values={values} enter={enter} photo={photo} setPhoto={setPhoto}/>:<>
+          {'options' in draft?<GroupFields draft={draft} existing={existing} edit={edit} values={values} enter={enter} prepare={prepare}/>:<>
             <div className="text-sm font-semibold">Groups · {draft.ids.length}/6</div>
             {!active.length&&<p className="text-sm text-gray-500">Create a group first.</p>}
             {active.map(g=>{
@@ -235,17 +243,17 @@ function LibraryEditor(){
       <div className="bg-gray-50 border-t border-gray-200 px-5 py-4 space-y-3 shrink-0">
         {alert}
         <div className="flex justify-end gap-3">
-          <button disabled={busy} className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" onClick={close}>Cancel</button>
-          <button disabled={busy} className={primary} onClick={submit}>{busy?'Saving…':'Save '+label}</button>
+          <button disabled={busy||preparing} className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium" onClick={close}>Cancel</button>
+          <button disabled={busy||preparing} className={primary} onClick={submit}>{preparing?'Preparing photo…':busy?'Saving…':'Save '+label}</button>
         </div>
       </div>
     </Sheet>}
   </Page>
 }
 
-function GroupFields({draft,existing,edit,values,enter,photo,setPhoto}:{
+function GroupFields({draft,existing,edit,values,enter,prepare}:{
   draft:Definition;existing:boolean;edit:(g:Definition)=>void;
-  values:string;enter:(s:string)=>void;photo:string;setPhoto:(id:string)=>void;
+  values:string;enter:(s:string)=>void;prepare:(busy:boolean)=>void;
 }){
   const update=(id:string,patch:Partial<Definition['options'][number]>)=>
     edit({...draft,options:draft.options.map(o=>o.id===id?{...o,...patch}:o)});
@@ -285,13 +293,56 @@ function GroupFields({draft,existing,edit,values,enter,photo,setPhoto}:{
       {draft.options.map(o=><div className="space-y-2" key={o.id}>
         <div className="flex gap-2 items-center">
           <input className={input+(o.archived?' bg-gray-100 line-through':'')} aria-label="Option name" value={o.label} maxLength={64} onChange={e=>update(o.id,{label:e.target.value})}/>
-          {draft.style==='Swatches'?<input type="color" className="rounded-lg w-10 h-10 shrink-0" aria-label={'Colour for '+o.label} value={o.color||'#efb5bc'} onChange={e=>update(o.id,{color:e.target.value})}/>:
-            <button aria-expanded={photo===o.id} aria-label={'Photo for '+o.label} title="Photo URL" className={icon+(o.image||photo===o.id?' bg-blue-50 text-blue-600':' bg-gray-100 text-gray-600')} onClick={()=>setPhoto(photo===o.id?'':o.id)}><FiImage size={18}/></button>}
+          {draft.style==='Swatches'&&<input type="color" className="rounded-lg w-10 h-10 shrink-0" aria-label={'Colour for '+o.label} value={o.color||'#efb5bc'} onChange={e=>update(o.id,{color:e.target.value})}/>}
           <button className={'text-xs font-medium p-2 rounded-lg '+(o.archived?'bg-green-50 text-green-700':'bg-red-50 text-red-600')}
             onClick={()=>update(o.id,{archived:!o.archived})}>{o.archived?'Restore':'Retire'}</button>
         </div>
-        {photo===o.id&&draft.style!=='Swatches'&&<input aria-label={'Photo URL for '+o.label} className={input} placeholder="https://…" maxLength={2048} value={o.image||''} onChange={e=>update(o.id,{image:e.target.value})}/>}
+        {draft.style!=='Swatches'&&<OptionPhoto label={o.label} image={o.image} prepare={prepare} change={image=>update(o.id,{image})}/>}
       </div>)}
     </>}
   </>
+}
+
+function OptionPhoto({image,label,change,prepare}:{
+  image?:string;label:string;change:(image?:string)=>void;prepare:(busy:boolean)=>void;
+}){
+  const file=useRef<HTMLInputElement>(null);
+  const [error,setError]=useState('');
+  const [link,showLink]=useState(false);
+  const action=image?'Replace photo':'Upload photo';
+  const choose=()=>file.current?.click();
+  async function pick(selected:File){
+    prepare(true);
+    setError('');
+    try{
+      change(await previewPhoto(selected));
+      showLink(false);
+    }catch(e){setError((e as Error).message)}
+    finally{prepare(false)}
+  }
+  const staged=image?.startsWith('data:');
+  return <div className="pb-3 border-b border-gray-100">
+    <input type="file" hidden ref={file} aria-label={'Choose file for '+label}
+      accept="image/jpeg,image/png,image/webp" onChange={e=>{
+        const selected=e.target.files?.[0];e.target.value='';
+        if(selected)void pick(selected);
+      }}/>
+    <div className="flex items-center gap-3">
+      <button type="button" aria-label={'Choose image for '+label} onClick={choose}
+        className="flex items-center justify-center w-12 h-12 shrink-0 rounded-lg border border-gray-200 overflow-hidden bg-gray-50 text-gray-500">
+        {image&&(staged||/^https:\/\//i.test(image))?<img alt="" src={image} className="w-full h-full object-cover"/>:<FiImage size={19}/>}
+      </button>
+      <div className="flex flex-wrap items-center gap-x-4 text-xs font-medium">
+        <button type="button" className="py-2 text-blue-600 hover:underline" aria-label={action+' for '+label} onClick={choose}>{action}</button>
+        {image&&<button type="button" className="py-2 text-red-600" aria-label={'Remove photo for '+label}
+          onClick={()=>{change(undefined);setError('');showLink(false)}}>Remove</button>}
+        {!staged&&<button type="button" aria-expanded={link} className="text-gray-500 py-2" onClick={()=>showLink(!link)}>
+          {link?'Hide link':image?'Edit link':'Use link'}
+        </button>}
+      </div>
+    </div>
+    {link&&!staged&&<input type="url" aria-label={'Photo URL for '+label} className={input} placeholder="https://…" maxLength={2048} value={image||''}
+      onChange={e=>{setError('');change(e.target.value.trim().replace(/^data:/i,''))}}/>}
+    {error&&<p role="alert" className="text-xs text-red-600">{error}</p>}
+  </div>
 }

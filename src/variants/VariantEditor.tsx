@@ -44,10 +44,16 @@ export default function VariantEditor({items,save,storeId,slug,multiple=false}:{
           <label><input type="checkbox" checked={f.hide} onChange={e=>update({hide:e.target.checked})}/> Hide unavailable options</label>
           {group&&<button type="button" onClick={()=>update({options:active.map(tile),style:group.style||'Arch'})}>Reset to library defaults</button>}
           {f.options.map((o,j)=>{
+            const groupPhoto=active.find(x=>x.id===o.id)?.image;
             const tools=<>
               {f.style==='Swatches'?<input type="color" aria-label={o.label} value={o.color||'#efb5bc'} onChange={e=>patch(o.id,{color:e.target.value})}/>:<>
-                {media&&storeId&&<button type="button" onClick={()=>media.openMediaPicker({storeId,title:'Choose photo',assetKey:'variant-'+o.id,onSelect:image=>patch(o.id,{image})})}>{multiple?'Choose photo':'Photo'}</button>}
-                {multiple&&<span>Image URL</span>}<input aria-label={'Image for '+o.label} placeholder={multiple?"https://…":"https://… (optional)"} defaultValue={o.image} key={o.image} onBlur={e=>{const image=e.target.value.trim();if(!image||/^https:\/\//i.test(image))patch(o.id,{image});else e.target.value=o.image||''}}/>
+                {o.image&&<img src={o.image} alt={o.label} style={{width:56,height:56,borderRadius:8,objectFit:'cover'}}/>}
+                {media&&storeId&&<button type="button" onClick={()=>media.openMediaPicker({storeId,title:'Choose photo',assetKey:'variant-'+o.id,onSelect:image=>patch(o.id,{image})})}>{o.image?'Replace photo':'Upload or choose photo'}</button>}
+                {groupPhoto&&groupPhoto!==o.image&&<button type="button" onClick={()=>patch(o.id,{image:groupPhoto})}>Use group photo</button>}
+                {o.image&&<button type="button" onClick={()=>patch(o.id,{image:undefined})}>Remove photo</button>}
+                <details key={o.image||'no-photo'}><summary>{o.image?'Edit link':'Use link'}</summary>
+                  <input aria-label={'Image for '+o.label} placeholder="https://…" defaultValue={o.image||''} onBlur={e=>{const image=e.target.value.trim();if(image!==o.image&&(!image||/^https:\/\//i.test(image)))patch(o.id,{image});else e.target.value=o.image||''}}/>
+                </details>
               </>}
               <label>Collection link<input readOnly onFocus={e=>e.target.select()} value={path+query(new Map([[f.groupId,o.id]]))}/></label>
             </>;
