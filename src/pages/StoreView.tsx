@@ -81,6 +81,7 @@ import {
   resolveCatalogStorefrontSeo,
 } from '../utils/catalogStorefrontSeo';
 import { isStorePasswordUnlocked } from '../utils/storePasswordAccess';
+import { blushGallery } from '../urbanKid/gallery';
 import BlushShop from '../urbanKid/BlushShop';
 import BrandSite from '../urbanKid/BrandSite';
 import { brandRoute, isBrandStore } from '../urbanKid/policy';
@@ -2561,8 +2562,8 @@ export default function StoreView({ blushPreview }: {
         const legacy = isProductInStockForCatalogue(product,listingCatalogueId,effectiveCatalogue);
         const stock = variantId ? getVariantLegacyInStock(product,listingCatalogueId,variantId,legacy) : legacy;
         const available = inventoryTracked ? getAvailableQty(effectiveCatalogue,inventoryMap,product.id,variantId,resolvedInventoryId) : null;
-        const src = getVariantPrimaryImageUrl(product,variant) || displayStoreProductImage(product);
-        return { ...pricing, ...rules, qty, selection, groups, complete, src, available,
+        const gallery = blushGallery(product, groups, selection, complete, variant, listingCatalogueId, displayStoreProductImage(product));
+        return { ...pricing, ...rules, qty, selection, groups, complete, gallery, src: gallery[0], available,
           inStock: available == null ? stock : available >= rules.minQty };
       }}
       select={applyDraftVariantSelection} change={changeQty} editLine={changeCartLineQty}

@@ -6,7 +6,7 @@ import type { ProductWithCatalogueData as Product } from '../config/cataloguePro
 import type { CheckoutTotals } from '../utils/checkoutTotals';
 import type { ProductVariantGroup } from '../utils/productVariants';
 import { getCats } from '../components/Storefront/storefrontOrderHelpers';
-import { getProductImageUrls } from '../utils/productImages';
+import { visiblePhoto } from './gallery';
 import { buildUpiPaymentUrl } from '../utils/upiPayment';
 import { createPortal } from 'react-dom';
 import { useLayoutEffect, useMemo } from 'react';
@@ -22,7 +22,7 @@ interface Props {
   initialProduct?:string; categories:string[]; symbol:string;
   data:(p:Product)=>{price:number;priceUnit?:string;listPrice?:number;showOffer:boolean;priceFrom?:boolean;
     minQty:number;step:number;qty:number;selection:Record<string,string>;groups:ProductVariantGroup[];
-    complete:boolean;src?:string;available?:number|null;inStock:boolean};
+    complete:boolean;gallery:string[];src?:string;available?:number|null;inStock:boolean};
   select:(id:string,group:string,value:string)=>void;
   change:(id:string,delta:number)=>void;editLine:(id:string,delta:number)=>void;
   lines:{lineId:string;productId:string;imageUrl?:string;name:string;quantity:number;unitPrice:number;variantSummary?:string;rowTotal:number}[];
@@ -143,10 +143,10 @@ export default function BlushShop(p:Props) {
   </div>;
   function detail(x:Product){
     const d=p.data(x);
-    const gallery=Array.from(new Set([d.src,...getProductImageUrls(x)].filter(Boolean) as string[]));
+    const gallery=d.gallery;
     const limit=d.available!=null && d.qty+d.step>d.available;
     return <div className="bs-split">
-      <section><div className="bs-photo"><Picture src={photo||d.src||gallery[0]} name={x.name}/></div>
+      <section><div className="bs-photo"><Picture src={visiblePhoto(gallery,photo)} name={x.name}/></div>
         {gallery.length>1 && <div className="bs-row">{gallery.map(url=><button key={url} className="bs-thumb" onClick={()=>setPhoto(url)}><Picture src={url} name={x.name}/></button>)}</div>}
       </section>
       <section><small>{getCats(x).join(' · ') || 'urbanKID'}</small><h1>{x.name}</h1>{price(x)}
