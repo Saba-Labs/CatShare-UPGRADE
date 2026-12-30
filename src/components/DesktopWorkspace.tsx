@@ -2,7 +2,7 @@ import { createContext, Fragment, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FiArchive, FiBox, FiEdit2, FiGrid, FiHeadphones, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
+import { FiSliders, FiArchive, FiBox, FiEdit2, FiGrid, FiHeadphones, FiLayers, FiPackage, FiSettings, FiShoppingBag, FiShoppingCart, FiStar, FiUser } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import './DesktopWorkspace.css';
 
@@ -15,6 +15,7 @@ const navigation = [
   { label: 'Online Store', path: '/store', icon: FiShoppingBag },
   { label: 'Warehouse', path: '/warehouse', icon: FiBox },
   { label: 'Categories', path: '/manage-categories', icon: FiLayers },
+  { label: 'Manage Variants', path: '/manage-variants', icon: FiSliders },
   { label: 'Shelf', path: '/shelf', icon: FiArchive },
   { label: 'Settings', path: '/settings', icon: FiSettings },
 ];

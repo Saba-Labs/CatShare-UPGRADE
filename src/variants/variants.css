@@ -1,0 +1,25 @@
+.vl{--line:#dce3ed;--muted:#52657e;--bg:#fff;--blue:#165dc7;font-size:14px;line-height:1.5;text-align:left;color:#192d46;overflow-wrap:anywhere;min-width:0}
+.vl-page{height:100dvh;overflow:auto;background:#f5f8fc;padding:24px 16px 100px}
+.vl-wrap{max-width:780px;margin:auto}
+.vl h1{font-weight:750;font-size:clamp(23px,4vw,30px);margin:20px 0 4px;letter-spacing:-.04em}
+.vl p{margin:6px 0 12px;color:var(--muted);font-size:13px}
+.vl button,.vl a,.vl-row,.vl .vl-check{display:inline-flex;align-items:center;gap:8px}
+.vl-row,.vl-options{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.vl-options{max-height:190px;overflow:auto}
+.vl button,.vl input:not([type=checkbox]),.vl textarea,.vl select,.vl .vl-check{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;padding:9px 12px;font:inherit;min-width:0;max-width:100%}
+.vl button,.vl a{font-size:13px;font-weight:600;cursor:pointer}
+.vl button:hover,.vl .vl-check:has(:checked),.vl button[aria-pressed=true]{color:#1557b7;border-color:#8db4fa;background:#ecf4ff}
+.vl button.vl-primary{background:#1768db;border-color:transparent;color:white}
+.vl-row>.vl-primary{margin-left:auto}
+.vl button:disabled{opacity:.55;cursor:wait}
+.vl a{color:var(--blue)}
+.vl .vl-grow{flex:1 1 135px}
+.vl-box{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:var(--bg);margin-bottom:12px;box-shadow:0 3px 10px #182c5005}
+.vl-box>.vl-row:first-child{margin-top:0}
+.vl label:not(.vl-check){display:block;font-weight:600;margin:12px 0}
+.vl label input:not([type=checkbox]),.vl textarea,.vl select{width:100%;margin-top:5px;font-weight:400}
+.vl section{padding:12px 0;border-top:1px solid var(--line)}
+.vl input[type=checkbox]{accent-color:#1768db;width:16px;height:16px}
+.vl p.vl-alert{color:#99450c;background:#fff1d9;border-radius:10px;padding:10px}
+.dark .vl{--line:#46536a;--muted:#b8c5d9;--bg:#1d293c;--blue:#96c0ff;color:#e7edf7}
+.dark .vl-page{background:#111827}

@@ -13,9 +13,12 @@ export function buildStock(productsInTableOrder:ProductWithCatalogueData[], list
     if (!listingCatalogueId) return map;
     for (const product of productsInTableOrder) {
       const groups = getProductVariantGroups(product);
+      const excluded = (product.variants as {disabledIds?:string[]}|undefined)?.disabledIds;
+      const disabled = new Set(Array.isArray(excluded)?excluded:[]);
       const legacy = isProductInStockForCatalogue(product, listingCatalogueId, effectiveCatalogue);
       map.set(product.id, variantStock(groups, selection => {
         const variantId = groups.length ? generateVariantCombinationId(selection) : null;
+        if (variantId && disabled.has(variantId)) return false;
         const qty = getAvailableQty(effectiveCatalogue, inventoryMap, product.id, variantId, resolvedInventoryId);
         if (qty == null) return variantId ? getVariantLegacyInStock(product, listingCatalogueId, variantId, legacy) : legacy;
         if (qty <= 0) return false;

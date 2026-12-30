@@ -1,3 +1,4 @@
+import { setDisabled } from "../variants/model";
 import React, { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -65,7 +66,14 @@ export default function VariantCombinationEditor({
   const [showImageMenu, setShowImageMenu] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const combinations = getAllVariantCombinations(variantConfig.groups);
+  const [query,search] = useState('');
+  const tooLarge=variantConfig.groups.reduce((n,g)=>n*g.options.length,1)>2048;
+  const combinations = React.useMemo(()=> tooLarge ? [] : getAllVariantCombinations(variantConfig.groups),[tooLarge,variantConfig.groups]);
+  const disabled=new Set(variantConfig.disabledIds || []);
+  const visible=combinations.filter(c=>Object.values(c.selections).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  function enable(ids:string[],value:boolean){
+    onChange({...variantConfig,disabledIds:setDisabled(variantConfig.disabledIds||[],ids,value)});
+  }
   const existingData = variantConfig.combinations ?? [];
 
   const selectedCombination = combinations.find((c) => c.id === selectedCombinationId);
@@ -264,6 +272,7 @@ export default function VariantCombinationEditor({
     </div>
   );
 
+  if(tooLarge) return <p role="alert">Choose fewer options to edit up to 2,048 combinations at a time. Existing records are unchanged.</p>;
   if (combinations.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center">
@@ -727,7 +736,13 @@ export default function VariantCombinationEditor({
       </div>
 
       <div className="space-y-2 max-h-96 overflow-y-auto scrollbar-hide">
-        {combinations.map((combo) => {
+        <div className="vl">
+          <strong>{combinations.filter(c=>!disabled.has(c.id)).length} of {combinations.length} enabled</strong>
+          <p>Applies to all online catalogues for this product. Disabled combinations keep their images, prices and stock. Save the product to apply.</p>
+          <input className="w-full" placeholder="Search size, colour or print" value={query} onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}/>
+          <div className="vl-row">{[true,false].map(value=><button type="button" key={String(value)} disabled={!visible.length} onClick={()=>enable(visible.map(c=>c.id),value)}>{value?'Enable':'Disable'} shown ({visible.length})</button>)}</div>
+        </div>
+        {visible.map((combo) => {
           const existing = existingData.find((c) => c.id === combo.id);
           const hasData = existing
             ? hasVariantCombinationDetailsForCatalogue(existing, selectedCatalogue)
@@ -737,8 +752,9 @@ export default function VariantCombinationEditor({
             : undefined;
 
           return (
-            <button
-              key={combo.id}
+            <div key={combo.id} className="flex items-center gap-2">
+              <input type="checkbox" className="w-5 h-5 shrink-0 accent-blue-600" aria-label={'Enable '+Object.values(combo.selections).join(' ')} checked={!disabled.has(combo.id)} onChange={e=>enable([combo.id],e.target.checked)}/>
+            <button type="button"
               onClick={() => handleSelectCombination(combo.id)}
               className={`w-full text-left rounded-lg border transition-all duration-200 p-3 ${
                 hasData
@@ -835,7 +851,7 @@ export default function VariantCombinationEditor({
                   </div>
                 )}
               </div>
-            </button>
+            </button></div>
           );
         })}
       </div>

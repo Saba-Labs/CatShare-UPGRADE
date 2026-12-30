@@ -1,3 +1,4 @@
+import { checkSize } from "../variants/model";
 // Final full CreateProduct.jsx with Save.jsx integration and new draggable layout
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -1196,6 +1197,10 @@ if (migratedProduct.suggestedColors?.length > 0) {
   );
 
   const saveAndNavigate = async () => {
+    if (variantGroups.some(g=>g.libraryId)) {
+      try { checkSize(variantGroups); }
+      catch(e) { showToast((e as Error).message, "warning"); return; }
+    }
     // Prevent multiple rapid clicks
     if (isSaving) {
       return;
@@ -1352,6 +1357,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
     }
 
     const savedVariants = pruneVariantGroupsForSave(variantGroups);
+        if (variantConfig.disabledIds?.length) savedVariants.disabledIds = variantConfig.disabledIds;
     if (variantConfig.combinations && variantConfig.combinations.length > 0) {
       savedVariants.combinations = variantConfig.combinations;
     }
@@ -2720,8 +2726,8 @@ if (migratedProduct.suggestedColors?.length > 0) {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     )}
                   </svg>
-                  <span className="hidden sm:inline">{showManageVariants ? 'View List' : 'Edit'}</span>
-                  <span className="sm:hidden">{showManageVariants ? 'List' : 'Edit'}</span>
+                  <span className="hidden sm:inline">{showManageVariants ? 'Groups' : 'Combinations'}</span>
+                  <span className="sm:hidden">{showManageVariants ? 'Groups' : 'Combinations'}</span>
                 </motion.button>
               </div>
               <motion.div

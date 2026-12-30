@@ -1,3 +1,4 @@
+import { checkSize } from "../variants/model";
 // Final full CreateProduct.jsx with Save.jsx integration and new draggable layout
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -617,11 +618,15 @@ export default function CreateProduct() {
         const all = safeGetFromStorage(productsStorageKeyNow, []);
         const existing = all.find((p: any) => p.id === editingId);
         if (!existing) return;
+        // Structural edits and visibility changes must wait for the versioned product save.
+        if (JSON.stringify(getProductVariantGroups(existing)) !== JSON.stringify(variantGroups) ||
+            JSON.stringify(existing.variants?.disabledIds ?? []) !== JSON.stringify(variantConfig.disabledIds ?? [])) return;
 
         // Update the product with new variant config
         const updated = all.map((p: any) => {
           if (p.id === editingId) {
             const savedVariants = pruneVariantGroupsForSave(variantGroups);
+        if (variantConfig.disabledIds?.length) savedVariants.disabledIds = variantConfig.disabledIds;
             if (variantConfig.combinations && variantConfig.combinations.length > 0) {
               savedVariants.combinations = variantConfig.combinations;
             }
@@ -665,7 +670,7 @@ export default function CreateProduct() {
     // Debounce the auto-save to avoid too many saves
     const timer = setTimeout(autoSaveVariants, 1000);
     return () => clearTimeout(timer);
-  }, [variantConfig.combinations, editingId, variantGroups]);
+  }, [variantConfig.combinations, variantConfig.disabledIds, editingId, variantGroups]);
 
   // Keep manage details view hidden until user explicitly chooses to configure variants
   // This ensures the variant list is shown first, not the details form
@@ -1291,6 +1296,10 @@ if (migratedProduct.suggestedColors?.length > 0) {
   );
 
   const saveAndNavigate = async () => {
+    if (variantGroups.some(g=>g.libraryId)) {
+      try { checkSize(variantGroups); }
+      catch(e) { showToast((e as Error).message, "warning"); return; }
+    }
     if (authUserId && !guardCloudWrite()) return;
 
     if (!cardPreview || imageSlots.length === 0) {
@@ -1450,6 +1459,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
         }
 
         const savedVariants = pruneVariantGroupsForSave(variantGroups);
+        if (variantConfig.disabledIds?.length) savedVariants.disabledIds = variantConfig.disabledIds;
         if (variantConfig.combinations && variantConfig.combinations.length > 0) {
           savedVariants.combinations = variantConfig.combinations;
         }
@@ -2812,8 +2822,8 @@ if (migratedProduct.suggestedColors?.length > 0) {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     )}
                   </svg>
-                  <span className="hidden sm:inline">{showManageVariants ? 'View List' : 'Edit'}</span>
-                  <span className="sm:hidden">{showManageVariants ? 'List' : 'Edit'}</span>
+                  <span className="hidden sm:inline">{showManageVariants ? 'Groups' : 'Combinations'}</span>
+                  <span className="sm:hidden">{showManageVariants ? 'Groups' : 'Combinations'}</span>
                 </motion.button>
               </div>
               <motion.div
@@ -2926,6 +2936,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
             <div className="flex-1 overflow-y-auto p-6">
             <VariantCombinationEditor
   variantConfig={{
+    ...variantConfig,
     groups: variantGroups,
     combinations: variantConfig.combinations,
   }}
@@ -2947,6 +2958,7 @@ if (migratedProduct.suggestedColors?.length > 0) {
     const updated = all.map((p: any) => {
       if (p.id !== editingId) return p;
       const savedVariants = pruneVariantGroupsForSave(variantGroups);
+        if (variantConfig.disabledIds?.length) savedVariants.disabledIds = variantConfig.disabledIds;
       savedVariants.combinations = updatedConfig.combinations ?? [];
       return { ...p, variants: savedVariants, updatedAt: new Date().toISOString() };
     });

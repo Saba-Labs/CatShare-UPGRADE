@@ -8,6 +8,9 @@ export type ProductVariantGroup = {
   id: string;
   name: string;
   options: string[];
+  libraryId?:string;
+  libraryMode?:"shared"|"mixed"|"local";
+  libraryValues?:{id:string;value:string}[];
 };
 
 /** Per-catalogue fields for a variant combination (price, image, MOQ, slabs, stock, etc.). */
@@ -44,6 +47,7 @@ export type ResolvedVariantCombination = VariantCombinationDetails & {
 export type ProductVariantsConfig = {
   groups: ProductVariantGroup[];
   combinations?: VariantCombination[];
+  disabledIds?:string[];
 };
 
 function newVariantGroupId(): string {
@@ -246,6 +250,11 @@ export function normalizeProductVariants(raw: unknown): ProductVariantsConfig {
           : newVariantGroupId(),
       name,
       options,
+      ...(typeof g.libraryId === 'string' ? {
+        libraryId:g.libraryId,
+        libraryMode:g.libraryMode==='shared'||g.libraryMode==='mixed'?g.libraryMode:'local' as const,
+        libraryValues:Array.isArray(g.libraryValues)?g.libraryValues.filter(l=>l && typeof l.id==='string' && options.includes(l.value)):[]
+      } : {}),
     });
     if (groups.length >= MAX_VARIANT_GROUPS) break;
   }
@@ -254,7 +263,8 @@ export function normalizeProductVariants(raw: unknown): ProductVariantsConfig {
     ? (obj.combinations as VariantCombination[])
     : undefined;
 
-  return { groups, ...(combinations ? { combinations } : {}) };
+  const disabledIds = Array.isArray(obj.disabledIds) ? obj.disabledIds.filter(id=>typeof id==='string') : [];
+  return { groups, ...(disabledIds.length?{disabledIds}:{}), ...(combinations ? { combinations } : {}) };
 }
 
 export function getProductVariantGroups(product: unknown): ProductVariantGroup[] {
@@ -493,6 +503,7 @@ export function getVariantLegacyInStock(
   const p = product as Record<string, unknown>;
   const variants = p.variants as Record<string, unknown> | undefined;
   if (!variants || typeof variants !== 'object') return productLevelInStock;
+  if (Array.isArray(variants.disabledIds) && variants.disabledIds.includes(variantCombinationId)) return false;
 
   const combinations = Array.isArray(variants.combinations)
     ? (variants.combinations as VariantCombination[])
@@ -506,3 +517,4 @@ export function getVariantLegacyInStock(
   if (details?.inStock === true) return true;
   return productLevelInStock;
 }
+

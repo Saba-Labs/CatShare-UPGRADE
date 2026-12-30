@@ -57,6 +57,7 @@ const ThemesSettings = lazy(() => import("./pages/ThemesSettings"));
 const WatermarkSettings = lazy(() => import("./pages/WatermarkSettings"));
 const FieldsSettings = lazy(() => import("./pages/FieldsSettings"));
 const CurrencySettings = lazy(() => import("./pages/CurrencySettings"));
+const ManageVariants = lazy(() => import("./variants/ManageVariants"));
 const ManageCategories = lazy(() => import("./ManageCategories"));
 const ProInfo = lazy(() => import("./pages/ProInfo"));
 const ProSubscriptionManage = lazy(() => import("./pages/ProSubscriptionManage"));
@@ -2568,6 +2569,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
             }
           />
         </Route>
+        <Route path="/manage-variants" element={<ProtectedRoute><ManageVariants /></ProtectedRoute>} />
         <Route
           path="/create"
           element={
