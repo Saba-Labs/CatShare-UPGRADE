@@ -74,3 +74,12 @@ test('clothesline respects selected categories, photo precedence and catalogue s
   assert.deepEqual(hangerTiles(undefined,{}),[]);
   assert.throws(()=>parseDraft(JSON.stringify({version:'blush-1',edits:{'hanger:Frocks':'javascript:bad'}})));
 });
+
+test('Blush sidebar palette and media survive draft transfer with validated values',()=>{
+  const edits={'colour:Rose':'#bc5678','0:img0':'https://example.org/image.webp','hanger:Jablas':'https://example.org/jablas.png'};
+  const read=edits=>parseDraft(JSON.stringify({version:'blush-1',edits}));
+  assert.deepEqual(read(edits),edits);
+  for(const bad of [{'colour:Rose':'url(bad)'},{'colour:Unknown':'#f0f0f0'},{'0:img0':'http://example.org/a'},{'0:img0':'https://user:pwd@example.org/a'}]){
+    assert.throws(()=>read(bad));
+  }
+});

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { FiTrash2 } from 'react-icons/fi';
+import React from 'react';
+import SidebarFrame from './SidebarFrame';
 import ComponentPalette from './ComponentPalette';
 import PagesPanel from './PagesPanel';
 import ThemePanel from './ThemePanel';
@@ -28,7 +28,7 @@ import type {
 import ProductTemplateQuickPanel from './ProductTemplateQuickPanel';
 import CollectionTemplateQuickPanel from './CollectionTemplateQuickPanel';
 import { BlockPresetId } from '../../config/blockPresets';
-import RestoreThemeDialog from './RestoreThemeDialog';
+
 
 export type SidebarTab = 'insert' | 'templates' | 'pages' | 'theme' | 'site' | 'photos';
 
@@ -105,77 +105,17 @@ export default function BuilderSidebar({
   onCloseCategoryPreview,
   onOpenShopCatalog,
 }: BuilderSidebarProps) {
-  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+
   const selectedSection = sections.find((s) => s.id === selectedSectionId);
   const isSiteFooterSelected = selectedSectionId === SITE_FOOTER_SELECTION_ID;
   const isSiteAnnouncementSelected = selectedSectionId === SITE_ANNOUNCEMENT_SELECTION_ID;
   const isSiteHeaderSelected = selectedSectionId === SITE_HEADER_SELECTION_ID;
 
-  const activeMeta = SIDEBAR_TAB_META[activeTab];
-  const ActiveTabIcon = activeMeta.Icon;
-
   return (
-    <aside className={`builder-sidebar builder-sidebar--rail${themeHubMode ? ' builder-sidebar--theme-hub' : ''}`}>
-      <nav className="builder-sidebar-rail" aria-label="Editor panels">
-        <div className="builder-sidebar-rail__tabs">
-          {TAB_ORDER.map((id) => {
-            const { label, hint, Icon } = SIDEBAR_TAB_META[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`builder-sidebar-tab builder-sidebar-tab--rail${activeTab === id ? ' active' : ''}`}
-                onClick={() => onTabChange(id)}
-                aria-label={`${label}. ${hint}`}
-                aria-current={activeTab === id ? 'page' : undefined}
-              >
-                <Icon className="builder-sidebar-tab__icon" aria-hidden />
-                <span className="builder-sidebar-tab__label">{label}</span>
-                <span className="builder-sidebar-tab__tooltip" role="tooltip">
-                  <span className="builder-sidebar-tab__tooltip-title">{label}</span>
-                  <span className="builder-sidebar-tab__tooltip-hint">{hint}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {onRestoreOriginal ? (
-          <button
-            type="button"
-            className="builder-sidebar-rail-restore"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setRestoreDialogOpen(true);
-            }}
-            aria-label="Remove theme and restore original layout"
-            title="Remove theme · restore original"
-          >
-            <FiTrash2 className="builder-sidebar-rail-restore__icon" aria-hidden />
-          </button>
-        ) : null}
-      </nav>
-
-      <RestoreThemeDialog
-        open={restoreDialogOpen}
-        message={restoreOriginalMessage}
-        onCancel={() => setRestoreDialogOpen(false)}
-        onConfirm={() => {
-          setRestoreDialogOpen(false);
-          onRestoreOriginal?.();
-        }}
-      />
-
-      <div className={`builder-sidebar-main${themeHubMode ? ' builder-sidebar-main--collapsed' : ''}`}>
-        {!previewProduct && !previewCategory && !selectedSection && !isSiteFooterSelected && !isSiteAnnouncementSelected && !isSiteHeaderSelected ? (
-          <div className="builder-sidebar-main__head">
-            <ActiveTabIcon className="builder-sidebar-main__head-icon" aria-hidden />
-            <span className="builder-sidebar-main__head-title">{activeMeta.label}</span>
-          </div>
-        ) : null}
-
-      <div className="builder-sidebar-body">
+    <SidebarFrame activeTab={activeTab} tabs={TAB_ORDER} meta={SIDEBAR_TAB_META}
+      onTabChange={onTabChange} themeHubMode={themeHubMode}
+      onRestoreOriginal={onRestoreOriginal} restoreOriginalMessage={restoreOriginalMessage}
+      showHeading={!previewProduct && !previewCategory && !selectedSection && !isSiteFooterSelected && !isSiteAnnouncementSelected && !isSiteHeaderSelected}>
         {previewProduct &&
         !previewCategory &&
         !isSiteFooterSelected &&
@@ -275,8 +215,7 @@ export default function BuilderSidebar({
             )}
           </>
         )}
-      </div>
-      </div>
-    </aside>
+    </SidebarFrame>
   );
 }
+

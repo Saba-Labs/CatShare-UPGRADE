@@ -848,25 +848,16 @@ export default function HomepageBuilder({
         </div>
       )}
 
-      {brand && !showPreview && (
-        <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:14, background:'#ffedf1', padding:'10px 18px', color:'#322337', fontSize:14 }}>
-          <button type="button" disabled={isPublishing} onClick={() => {
-            if (!window.confirm('Return to the previous layout and remove Blush edits from this draft?')) return;
-            setPreviewProduct(null); setPreviewCategory(null);
-            updateWebsiteConfig({ urbanKid: undefined });
-            handleSidebarTabChange('templates');
-          }}>← Theme Hub</button>
-          <strong>urbanKID · Blush</strong>
-            <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
-              onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
-            {brand.products && <button type="button" className="btn-secondary" onClick={() => {
-              setShopOpen(!shopOpen);
-            }}>{shopOpen ? 'Back to page' : 'Preview products'}</button>}
-            <small>{brand.products === true ? 'Preview orders stay in the editor.' : 'Brand pages only. Products and checkout are hidden.'}</small>
-        </div>
-      )}
       {brand ? (
         <BrandEditor layout={buildDraftLayout()} key={storeId} storeId={storeId} preview={showPreview}
+          viewport={viewport} publishing={isPublishing}
+          onProductsChange={products => updateWebsiteConfig({urbanKid:{...brand,products}})}
+          onExitTheme={()=>{
+            setShopOpen(false);
+            setPreviewProduct(null); setPreviewCategory(null);
+            updateWebsiteConfig({urbanKid:undefined});
+            handleSidebarTabChange('templates');
+          }}
           storeSlug={storeSlug} shopOpen={brand.products && shopOpen}
           onCloseShop={() => setShopOpen(false)}
           onShop={brand.products ? () => setShopOpen(true) : undefined} edits={brand.edits || {}}

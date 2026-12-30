@@ -1,4 +1,4 @@
-.bs-shop{--bs-ink:#242341;--bs-rose:#98234c;--bs-line:#ebdce1;--bs-soft:#fff0f2;container:blush / inline-size;overflow:visible;background:#fffdfb;color:var(--bs-ink);font:15px/1.5 DM,system-ui,sans-serif;text-align:left;isolation:isolate;overflow-wrap:anywhere}
+.bs-shop{--bs-ink:var(--ink,#242341);--bs-rose:var(--deep,#98234c);--bs-line:#ebdce1;--bs-soft:var(--blush,#fff0f2);container:blush / inline-size;overflow:visible;background:var(--paper,#fffdfb);color:var(--bs-ink);font:15px/1.5 DM,system-ui,sans-serif;text-align:left;isolation:isolate;overflow-wrap:anywhere}
 .bs-shop *{box-sizing:border-box}
 .bs-shop :is(h1,h2,h3,p){color:inherit;line-height:1.24;margin:12px 0}
 .bs-shop h1,.bs-shop h2{font:500 clamp(30px,4.5cqw,54px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.035em}

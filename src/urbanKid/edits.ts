@@ -12,7 +12,15 @@ export function orderFor(value?: string) {
   const order = value?.split(',').map(Number);
   return order && order.length === blocks.length && defaults.every(i => order.includes(i)) && order[0] === 0 ? order : defaults;
 }
+export const blushColours={Rose:'#b53b61',Deep:'#98234c',Blush:'#fff0f2',Ink:'#242341',Paper:'#fffdfb'};
+const hex=/^#[0-9a-f]{6}$/i;
 export function validPhoto(value: string) {
+  if(value.startsWith('https://') && value.length<=4096){
+    try {
+      const url=new URL(value);
+      return !url.username && !url.password && url.protocol==='https:';
+    } catch { return false; }
+  }
   return value.length < 450000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value);
 }
 export function parseDraft(source: string): Edits {
@@ -21,6 +29,7 @@ export function parseDraft(source: string): Edits {
   if (draft.version !== 'blush-1' || !draft.edits || typeof draft.edits !== 'object' || Array.isArray(draft.edits)) throw Error('Choose a Blush draft.');
   for (const [key, value] of Object.entries(draft.edits)) {
     if (typeof value !== 'string') throw Error('Invalid value.');
+    if(Object.keys(blushColours).some(name=>key==='colour:'+name)&&hex.test(value))continue;
     if (['arrivals','best','offers'].includes(key) && (value==='off'||(key!=='offers'&&pins(value).length))) continue;
     if (key.startsWith('hanger:') && key.length>7 && key.length<308 && validPhoto(value)) continue;
     if (key === 'order' && orderFor(value).join(',') === value) continue;
@@ -52,6 +61,10 @@ export function bindContent(doc: Document, page: string) {
   const sections = page === '' ? Array.from(main.querySelectorAll<HTMLElement>(':scope > section')) : [];
   let lastOrder = '';
   function apply(edits: Edits) {
+    for(const [name,fallback] of Object.entries(blushColours)){
+      const value=edits['colour:'+name];
+      doc.documentElement.style.setProperty('--'+name.toLowerCase(),hex.test(value)?value:fallback);
+    }
     for (const field of fields) {
       const value = edits[field.key];
       if (field.node) {

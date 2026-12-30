@@ -17,3 +17,34 @@
 .blush-files button{margin-right:5px}
 .blush-stage{flex:1;min-width:0;min-height:0}
 @media(max-width:760px){.blush-work{flex-direction:column-reverse}.blush-panel{width:100%;max-height:48%;overflow:auto;display:block;padding:10px}.blush-scroll{overflow:visible}.blush-panel:has(.blush-scroll){height:43%}}
+
+/* In CatShare, the shared sidebar owns sizing, scrolling and navigation. */
+.blush-tools{font-size:13px;line-height:1.45;color:#202124;overflow-wrap:anywhere}
+.blush-tools :is(.blush-group,.blush-scroll,.blush-files,.blush-field,details){
+  display:flex;flex-direction:column;gap:8px;background:white;padding:10px;border:1px solid #e2e6ea;
+  border-radius:10px;min-width:0;margin:0;flex:none;overflow:visible
+}
+.blush-tools details{display:block}
+.blush-tools details details{border:0;border-top:1px solid #e8eaed;border-radius:0}
+.blush-tools summary{cursor:pointer;font-weight:500}
+.blush-tools p{font-size:12px;line-height:1.5;color:#5f6368;margin:4px 0}
+.blush-tools h3{font-size:13px;margin:10px 0 0}
+.blush-tools button:not([class]),.blush-tools .blush-files button{
+  color:#1967d2;font:inherit;cursor:pointer;padding:7px 8px;background:white;border:1px solid #dadce0;
+  border-radius:7px;margin:0;min-width:0
+}
+.blush-tools button:not([class]):hover,.blush-tools button[aria-current=page]{background:#e8f0fe;border-color:#c6dafc}
+.blush-tools button:disabled{opacity:.4;cursor:default}
+.blush-tools .blush-group button{text-align:left}
+.blush-tools .blush-row{font-size:12px;gap:2px;flex-wrap:wrap}
+.blush-tools .blush-row button:not([class]){padding:5px 4px;border:0}
+.blush-tools .blush-row button:first-child{color:#3c4043}
+.blush-tools .blush-row button svg{display:block;width:15px;height:15px}
+.blush-tools :is(textarea,input[type=text]){box-sizing:border-box;width:100%;padding:7px;border:1px solid #dadce0;border-radius:6px;font:inherit;resize:vertical}
+.blush-tools input[type=checkbox]{accent-color:#1a73e8;vertical-align:middle}
+.blush-tools input[type=color]{border:0;background:none;width:44px;height:32px;cursor:pointer}
+.blush-tools .blush-field{background:#f8fafd}
+.blush-tools .blush-files button:first-child{background:white;color:#1967d2}
+.blush-editor .builder-sidebar-rail__tabs{overflow-y:auto;scrollbar-width:thin}
+.blush-editor .builder-sidebar-tab--rail{flex-shrink:0}
+.blush-work>.blush-panel{overflow:auto}
