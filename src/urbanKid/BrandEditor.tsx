@@ -1,3 +1,4 @@
+import ShelfPicker from './ShelfPicker';
 import SidebarFrame from '../components/HomepageBuilder/SidebarFrame';
 import { SIDEBAR_TAB_META } from '../components/HomepageBuilder/builderSidebarIcons';
 import { useBuilderMediaOptional } from '../components/HomepageBuilder/media/BuilderMediaContext';
@@ -62,6 +63,7 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
   const [tab,setTab]=useState<Tab>('sections');
   const integrated=!!onProductsChange;
   const catalogue = useBuilderCatalogue();
+  const [picker,setPicker]=useState<Exclude<Shelf,'offers'>|null>(null);
   const showcase=categorySection(layout);
   const [local, setLocal] = useState<Edits>({});
   const edits = external ?? local;
@@ -238,17 +240,13 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
             return <details key={key} style={{padding:'8px 0'}}>
               <summary>{shelves[key]} · {edits[key]==='off'?'Hidden':selected.length||'Auto'}</summary>
               <label><input type="checkbox" checked={edits[key]!=='off'} onChange={e=>change(key,e.target.checked?undefined:'off')}/> Show section</label>
-              {key!=='offers' && edits[key]!=='off' && <>
-                <p>{key==='best'?'Auto uses Bestseller badges.':'Auto uses New badges or creation dates.'} Or pick up to 12 in display order.</p>
-                {!!selected.length && <button onClick={()=>change(key)}>Reset to auto</button>}
-                <div style={{maxHeight:190,overflowY:'auto'}}>{catalogue.products.map(x=>{
-                  const i=selected.indexOf(x.id);
-                  return <label key={x.id} style={{display:'block',padding:'5px 0'}}><input type="checkbox" checked={i>=0} disabled={i<0&&selected.length>=12} onChange={()=>{
-                    const next=i<0?[...selected,x.id]:selected.filter(id=>id!==x.id);
-                    change(key,next.length?JSON.stringify(next):undefined);
-                  }}/>{i>=0?' '+(i+1)+'. ':' '}{x.name}</label>
-                })}</div>
-              </>}
+              {key==='offers'?<p>Automatically shows products with an active offer below list price. The first four appear in catalogue order. View all shows every match.</p>:
+                edits[key]!=='off'&&<>
+                  <p>{selected.length?selected.length+' selected':key==='best'?'Auto uses Bestseller badges.':'Auto uses New badges or creation dates.'}</p>
+                  <button type="button" aria-haspopup="dialog" onClick={()=>setPicker(key)}>
+                    {selected.length?'Edit selection':'Choose products'}
+                  </button>
+                </>}
             </details>
           })}
         </details>}
@@ -312,6 +310,9 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
         }} />
         <p role="status">{message || (localPage ? 'Local edits only. Download your draft before closing.' : 'Use Save draft or Publish in the CatShare toolbar.')}</p>
       </div>}
+    {picker&&<ShelfPicker shelf={picker} products={catalogue.products} loading={catalogue.loading}
+      value={edits[picker]} onClose={()=>setPicker(null)}
+      onApply={value=>{change(picker,value);setPicker(null)}}/>}
     {message&&active!=='site'&&integrated&&<p role="status">{message}</p>}
   </div>;
   const canvas=<>

@@ -95,3 +95,13 @@ test('Blush bag shortcut respects options, minimum quantities, stock and existin
   assert.equal(cardAction({...item,groups:[{}],complete:false}),'options');
   assert.equal(cardAction({...item,groups:[{}],complete:true}),'options');
 });
+
+test('manual shelves retain picker order and sale keeps discounted catalogue order',()=>{
+  const products=Array.from({length:9},(_,i)=>({id:String(i),sale:i%2===0}));
+  const shelves=chooseShelves(products,{arrivals:'["7","3"]',best:'["4","1"]'},p=>p.sale);
+  const ids=items=>items.map(x=>x.id);
+  assert.deepEqual(ids(shelves.arrivals),['7','3']);
+  assert.deepEqual(ids(shelves.best),['4','1']);
+  assert.deepEqual(ids(shelves.offers.slice(0,4)),['0','2','4','6']);
+  assert.deepEqual(ids(shelves.offers),['0','2','4','6','8']);
+});
