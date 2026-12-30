@@ -26,6 +26,7 @@ const SYNC_UPLOAD_CONCURRENCY = 6;
 export const CATALOGUE_LOCAL_IMAGES_READY_EVENT = 'catalogue-local-images-ready';
 
 export type RefreshFromCloudOptions = {
+  startup?: boolean;
   onStatus?: (message: string) => void;
   /**
    * When true (e.g. after sync-to-cloud), wait until all product images are cached to disk.
@@ -213,7 +214,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     let result: { success: boolean; data?: any; error?: string };
     try {
       const { fetchAllUserData } = await import('../services/supabaseSync');
-      result = await fetchAllUserData(userId);
+      result = await fetchAllUserData(userId, opts?.startup);
     } catch (e) {
       console.warn('⚠️ refreshFromCloud: network error, using device cache:', e);
       return fromDevice();

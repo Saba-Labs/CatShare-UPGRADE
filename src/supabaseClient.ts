@@ -1,3 +1,4 @@
+import { resetStartupSnapshot } from './services/startupSnapshot';
 /**
  * Single Supabase browser client. Session JWT is sent automatically on requests
  * so RLS policies using auth.uid() work when user_id matches auth.users(id).
@@ -46,6 +47,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 let rlsUserIdForRequestHeaders: string | null = null;
 
 export function setSupabaseRlsUserId(userId: string | null | undefined): void {
+  if (rlsUserIdForRequestHeaders !== (userId || null)) resetStartupSnapshot();
   rlsUserIdForRequestHeaders = userId || null;
 }
 
@@ -58,13 +60,16 @@ const supabaseFetch: typeof fetch = (input, init) => {
   // Spread init but exclude headers, then add our merged headers
   const { headers: _, ...restInit } = init || {};
 
-  // Log fetch requests for debugging
-  if (typeof input === 'string' && input.includes('store_homepage_configs')) {
-    console.log('[supabaseFetch]', input, 'headers:', Object.fromEntries(headers));
-  }
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const method = (init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
+  const mutation = /\/rest\/v1\/(products|deleted_products|categories|catalogues_definition|fields_definition|user_settings|rpc)(?:[/?]|$)/.test(url)
+    && !url.includes('/rpc/catshare_blush_theme') && method !== 'GET' && method !== 'HEAD';
+  if (mutation) resetStartupSnapshot();
 
   /** Avoid stale browser HTTP cache on PostgREST/RPC (important for public storefront). */
-  return fetch(input, { ...restInit, headers, cache: 'no-store' }).catch(err => {
+  return fetch(input, { ...restInit, headers, cache: 'no-store' }).finally(() => {
+    if (mutation) resetStartupSnapshot();
+  }).catch(err => {
     console.error('[supabaseFetch] Error:', err, 'URL:', input);
     throw err;
   });

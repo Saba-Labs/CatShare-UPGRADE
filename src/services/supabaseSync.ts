@@ -1,3 +1,5 @@
+import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
+import { SUPABASE_PROFILE_FETCH_TIMEOUT_MS } from '../config/offlineBuilder';
 /**
  * Supabase Sync Service
  * Handles all data synchronization between local state and Supabase
@@ -576,7 +578,13 @@ export async function syncUserSettings(
 /**
  * Fetch all user data from Supabase
  */
-export async function fetchAllUserData(userId: string): Promise<SyncResult> {
+export function fetchAllUserData(userId: string, startup = false): Promise<SyncResult> {
+  if (startup) return startupSnapshot(userId, signal => readUserData(userId, signal), SUPABASE_PROFILE_FETCH_TIMEOUT_MS);
+  resetStartupSnapshot();
+  return readUserData(userId);
+}
+
+async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncResult> {
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -584,6 +592,11 @@ export async function fetchAllUserData(userId: string): Promise<SyncResult> {
 
     const client = getSupabaseClient();
 
+    const query = (table: string) => {
+      const builder = client.from(table).select('*').eq('user_id', userId);
+      if (signal) builder.abortSignal(signal);
+      return builder;
+    };
     const settle = async <T,>(label: string, request: Promise<T>): Promise<T | null> => {
       try {
         return await request;
@@ -601,13 +614,19 @@ export async function fetchAllUserData(userId: string): Promise<SyncResult> {
       fieldsDefResult,
       settingsResult,
     ] = await Promise.all([
-      settle('products fetch', (client.from('products').select('*').eq('user_id', userId).order('position', { ascending: true })) as unknown as Promise<any>),
-      settle('deleted products fetch', (client.from('deleted_products').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('categories fetch', (client.from('categories').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('catalogues definition fetch', (client.from('catalogues_definition').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('fields definition fetch', (client.from('fields_definition').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('user settings fetch', (client.from('user_settings').select('*').eq('user_id', userId).maybeSingle()) as unknown as Promise<any>),
+      settle('products fetch', (query('products').order('position', { ascending: true })) as unknown as Promise<any>),
+      settle('deleted products fetch', (query('deleted_products')) as unknown as Promise<any>),
+      settle('categories fetch', (query('categories')) as unknown as Promise<any>),
+      settle('catalogues definition fetch', (query('catalogues_definition')) as unknown as Promise<any>),
+      settle('fields definition fetch', (query('fields_definition')) as unknown as Promise<any>),
+      settle('user settings fetch', (query('user_settings').maybeSingle()) as unknown as Promise<any>),
     ]);
+
+    // A partial startup snapshot must never wipe previously cached products or settings.
+    if (signal && (signal.aborted || [productsResult, deletedProductsResult, categoriesResult,
+      cataloguesDefResult, fieldsDefResult, settingsResult].some(row => !row || row.error))) {
+      return { success: false, error: 'Incomplete startup data. Please retry.' };
+    }
 
     const products = productsResult?.data;
     const deletedProducts = deletedProductsResult?.data;

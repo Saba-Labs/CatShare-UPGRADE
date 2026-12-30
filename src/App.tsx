@@ -540,7 +540,7 @@ function AppWithBackHandler() {
               setStartupStatusText('Refreshing account snapshot');
               const SNAPSHOT_WAIT_MS = 12000;
               sourceSnapshot = await Promise.race([
-                refreshSupabaseData({ skipLoadingIndicator: true }),
+                refreshSupabaseData({ skipLoadingIndicator: true, startup: true }),
                 new Promise<null>((resolve) => setTimeout(() => resolve(null), SNAPSHOT_WAIT_MS)),
               ]);
             } catch {
@@ -682,7 +682,7 @@ function AppWithBackHandler() {
             setStartupPhase('done');
           }, splashMs);
 
-          void refreshFromCloud()
+          void refreshFromCloud({ startup: true })
             .then(async (cloudData) => {
               setStartupStatusText('Finalizing cloud sync');
               if (cloudData) {
@@ -698,7 +698,7 @@ function AppWithBackHandler() {
               }
               const META_REFRESH_MS = 12000;
               const latest = await Promise.race([
-                refreshSupabaseData({ skipLoadingIndicator: true }),
+                refreshSupabaseData({ skipLoadingIndicator: true, startup: true }),
                 new Promise<null>((resolve) => setTimeout(() => resolve(null), META_REFRESH_MS)),
               ]);
               if (latest?.fieldsDefinition) {
