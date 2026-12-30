@@ -297,6 +297,25 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
       </div>}
       {editing && (!integrated||active==='site') && <div className="blush-files">
         {integrated&&<><strong>Blush draft</strong><p>Export text, photos, layout and homepage selections. Store products stay in CatShare.</p></>}
+        {integrated && import.meta.env.BLUSH_LOCAL_REVIEW && <>
+          <button type="button" onClick={() => {
+            const tab = window.open('about:blank','_blank');
+            if (!tab) {setMessage('Allow a new tab for local review.');return;}
+            try {
+              tab.opener = null;
+              const archive = sessionStorage.getItem('catshare:blush:editor:' + storeId);
+              if (!archive) throw Error();
+              tab.sessionStorage.removeItem('catshare:blush:editor:' + storeId);
+              tab.sessionStorage.setItem('blush:local:zip',archive);
+              tab.sessionStorage.setItem('blush:local:draft',JSON.stringify({version:'blush-1',edits}));
+              tab.location.replace('/blush-preview.html');
+            } catch {
+              tab.close();
+              setMessage('Could not copy the design. Download your draft and open /blush-preview.html with the original ZIP.');
+            }
+          }}>Open local design preview</button>
+          <p>Copy this design into a separate tab for repeated reloads. Live products, orders and publishing stay off. Download edits before closing.</p>
+        </>}
         <button type="button" onClick={download}>Download draft</button>
         <button type="button" onClick={() => importer.current?.click()}>Import draft</button>
         <input ref={importer} hidden type="file" accept=".json" onChange={async e => {

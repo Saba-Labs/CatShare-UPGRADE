@@ -372,6 +372,7 @@ export default defineConfig({
   },
   // Optimize performance metrics
   define: {
+    "import.meta.env.BLUSH_LOCAL_REVIEW": JSON.stringify(process.env.VERCEL_ENV === "preview"),
     "process.env.NODE_ENV": '"production"',
   },
 });

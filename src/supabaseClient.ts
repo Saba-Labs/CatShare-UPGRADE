@@ -75,29 +75,22 @@ const supabaseFetch: typeof fetch = (input, init) => {
   });
 };
 
+const localDesign = typeof location !== 'undefined' && location.pathname === '/blush-preview.html';
 export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder',
   {
     auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+      persistSession: !localDesign,
+      autoRefreshToken: !localDesign,
+      detectSessionInUrl: !localDesign,
+      storage: !localDesign && typeof window !== 'undefined' ? window.localStorage : undefined,
     },
     global: {
       fetch: supabaseFetch,
     },
   }
 );
-
-// Test Supabase connectivity on init
-if (supabaseUrl) {
-  fetch(supabaseUrl, { method: 'HEAD', mode: 'no-cors' }).then(
-    () => console.log('[Supabase] Connectivity test passed'),
-    (err) => console.log('[Supabase] Connectivity test failed:', err.message)
-  );
-}
 
 /** Use this everywhere we previously called getSupabaseClient() — one client, session attached. */
 export function getSupabaseClient(): SupabaseClient {
