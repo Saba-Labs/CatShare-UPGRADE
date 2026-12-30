@@ -31,6 +31,7 @@ export function parseDraft(source: string): Edits {
   for (const [key, value] of Object.entries(draft.edits)) {
     if (typeof value !== 'string') throw Error('Invalid value.');
     if(Object.keys(blushColours).some(name=>key==='colour:'+name)&&hex.test(value))continue;
+    if (['picks:arrivals','picks:best'].includes(key) && pins(value).length) continue;
     if (['arrivals','best','offers'].includes(key) && (value==='off'||(key!=='offers'&&pins(value).length))) continue;
     if(key==='variantSections'&&sections(value).length)continue;
     if (key.startsWith('hanger:') && key.length>7 && key.length<308 && validPhoto(value)) continue;

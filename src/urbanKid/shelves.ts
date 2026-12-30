@@ -31,3 +31,18 @@ export function chooseShelves<T extends {id:string;badge?:string;createdAt?:unkn
     offers:edits.offers==='off'?[]:products.filter(discounted)
   };
 }
+
+// Keep the existing "off" value readable by older storefronts.
+export function toggleShelf(edits:Edits,key:Shelf):Edits{
+  const next={...edits};
+  const backup='picks:'+key;
+  if(edits[key]==='off'){
+    if(pins(edits[backup]).length)next[key]=edits[backup];
+    else delete next[key];
+    delete next[backup];
+  }else{
+    if(key!=='offers'&&pins(edits[key]).length)next[backup]=edits[key];
+    next[key]='off';
+  }
+  return next;
+}

@@ -1,3 +1,5 @@
+import EditorCard from './EditorCard';
+import {FiImage,FiDroplet,FiEdit3,FiFileText,FiGrid,FiSliders,FiPackage,FiArchive,FiUpload,FiRotateCcw,FiChevronRight} from 'react-icons/fi';
 import VariantEditor from '../variants/VariantEditor';
 import {sections} from '../variants/showcase';
 import ShelfPicker from './ShelfPicker';
@@ -8,7 +10,7 @@ import MediaLibraryPanel from '../components/HomepageBuilder/media/MediaLibraryP
 import { FiLayers, FiShoppingBag, FiEye, FiEyeOff, FiChevronUp, FiChevronDown } from 'react-icons/fi';
 import { categorySection,categoryKey } from './hangers';
 import type { HomepageLayout } from '../types/homepage';
-import { pins, shelves, type Shelf } from './shelves';
+import { pins, shelves, toggleShelf, type Shelf } from './shelves';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useBuilderCatalogue } from '../components/HomepageBuilder/catalogue/BuilderCatalogueContext';
 import BrandSite from './BrandSite';
@@ -184,80 +186,78 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
   const controls=<div ref={panel} className={integrated?'sidebar-panel blush-tools':'blush-panel'}>
     {!integrated&&<><div className="blush-head"><strong>urbanKID · Blush</strong>
       <button onClick={()=>setBrowse(!browse)}>{browse?'Edit':'Preview'}</button></div>{pages}</>}
-    {integrated&&active==='templates'&&<div className="blush-group">
-      <strong>urbanKID · Blush</strong><p>Current theme</p>
-      <button disabled={publishing} onClick={()=>{
+    {integrated&&active==='templates'&&<EditorCard title="urbanKID · Blush" icon={<FiGrid/>}
+      help="This is the current theme. Returning to Theme Hub removes the Blush edits from this draft.">
+      <button className="btn-secondary" disabled={publishing} onClick={()=>{
         if(window.confirm('Return to Theme Hub and remove Blush edits from the draft?'))onExitTheme?.();
       }}>Return to Theme Hub</button>
-    </div>}
-    {integrated&&active==='pages'&&<div className="blush-group">
-      {brandPages.map((slug,i)=><button key={slug} aria-current={page===slug?'page':undefined}
-        onClick={()=>{choosePage(slug);switchTab('sections')}}>{pageNames[i]}</button>)}
-    </div>}
-    {integrated&&active==='photos'&&storeId&&<>
-      <p>Click a photo in the canvas to replace it from this library.</p>
+    </EditorCard>}
+    {integrated&&active==='pages'&&<EditorCard title="Site pages" icon={<FiFileText/>} help="Choose a page to edit its text and photos.">
+      {brandPages.map((slug,i)=><button className="blush-page" key={slug} aria-current={page===slug?'page':undefined}
+        onClick={()=>{choosePage(slug);switchTab('sections')}}>{pageNames[i]}<FiChevronRight/></button>)}
+    </EditorCard>}
+    {integrated&&active==='photos'&&storeId&&<EditorCard title="Photos" icon={<FiImage/>} help="Select a photo on the page to replace it from the media library.">
       <MediaLibraryPanel storeId={storeId}/>
-    </>}
-    {integrated&&active==='theme'&&<div className="blush-group">
-      <strong>Blush colours</strong>
+    </EditorCard>}
+    {integrated&&active==='theme'&&<EditorCard title="Blush colours" icon={<FiDroplet/>} help="Select a colour to change it across the theme. Reset restores all five original colours.">
       {Object.entries(blushColours).map(([name,value])=><label key={name} className="blush-row">{name}
         <input type="color" value={edits['colour:'+name]||value} onChange={e=>change('colour:'+name,e.target.value)}/>
       </label>)}
-      <button onClick={()=>save(Object.fromEntries(Object.entries(edits).filter(([k])=>!k.startsWith('colour:'))))}>Reset colours</button>
-    </div>}
-    {integrated&&active==='shop'&&!shopOpen&&<div className="blush-group">
-      <label><input type="checkbox" disabled={publishing} checked={!!onShop} onChange={e=>onProductsChange?.(e.target.checked)}/> Show CatShare products</label>
-      {onShop?<button className="btn-primary" onClick={onShop}>Preview products</button>:<p>Product listings and checkout are hidden.</p>}
-    </div>}
-      {shopOpen && <div className="blush-scroll"><h3>Shopping preview</h3>
-        <p>Try a size, change quantities and review an order. No orders or payments will be sent.</p>
-        <button onClick={onCloseShop}>Back to website</button>
-      </div>}
+      <button className="btn-secondary" onClick={()=>save(Object.fromEntries(Object.entries(edits).filter(([k])=>!k.startsWith('colour:'))))}>Reset colours</button>
+    </EditorCard>}
+    {integrated&&active==='shop'&&!shopOpen&&<EditorCard title="Storefront" icon={<FiShoppingBag/>}
+      help="Turn this on to show the catalogue and checkout. Turn it off to show brand pages only. Preview orders never send a payment or order.">
+      <label className="sidebar-toggle"><input type="checkbox" disabled={publishing} checked={!!onShop} onChange={e=>onProductsChange?.(e.target.checked)}/>Show CatShare products</label>
+      {onShop&&<button className="btn-primary" onClick={onShop}>Preview products</button>}
+    </EditorCard>}
+      {shopOpen && <EditorCard title="Shopping preview" icon={<FiShoppingBag/>} help="Try a size, change quantities and review an order. No orders or payments will be sent.">
+        <button className="btn-secondary" onClick={onCloseShop}>Back to website</button>
+      </EditorCard>}
       {editing && (!integrated||active==='shop') && <>
-        <VariantEditor multiple storeId={storeId} slug={storeSlug} items={sections(edits.variantSections)}
-          save={items=>change('variantSections',items.length?JSON.stringify(items):undefined)}/>
-        {storeId && <details>
-          <summary><strong>Category photos</strong></summary>
-          <p>Choose the photos on your homepage clothesline. Without a custom photo, the shop uses your category cover or a product image.</p>
+        {onShop && <EditorCard title="Shop on homepage" icon={<FiPackage/>}
+          help="Choose up to 12 products per section. The first four available picks appear on the homepage. Auto uses New badges or creation dates for arrivals and Bestseller badges for favourites. Deals follow active offers below list price in catalogue order.">
+          {(Object.keys(shelves) as Shelf[]).map(key=>{
+            const selected=pins(edits[key]);
+            const visible=edits[key]!=='off';
+            return <div key={key} className="blush-row">
+              <span className="blush-name">{shelves[key]}</span>
+              {visible&&key!=='offers'?<button className="blush-edit" type="button" aria-haspopup="dialog"
+                aria-label={'Choose products for '+shelves[key]} onClick={()=>setPicker(key)}>
+                {selected.length||'Auto'} <FiEdit3/>
+              </button>:<span className="blush-state">{visible?'Auto':'Hidden'}</span>}
+              <button className="btn-icon" type="button" aria-label={(visible?'Hide ':'Show ')+shelves[key]}
+                onClick={()=>save(toggleShelf(latest.current,key))}>{visible?<FiEye/>:<FiEyeOff/>}</button>
+            </div>
+          })}
+        </EditorCard>}
+        <EditorCard title="Shop by Variant" icon={<FiSliders/>} help="Add a shared group such as Age or Colour. Expand a section to arrange its options. Use the pencil for photos and collection links. Reset restores the current library options and style.">
+          <VariantEditor multiple storeId={storeId} slug={storeSlug} items={sections(edits.variantSections)}
+            save={items=>change('variantSections',items.length?JSON.stringify(items):undefined)}/>
+        </EditorCard>
+        {storeId && <EditorCard title="Category photos" icon={<FiImage/>} help="Choose a library image or upload a photo for the homepage clothesline. Reset uses the category cover or a product image.">
+          <details className="blush-fold"><summary>Categories <span>{catalogue.categories.length}</span></summary>
           {catalogue.categories.map(c=>{
             const key='hanger:'+c.label;
             const url=edits[key]||showcase?.categoryImages?.[categoryKey(c.label)]||c.imageUrl;
-            return <div key={key} className="blush-row" style={{padding:'8px 0'}}>
-              {url&&<img alt="" src={url} width="36" height="40" style={{objectFit:'cover'}}/>}
-              <span style={{flex:1}}>{c.label}</span>
-              {media&&<button onClick={()=>pickMedia(key)}>Library</button>}
-              <label style={{cursor:'pointer',textDecoration:'underline'}}>Choose
+            return <div key={key} className="blush-row">
+              {url&&<img alt="" src={url} width="32" height="36" style={{objectFit:'cover',borderRadius:6}}/>}
+              <span className="blush-name">{c.label}</span>
+              {media&&<button className="btn-icon" title="Media library" aria-label={'Library photo for '+c.label} onClick={()=>pickMedia(key)}><FiImage/></button>}
+              <label className="btn-icon blush-upload" title="Upload photo"><FiUpload/>
                 <input type="file" aria-label={'Photo for '+c.label} accept="image/png,image/jpeg,image/webp" style={{width:1,opacity:0}} onChange={async e=>{
                   const file=e.target.files?.[0];e.target.value='';
                   if(file)try{change(key,await photoData(file,540))}catch{setMessage('Choose a smaller JPG, PNG or WebP.')}
                 }}/>
               </label>
-              {edits[key]&&<button onClick={()=>change(key)}>Reset</button>}
+              {edits[key]&&<button className="btn-icon" title="Reset" aria-label={'Reset '+c.label} onClick={()=>change(key)}><FiRotateCcw/></button>}
             </div>
           })}
-        </details>}
-        {onShop && <details open>
-          <summary><strong>Shop on homepage</strong></summary>
-          <p>Categories follow your CatShare catalogue. Set prices and offers on each product.</p>
-          {(Object.keys(shelves) as Shelf[]).map(key=>{
-            const selected=pins(edits[key]);
-            return <details key={key} style={{padding:'8px 0'}}>
-              <summary>{shelves[key]} · {edits[key]==='off'?'Hidden':selected.length||'Auto'}</summary>
-              <label><input type="checkbox" checked={edits[key]!=='off'} onChange={e=>change(key,e.target.checked?undefined:'off')}/> Show section</label>
-              {key==='offers'?<p>Automatically shows products with an active offer below list price. The first four appear in catalogue order. View all shows every match.</p>:
-                edits[key]!=='off'&&<>
-                  <p>{selected.length?selected.length+' selected':key==='best'?'Auto uses Bestseller badges.':'Auto uses New badges or creation dates.'}</p>
-                  <button type="button" aria-haspopup="dialog" onClick={()=>setPicker(key)}>
-                    {selected.length?'Edit selection':'Choose products'}
-                  </button>
-                </>}
-            </details>
-          })}
-        </details>}
+          </details>
+        </EditorCard>}
       </>}
       {editing && (!integrated||active==='sections') && <div className="blush-scroll">
+        <EditorCard title="Page content" icon={<FiEdit3/>} help="Choose text or a photo here, or click it directly on the page. Use Preview to follow links.">
         {integrated&&pages}
-        <p>Click text or a photo to edit it. Use Preview to follow links.</p>
         <select className="panel-input" aria-label="Choose content" value={selected} onChange={e => {
           const item = binding?.fields.find(f => f.key === e.target.value);
           if (item) focus(item); else select('');
@@ -267,40 +267,40 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
         </select>
         {field && <div className="blush-field">
           {isImage ? <>
-            {media&&storeId&&<button onClick={()=>pickMedia(field.key)}>Choose from library</button>}
-            <button type="button" onClick={() => photo.current?.click()}>Upload photo</button>
+            {media&&storeId&&<button className="btn-secondary" onClick={()=>pickMedia(field.key)}>Choose from library</button>}
+            <button className="btn-secondary" type="button" onClick={() => photo.current?.click()}>Upload photo</button>
             <input hidden type="file" ref={photo} accept="image/png,image/jpeg,image/webp" onChange={async e => {
               const file = e.target.files?.[0]; e.target.value = '';
               if (file) try { change(field.key, await photoData(file)); } catch (err) { setMessage(String(err)); }
             }} />
-            <label>Image description<input type="text" value={edits[field.key.replace(':img',':alt')] ?? field.element.getAttribute('alt') ?? ''}
+            <label>Image description<input className="panel-input" type="text" value={edits[field.key.replace(':img',':alt')] ?? field.element.getAttribute('alt') ?? ''}
               onChange={e => change(field.key.replace(':img',':alt'), e.target.value)} /></label>
-          </> : <label>{field.label}<textarea rows={5} maxLength={3000} value={edits[field.key] ?? field.original}
+          </> : <label>{field.label}<textarea className="panel-input" rows={5} maxLength={3000} value={edits[field.key] ?? field.original}
             onChange={e => change(field.key, e.target.value)} /></label>}
-          <button type="button" onClick={() => {
+          <button className="btn-secondary" type="button" onClick={() => {
             const next = { ...edits }; delete next[field.key];
             if (isImage) delete next[field.key.replace(':img',':alt')];
             save(next);
           }}>Restore original</button>
         </div>}
-        {!page && <>
-          <h3>Homepage sections</h3>
+        </EditorCard>
+        {!page && <EditorCard title="Homepage sections" icon={<FiLayers/>} help="Select a section to find it on the page. Use the arrows to reorder it and the eye to change visibility. Collections opens Shop.">
           {order.map((id, i) => <div className="blush-row" key={id}>
-            <button type="button" onClick={() => {
+            <button className="blush-name" type="button" onClick={() => {
               binding?.sections[id]?.scrollIntoView({block:'center'});
               if(integrated&&id===2)switchTab('shop');
             }}>{blocks[id]}</button>
             {id !== 0 && <>
-              <button type="button" disabled={i <= 1} aria-label={'Move '+blocks[id]+' up'} onClick={() => move(i,-1)}><FiChevronUp/></button>
-              <button type="button" disabled={i === order.length-1} aria-label={'Move '+blocks[id]+' down'} onClick={() => move(i,1)}><FiChevronDown/></button>
-              {id !== 2 && <button type="button" aria-label={(edits['hide'+id]?'Show ':'Hide ')+blocks[id]} onClick={() => change('hide'+id, edits['hide'+id] ? undefined : 'yes')}>{edits['hide'+id] ? <FiEyeOff/> : <FiEye/>}</button>}
+              <button className="btn-icon" type="button" disabled={i <= 1} aria-label={'Move '+blocks[id]+' up'} onClick={() => move(i,-1)}><FiChevronUp/></button>
+              <button className="btn-icon" type="button" disabled={i === order.length-1} aria-label={'Move '+blocks[id]+' down'} onClick={() => move(i,1)}><FiChevronDown/></button>
+              {id !== 2 && <button className="btn-icon" type="button" aria-label={(edits['hide'+id]?'Show ':'Hide ')+blocks[id]} onClick={() => change('hide'+id, edits['hide'+id] ? undefined : 'yes')}>{edits['hide'+id] ? <FiEyeOff/> : <FiEye/>}</button>}
             </>}
           </div>)}
-          <button type="button" onClick={() => change('order')}>Reset order</button>
-        </>}
+          <button className="btn-secondary" type="button" onClick={() => change('order')}>Reset order</button>
+        </EditorCard>}
       </div>}
       {editing && (!integrated||active==='site') && <div className="blush-files">
-        {integrated&&<><strong>Blush draft</strong><p>Export text, photos, layout and homepage selections. Store products stay in CatShare.</p></>}
+        <EditorCard title="Blush draft" icon={<FiArchive/>} help="Download text, photos, layout and homepage selections. Store products stay in CatShare. Use Save draft or Publish in the toolbar. Local preview runs without live products, orders or publishing.">
         {integrated && import.meta.env.BLUSH_LOCAL_REVIEW && <>
           <button type="button" onClick={() => {
             const tab = window.open('about:blank','_blank');
@@ -318,10 +318,10 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
               setMessage('Could not copy the design. Download your draft and open /blush-preview.html with the original ZIP.');
             }
           }}>Open local design preview</button>
-          <p>Copy this design into a separate tab for repeated reloads. Live products, orders and publishing stay off. Download edits before closing.</p>
+
         </>}
-        <button type="button" onClick={download}>Download draft</button>
-        <button type="button" onClick={() => importer.current?.click()}>Import draft</button>
+        <button className="btn-primary" type="button" onClick={download}>Download draft</button>
+        <button className="btn-secondary" type="button" onClick={() => importer.current?.click()}>Import draft</button>
         <input ref={importer} hidden type="file" accept=".json" onChange={async e => {
           const file = e.target.files?.[0]; e.target.value = '';
           if (!file) return;
@@ -331,7 +331,8 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
             if (!Object.keys(edits).length || window.confirm('Replace the current Blush edits with this draft?')) save(next);
           } catch { setMessage('Select a valid urbanKID draft JSON file.'); }
         }} />
-        <p role="status">{message || (localPage ? 'Local edits only. Download your draft before closing.' : 'Use Save draft or Publish in the CatShare toolbar.')}</p>
+        {(message||localPage)&&<p role="status">{message || 'Local edits only. Download your draft before closing.'}</p>}
+        </EditorCard>
       </div>}
     {picker&&<ShelfPicker shelf={picker} products={catalogue.products} loading={catalogue.loading}
       value={edits[picker]} onClose={()=>setPicker(null)}

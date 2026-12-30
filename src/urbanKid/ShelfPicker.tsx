@@ -1,3 +1,4 @@
+import {InfoButton} from './EditorCard';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FiCheck, FiChevronUp, FiChevronDown, FiX } from 'react-icons/fi';
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function ShelfPicker({shelf,value,products,loading,onApply,onClose}:Props){
+  const [help,showHelp]=useState(false);
   const modal=useRef<HTMLDialogElement>(null);
   const [ids,setIds]=useState(()=>pins(value));
   const [query,setQuery]=useState('');
@@ -58,10 +60,12 @@ export default function ShelfPicker({shelf,value,products,loading,onApply,onClos
         </div>
       </section>
       <section>
-        <strong aria-live="polite">Selected · {ids.length} of 12</strong>
-        <p>The first four available picks appear on the homepage. View all shows the rest.</p>
+        <div className="blush-row"><strong aria-live="polite">Selected · {ids.length} of 12</strong>
+          <InfoButton id="bp-help" label="product selection" expanded={help} toggle={()=>showHelp(v=>!v)}/>
+        </div>
+        <p id="bp-help" hidden={!help}>The homepage shows the first four available picks. View all shows the rest. Automatic selection uses {shelf==='best'?'Bestseller badges.':'New badges or creation dates.'}</p>
         <div className="bp-scroll">
-          {ids.length===0&&<p>Automatic selection uses {shelf==='best'?'Bestseller badges.':'New badges or creation dates.'}</p>}
+          {ids.length===0&&<p>Automatic selection</p>}
           {ids.map((id,i)=>{
             const name=lookup.get(id)?.name||'Unavailable product';
             return <div className="bp-line" key={id}>
