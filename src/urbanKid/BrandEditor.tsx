@@ -1,3 +1,5 @@
+import VariantEditor from '../variants/VariantEditor';
+import {sections} from '../variants/showcase';
 import ShelfPicker from './ShelfPicker';
 import SidebarFrame from '../components/HomepageBuilder/SidebarFrame';
 import { SIDEBAR_TAB_META } from '../components/HomepageBuilder/builderSidebarIcons';
@@ -212,6 +214,8 @@ export default function BrandEditor({ viewport,publishing,onProductsChange,onExi
         <button onClick={onCloseShop}>Back to website</button>
       </div>}
       {editing && (!integrated||active==='shop') && <>
+        <VariantEditor multiple storeId={storeId} slug={storeSlug} items={sections(edits.variantSections)}
+          save={items=>change('variantSections',items.length?JSON.stringify(items):undefined)}/>
         {storeId && <details>
           <summary><strong>Category photos</strong></summary>
           <p>Choose the photos on your homepage clothesline. Without a custom photo, the shop uses your category cover or a product image.</p>

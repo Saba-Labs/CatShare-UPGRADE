@@ -165,6 +165,7 @@ export interface CategoryShowcaseSection {
   };
   content: {
     categoryIds: string[];
+    variantShowcase?: import('../variants/showcase').Facet;
     /** Per-category image overrides, keyed by derived category id. */
     categoryImages?: Record<string, string>;
     /** Manually added category tiles that aren't derived from products. */

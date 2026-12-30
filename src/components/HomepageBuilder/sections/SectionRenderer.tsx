@@ -1,3 +1,4 @@
+import {ShopTiles} from '../../../variants/ShopByVariant';
 import React from 'react';
 import type { ProductWithCatalogueData } from '../../../config/catalogueProductUtils';
 import { HomepageSection, ThemeSettings } from '../../../types/homepage';
@@ -78,6 +79,7 @@ export default function SectionRenderer({
     case 'featured-products':
       return <FeaturedProductsSectionView {...commonProps} section={section as any} />;
     case 'category-showcase':
+      if(section.content.variantShowcase)return <ShopTiles facet={section.content.variantShowcase} preview={editMode||builderCanvas}/>;
       return <CategoryShowcaseSectionView {...commonProps} section={section as any} />;
     case 'product-grid':
       return <ProductGridSectionView {...commonProps} section={section as any} />;

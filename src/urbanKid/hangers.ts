@@ -6,7 +6,7 @@ export const categoryKey=(label:string)=>label.trim().toLowerCase();
 
 export function categorySection(layout?:HomepageLayout|null) {
   const sections=layout?.websiteConfig?.pages?.home?.sections || [];
-  return [...sections,...(layout?.sections||[])].find(s=>s.type==='category-showcase')?.content;
+  return [...sections,...(layout?.sections||[])].filter(s=>s.type==='category-showcase').find(s=>!s.content.variantShowcase)?.content;
 }
 
 export function hangerTiles(source:ReturnType<typeof categorySection>, edits:Edits, available?:Tile[]) {

@@ -1,3 +1,7 @@
+import {VariantContext} from '../variants/ShopByVariant';
+import {query as variantQuery,selection as linkedSelection,firstMatch,readChoices,sections as readFacets,type Choices,type Facet} from '../variants/showcase';
+import {stockOrder} from '../utils/storefrontStock';
+import {collectionPagePath} from '../utils/websiteStorefront';
 import { categorySection } from '../urbanKid/hangers';
 import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
@@ -1055,7 +1059,12 @@ export default function StoreView({ blushPreview }: {
   const allProducts = blushPreview?.catalogue.products ?? cloudProducts;
   const [productsLoading, setProductsLoading] = useState(true);
   const [cartLines, setCartLines] = useState<OrderCartLine[]>([]);
-  const [draftVariantSelections, setDraftVariantSelections] = useState<Record<string, Record<string, string>>>({});
+  const [previewSearch,setPreviewSearch]=useState('');
+  const facetSearch=embedded?(blushPreview?.open?previewSearch:''):location.search;
+  const variantSuffix=variantQuery(readChoices(facetSearch));
+  const choices=useMemo(()=>readChoices(variantSuffix),[variantSuffix]);
+  useEffect(()=>{if(!blushPreview?.open)setPreviewSearch('')},[blushPreview?.open]);
+  const [rawSelections, setDraftVariantSelections] = useState<Record<string, Record<string, string>>>({});
   const [customerName, setCustomerName] = useState('');
   const [customerWhatsappCountry, setCustomerWhatsappCountry] = useState('+91');
   const [customerWhatsappNumber, setCustomerWhatsappNumber] = useState('');
@@ -1135,11 +1144,11 @@ export default function StoreView({ blushPreview }: {
       const slugForPath = effectiveSlug || store?.storeSlug || '';
       if (!slugForPath) return;
       pendingListingScrollRef.current = window.scrollY;
-      navigate(productPagePath(slugForPath, product, dedicatedHost), {
+      navigate(productPagePath(slugForPath, product, dedicatedHost)+variantSuffix, {
         state: { storeProductId: product.id } satisfies StoreProductNavState,
       });
     },
-    [effectiveSlug, store?.storeSlug, dedicatedHost, navigate]
+    [effectiveSlug, store?.storeSlug, dedicatedHost, navigate,variantSuffix]
   );
 
   const closeProductPage = useCallback(() => {
@@ -1474,10 +1483,50 @@ export default function StoreView({ blushPreview }: {
     effectiveCatalogue, inventoryMap, resolvedInventoryId),
     [productsInTableOrder, listingCatalogueId, effectiveCatalogue, inventoryMap, resolvedInventoryId]);
 
-  const storeProducts = useMemo(() => {
+  const baseProducts = useMemo(() => {
     const visible = listProducts(productsInTableOrder, listingCatalogueId, behavior, stock);
     return sharedProductIds && !embedded ? visible.filter(p=>sharedProductIds.has(String(p.id))) : visible;
   }, [sharedProductIds, embedded, listingCatalogueId, productsInTableOrder, stock, behavior]);
+  const facets=useMemo(()=>{
+    if(blushPreview||brand)return readFacets((blushPreview?.site.edits||brand?.edits)?.variantSections);
+    const result:Facet[]=[];
+    for(const section of homepageLayout?.websiteConfig?.pages?.home?.sections||homepageLayout?.sections||[]){
+      if(section.type==='category-showcase'&&section.content.variantShowcase)result.push(section.content.variantShowcase);
+    }
+    return result;
+  },[homepageLayout,brand,blushPreview?.site.edits,embedded]);
+  const {storeProducts,viewStock,defaults}=useMemo(()=>{
+    const defaults:Record<string,Record<string,string>>={};
+    if(!choices.size)return {storeProducts:baseProducts,viewStock:stock,defaults};
+    const viewStock=new Map(stock);
+    const matches=baseProducts.filter(product=>{
+      const groups=getProductVariantGroups(product);
+      const fixed=linkedSelection(groups,choices);
+      const item=stock.get(product.id);
+      if(!fixed||!item)return false;
+      const available=item.available(fixed);
+      if(!available&&!behavior.showOutOfStock)return false;
+      defaults[product.id]=available?firstMatch(groups,fixed,item.available):fixed;
+      viewStock.set(product.id,{...item,available:(s=fixed)=>item.available(s)});
+      return true;
+    });
+    return {defaults,viewStock,storeProducts:stockOrder(matches,id=>!!viewStock.get(id)?.available())};
+  },[baseProducts,stock,choices,behavior.showOutOfStock]);
+  const [selectionScope,setSelectionScope]=useState(variantSuffix);
+  useEffect(()=>{
+    if(selectionScope!==variantSuffix){setDraftVariantSelections({});setSelectionScope(variantSuffix)}
+  },[variantSuffix,selectionScope]);
+  const draftVariantSelections=useMemo(()=>selectionScope!==variantSuffix?defaults:
+    choices.size?{...defaults,...rawSelections}:rawSelections,[defaults,rawSelections,choices,selectionScope,variantSuffix]);
+  const variantContext={products:baseProducts,choices,facets,change:(next:Choices,fromHome=false)=>{
+    if(blushPreview){
+      setPreviewSearch(variantQuery(next));
+      if(fromHome)blushPreview.site.onShop?.();
+    }else{
+      const path=fromHome?collectionPagePath(slugForPath,dedicatedHost):location.pathname;
+      navigate(path+variantQuery(next,fromHome?'':location.search));
+    }
+  }};
   const availableCategories = useMemo(
     () => buildStorefrontCategoryFilterList(store?.productCategories, storeProducts),
     [store?.productCategories, storeProducts]
@@ -1700,7 +1749,7 @@ export default function StoreView({ blushPreview }: {
 
   const applyDraftVariantSelection = useCallback((productId: string, groupId: string, option: string) => {
     setDraftVariantSelections(prev => {
-      const next = stock.get(productId)?.choose(prev[productId] ?? {}, groupId, option);
+      const next = stock.get(productId)?.choose(prev[productId] ?? defaults[productId] ?? {}, groupId, option);
       return next ? { ...prev, [productId]: next } : prev;
     });
 
@@ -1711,7 +1760,7 @@ export default function StoreView({ blushPreview }: {
       next.delete(productId);
       return next;
     });
-  }, [stock]);
+  }, [stock,defaults]);
 
   const loadDraftVariantIntoEditor = useCallback((productId: string, selection: Record<string, string>) => {
     setDraftVariantSelections((prev) => ({
@@ -2490,7 +2539,7 @@ export default function StoreView({ blushPreview }: {
     const base = storeBasePath(slugForPath, dedicatedHost);
     const page = blushPreview ? null : brandRoute(location.pathname, base, brand?.products === true);
     if (!embedded && !brand?.products && page !== null) return <BrandSite showcase={categorySection(homepageLayout)} storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
-    return <StoreStock.Provider value={stock}><BlushShop key={store.id} sid={store.id} preview={embedded}
+    return <VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}><BlushShop key={store.id} sid={store.id} preview={embedded}
       site={blushPreview?.site ?? {showcase:categorySection(homepageLayout),page:page || '',base,edits:brand?.edits}}
       open={blushPreview?.open ?? (page === null)}
       enter={blushPreview?.site.onShop ?? (()=>navigate(base.replace(/\/$/,'')+'/collections/all'))}
@@ -2528,7 +2577,7 @@ export default function StoreView({ blushPreview }: {
       valid={customerDetailsComplete && !couponBlockReason} busy={isSubmitting}
       submit={embedded ? undefined : handlePlaceOrder}
       success={orderSuccess} reset={() => { setOrderSuccess(null); setCartLines([]); setCouponCode(''); }}
-    /></StoreStock.Provider>;
+    /></StoreStock.Provider></VariantContext.Provider>;
   }
 
   /* ── Social links ── */
@@ -2653,7 +2702,7 @@ export default function StoreView({ blushPreview }: {
     catalogMarketing.promotions.announcementText.trim().length > 0;
 
   return (
-    <StoreStock.Provider value={stock}>
+    <VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}>
       <style>{CSS}</style>
       {catalogSeo ? (
         <StorefrontSeo
@@ -2983,6 +3032,6 @@ export default function StoreView({ blushPreview }: {
         upiPayment={orderSuccess?.upi ?? null}
         storeName={storeDisplayName}
       />
-    </StoreStock.Provider>
+    </StoreStock.Provider></VariantContext.Provider>
   );
 }

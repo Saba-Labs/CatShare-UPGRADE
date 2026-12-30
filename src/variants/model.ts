@@ -1,8 +1,8 @@
 import type { ProductVariantGroup as Group } from '../utils/productVariants';
 
 export type Mode = 'shared'|'local'|'mixed';
-export type Option = {id:string; label:string; archived?:boolean};
-export type Definition = {id:string; name:string; mode:Mode; options:Option[]; archived?:boolean};
+export type Option = {id:string; label:string; color?:string; image?:string; archived?:boolean};
+export type Definition = {id:string; name:string; style?:import('./showcase').Style; mode:Mode; options:Option[]; archived?:boolean};
 export type Template = {id:string; name:string; ids:string[]};
 export type Library = {groups:Definition[]; templates:Template[]};
 export const empty:Library={groups:[],templates:[]};

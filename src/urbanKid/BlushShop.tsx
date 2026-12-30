@@ -1,3 +1,5 @@
+import {sections} from '../variants/showcase';
+import {ShopTiles,VariantContext,VariantFilters} from '../variants/ShopByVariant';
 import { StoreStock } from '../components/Storefront/StoreStock';
 import { useContext } from 'react';
 import { stockOrder } from '../utils/storefrontStock';
@@ -42,6 +44,7 @@ function Picture({src,name}:{src?:string;name:string}) {
 export default function BlushShop(p:Props) {
   const stock=useContext(StoreStock);
   const buyable=(id:string)=>stock?.get(id)?.available() ?? true;
+  const variants=useContext(VariantContext);
   const [page,go]=useState<Page>('list');
   const [id,pick]=useState('');
   const [photo,setPhoto]=useState('');
@@ -236,6 +239,10 @@ export default function BlushShop(p:Props) {
       {tiles.length>0&&<div className="bs-rail"><Hangers host={slots.home} tiles={tiles} select={c=>browse(c)}/></div>}
       <div className="bs-shop">
       {p.loading?<p role="status">Loading collection…</p>:<>
+        {sections(p.site.edits?.variantSections).map((f,i)=><ShopTiles key={i} facet={f} blush before={()=>{
+          showSaved(false);search('');sort('');setFilter('');setShelf(undefined);go('list');
+          previous.current=slots?.doc.defaultView?.scrollY||0;
+        }}/>)}
         <div className="bs-all"><button onClick={()=>browse()}>View all products</button></div>
         {(Object.keys(shelves) as Shelf[]).map(key=>featured[key].length>0&&<section key={key}>
           {heading(shelves[key],key)}<div className="bs-grid">{featured[key].slice(0,4).map(card)}</div>
@@ -255,6 +262,7 @@ export default function BlushShop(p:Props) {
         <div className="bs-search"><input aria-label="Find products" type="search" placeholder="Search the collection" value={query} onChange={e=>search(e.target.value)}/>
         <select aria-label="Sort products" value={order} onChange={e=>sort(e.target.value)}><option value="">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
       </div>
+      <VariantFilters/>
       <div className="bs-filters">
         <label>Category<select value={filter} onChange={e=>setFilter(e.target.value)}>
           <option value="">All categories</option>
@@ -267,7 +275,7 @@ export default function BlushShop(p:Props) {
         <label className="bs-saved"><input type="checkbox" checked={onlySaved} onChange={e=>showSaved(e.target.checked)}/> Favourites</label>
         <span aria-live="polite">{items.length} {items.length===1?'product':'products'}</span>
       </div>
-      {p.loading?<p role="status">Loading collection…</p>:!items.length?<p>No items found. <button onClick={()=>browse()}>Clear filters</button></p>:
+      {p.loading?<p role="status">Loading collection…</p>:!items.length?<p>No items found. <button onClick={()=>{variants?.change(new Map());browse()}}>Clear filters</button></p>:
       <div className="bs-grid">{items.map(card)}</div>}
     </>:stage==='detail'?(product?detail(product):<button onClick={()=>go('list')}>Return to collection</button>):
     stage==='done'?<section className="bs-hero"><h1>{p.preview?'Preview complete':'Thank you for your order'}</h1>

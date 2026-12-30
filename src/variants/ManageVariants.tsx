@@ -1,3 +1,4 @@
+import {styles,type Style} from './showcase';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {FiArrowLeft, FiPlus, FiLayers, FiEdit2} from 'react-icons/fi';
@@ -47,6 +48,7 @@ function LibraryEditor(){
       if(!name)throw Error('Enter a name.');
       if((tab==='groups'?groups:templates).some(g=>g.id!==draft.id&&key(g.name)===key(name)))throw Error('This name is already used. Check archived groups too.');
       if('options' in draft){
+        if(draft.options.some(o=>o.image&&!/^https:\/\//i.test(o.image)))throw Error('Use HTTPS photo links.');
         const options=draft.mode==='local'?[]:[...draft.options.map(o=>({...o,label:o.label.trim()})),...splitValues(values).map(label=>({label,id:uid(),archived:false}))];
         if(options.some(o=>!o.label))throw Error('Enter a label or retire the option.');
         checkValues(options.map(o=>o.label));
@@ -97,7 +99,9 @@ function LibraryEditor(){
           </select></label>
           <p>{draft.mode==='local'?'Only the group name is shared. Enter prints or designs in each product.':draft.mode==='shared'?'Pick from a fixed list when editing a product.':'Pick shared values and add extras just for one product.'}</p>
           {draft.mode!=='local'&&<>
+            <label>Shop by display<select value={draft.style||'Arch'} onChange={e=>edit({...draft,style:e.target.value as Style})}>{styles.map(s=><option key={s}>{s}</option>)}</select></label>
             {draft.options.map(o=><div className="vl-row" key={o.id}><input className="vl-grow" aria-label="Option name" maxLength={64} value={o.label} onChange={e=>edit({...draft,options:draft.options.map(x=>x.id===o.id?{...x,label:e.target.value}:x)})}/>
+            {draft.style==='Swatches'?<input type="color" aria-label={'Colour for '+o.label} value={o.color||'#efb5bc'} onChange={e=>edit({...draft,options:draft.options.map(x=>x.id===o.id?{...x,color:e.target.value}:x)})}/>:<input className="vl-grow" aria-label={'Photo for '+o.label} placeholder="https://… (optional)" maxLength={2048} value={o.image||''} onChange={e=>edit({...draft,options:draft.options.map(x=>x.id===o.id?{...x,image:e.target.value}:x)})}/>}
             <button onClick={()=>edit({...draft,options:draft.options.map(x=>x.id===o.id?{...x,archived:!o.archived}:x)})}>{o.archived?'Restore':'Retire'}</button></div>)}
             <label>Add values, separated by commas or lines<textarea rows={3} value={values} onChange={e=>enter(e.target.value)} placeholder="0–3 Months, 3–6 Months, 6–12 Months"/></label>
           </>}

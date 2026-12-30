@@ -1,3 +1,4 @@
+import {emptyFacet} from '../variants/showcase';
 import { useReducer, useCallback } from 'react';
 import {
   BuilderState,
@@ -55,12 +56,16 @@ function builderReducer(state: BuilderState, action: BuilderAction): BuilderStat
     }
 
     case 'ADD_SECTION': {
-      const sectionType: HomepageSectionType = action.payload;
+      const sectionType: HomepageSectionType = action.payload?.variant?'category-showcase':action.payload;
       if (sectionType === 'footer') return state;
       const newSection =
         sectionType === 'freeform'
           ? createStarterFreeformSection(state.layout.sections.length, uuid())
           : createDefaultSection(sectionType, state.layout.sections.length);
+      if(action.payload?.variant && newSection.type==='category-showcase'){
+        newSection.content.variantShowcase=emptyFacet();
+        newSection.settings.title='Shop by Variant';
+      }
       return withHistory(
         state,
         {
@@ -274,8 +279,8 @@ export function useHomepageBuilder(initialLayout?: HomepageLayout) {
     layout: initialLayout || initialState.layout,
   });
 
-  const addSection = useCallback((type: HomepageSectionType) => {
-    dispatch({ type: 'ADD_SECTION', payload: type });
+  const addSection = useCallback((type: HomepageSectionType,variant?:boolean) => {
+    dispatch({ type: 'ADD_SECTION', payload: variant===true?{variant}:type });
   }, []);
 
   const insertSectionAt = useCallback((type: HomepageSectionType, index: number) => {

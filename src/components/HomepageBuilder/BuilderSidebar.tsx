@@ -42,7 +42,7 @@ interface BuilderSidebarProps {
   editingPageId: string;
   storeId: string;
   storeSlug?: string;
-  onAddSection: (type: HomepageSectionType) => void;
+  onAddSection: (type: HomepageSectionType, variant?:boolean) => void;
   onAddFreeformElement?: (type: FreeformElementType) => void;
   selectedFreeformElementId?: string | null;
   onSelectFreeformElement?: (id: string | null) => void;

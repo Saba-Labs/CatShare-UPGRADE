@@ -1,3 +1,5 @@
+import {useLocation} from 'react-router-dom';
+import {query,readChoices} from '../../variants/showcase';
 import React, { createContext, useContext, useMemo } from 'react';
 import type { ProductWithCatalogueData } from '../../config/catalogueProductUtils';
 import type { StorePublic } from '../../services/storeService';
@@ -36,6 +38,7 @@ export function WebsiteStoreProvider({
   onSubdomain?: boolean;
   children: React.ReactNode;
 }) {
+  const suffix=query(readChoices(useLocation().search));
   const value = useMemo<WebsiteStoreContextValue>(() => {
     const basePath = storeBasePath(slug, onSubdomain);
     return {
@@ -45,10 +48,10 @@ export function WebsiteStoreProvider({
       productsLoading,
       store,
       currencySymbol: currencySymbolFor(store.sellerCurrencyCode),
-      productPath: (product) => productPagePath(slug, product, onSubdomain),
+      productPath: (product) => productPagePath(slug, product, onSubdomain)+suffix,
       collectionPath: collectionPagePath(slug, onSubdomain),
     };
-  }, [slug, store, products, productsLoading, onSubdomain]);
+  }, [slug, store, products, productsLoading, onSubdomain,suffix]);
 
   return <WebsiteStoreContext.Provider value={value}>{children}</WebsiteStoreContext.Provider>;
 }

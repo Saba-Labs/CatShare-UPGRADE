@@ -1,3 +1,4 @@
+import {sections} from '../variants/showcase.ts';
 import { pins } from './shelves.ts';
 import { brandPages } from './policy.ts';
 
@@ -31,6 +32,7 @@ export function parseDraft(source: string): Edits {
     if (typeof value !== 'string') throw Error('Invalid value.');
     if(Object.keys(blushColours).some(name=>key==='colour:'+name)&&hex.test(value))continue;
     if (['arrivals','best','offers'].includes(key) && (value==='off'||(key!=='offers'&&pins(value).length))) continue;
+    if(key==='variantSections'&&sections(value).length)continue;
     if (key.startsWith('hanger:') && key.length>7 && key.length<308 && validPhoto(value)) continue;
     if (key === 'order' && orderFor(value).join(',') === value) continue;
     if (/^hide[13456]$/.test(key) && value === 'yes') continue;

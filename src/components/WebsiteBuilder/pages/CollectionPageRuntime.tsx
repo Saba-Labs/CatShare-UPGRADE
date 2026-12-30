@@ -1,3 +1,4 @@
+import {VariantFilters} from '../../../variants/ShopByVariant';
 import { useStockOrder, useItemStock } from '../../Storefront/StoreStock';
 import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -22,7 +23,7 @@ import {
 } from '../../../utils/websiteStorefront';
 import { ProductImagePlaceholder } from '../../Storefront/StorefrontIcons';
 import { getStorefrontPriceAndUnit, unitLabel } from '../../Storefront/storefrontOrderHelpers';
-import { getProductVariantGroups } from '../../../utils/productVariants';
+import { getVariantCombinationData,getVariantPrimaryImageUrl,getProductVariantGroups } from '../../../utils/productVariants';
 import { useWebsiteOrderBridge } from '../WebsiteOrderBridge';
 import ProductCardVariantPicker from '../ProductCardVariantPicker';
 import ProductCardFlipShop from '../ProductCardFlipShop';
@@ -172,7 +173,7 @@ export default function CollectionPageRuntime({
     }
     const catalogue = orderBridge?.catalogue ?? null;
     const withPrice = (product: ProductWithCatalogueData) =>
-      getStorefrontPriceAndUnit(getCatalogueData(product, store.catalogueId), catalogue, product).price;
+      getStorefrontPriceAndUnit(getCatalogueData(product, store.catalogueId), catalogue, product,orderBridge?.getVariantSelection(product.id)).price;
     const next = [...filteredProducts];
     next.sort((a, b) => {
       if (sortBy === 'price-low') return withPrice(a) - withPrice(b);
@@ -227,6 +228,7 @@ export default function CollectionPageRuntime({
             <h1>{pageTitle}</h1>
           )
         ) : null}
+        {!embedded&&<VariantFilters/>}
         {isWaitingForProducts ? null : (
         <div className="website-of-toolbar">
           <div className="website-of-count">
@@ -344,9 +346,11 @@ function CollectionProductCard({
 }) {
   const { store } = useWebsiteStore();
   const navigate = useNavigate();
-  const img = getWebsiteProductImageUrl(product);
+  const picked=useWebsiteOrderBridge()?.getVariantSelection(product.id);
+  const details=picked&&Object.keys(picked).length?getVariantCombinationData(product,picked,store.catalogueId):undefined;
+  const img = getVariantPrimaryImageUrl(product,details)||getWebsiteProductImageUrl(product);
   const catData = getCatalogueData(product, store.catalogueId);
-  const { price, priceUnit } = getStorefrontPriceAndUnit(catData, catalogue, product);
+  const { price, priceUnit } = getStorefrontPriceAndUnit(catData, catalogue, product,picked);
   const clampedStep = normalizeOrderQuantityStep(quantityStep);
   const variantGroups = getProductVariantGroups(product);
   const stock = useItemStock(product.id);
