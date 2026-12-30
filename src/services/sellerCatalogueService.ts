@@ -19,7 +19,7 @@ export type SellerCatalogueData = {
 export { persistSellerCatalogue, persistCatalogueSnapshotForUser } from '../utils/catalogueCachePersist';
 
 export async function fetchSellerCatalogue(
-  sellerUserId: string
+  sellerUserId: string, startup = false
 ): Promise<{ data: SellerCatalogueData | null; error: unknown }> {
   try {
     if (!sellerUserId || sellerUserId.trim() === '') {
@@ -37,14 +37,16 @@ export async function fetchSellerCatalogue(
     const trimmed = sellerUserId.trim();
 
     if (!isBrowserOnline()) {
+      if (!startup) return { data: null, error: new Error('Could not refresh. Showing saved list.') };
       const products = readProductsWithLegacyFallback(trimmed);
       const deletedProducts = readDeletedProductsWithLegacyFallback(trimmed);
       return { data: { products, deletedProducts }, error: null };
     }
 
     setSupabaseRlsUserId(trimmed);
-    const result = await fetchAllUserData(trimmed);
+    const result = await fetchAllUserData(trimmed, startup);
     if (!result.success || !result.data) {
+      if (!startup) return { data: null, error: new Error('Could not refresh. Showing saved list.') };
       const products = readProductsWithLegacyFallback(trimmed);
       const deletedProducts = readDeletedProductsWithLegacyFallback(trimmed);
       if (products.length > 0 || deletedProducts.length > 0) {

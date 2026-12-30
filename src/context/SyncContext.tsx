@@ -237,7 +237,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const localP = readProductsWithLegacyFallback(userId);
     const localD = readDeletedProductsWithLegacyFallback(userId);
     if (
-      !deltaEnabled && nextProducts.length === 0 &&
+      (!deltaEnabled || [...localP, ...localD].some((p: any) => !p?._csVersion)) && nextProducts.length === 0 &&
       nextDeleted.length === 0 &&
       (localP.length > 0 || localD.length > 0)
     ) {

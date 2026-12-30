@@ -63,7 +63,7 @@ export class CatalogueDelta {
       list.forEach((row,index)=>{
         const key=prefix+row.id;
         row._csVersion=this.versions.get(key);
-        this.baseline.set(key,signature(row)+'/'+index);
+        this.baseline.set(key,signature(row)+'/'+(prefix==='p:' ? index : 0));
       });
     }
   }
@@ -97,7 +97,7 @@ export class CatalogueDelta {
         if(product.id==null || !id || seen.has(id)) throw Error('Duplicate or missing product ID. Refresh before saving.');
         seen.add(id);
         const key=prefix+id;
-        const position=prefix==='p:' ? positions.get(id) ?? index : index;
+        const position=prefix==='p:' ? positions.get(id) ?? index : 0;
         const sig=signature(product)+'/'+position;
         if(this.baseline.get(key)===sig) return;
         const a=this.versions.get('p:'+id),d=this.versions.get('d:'+id);

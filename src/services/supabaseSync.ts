@@ -1,3 +1,4 @@
+import { protectedSave } from './recovery';
 import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
 import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
 import { SUPABASE_PROFILE_FETCH_TIMEOUT_MS } from '../config/offlineBuilder';
@@ -355,7 +356,7 @@ export async function syncCategories(
     // categories are "catalogue metadata" that should match the offline snapshot exactly.
     // So we delete existing categories for the user first.
     if (deltaEnabled) {
-      await catalogue(userId).definitions('categories', categories, sendChanges);
+      await protectedSave(userId,{categories},()=>catalogue(userId).definitions('categories', categories, sendChanges));
       return {success:true,data:[]};
     }
     const { error: deleteError } = await getSupabaseClient()
@@ -412,7 +413,7 @@ export async function syncCataloguesDefinition(
     }
 
     if (deltaEnabled) {
-      await catalogue(userId).definitions('catalogues', cataloguesDefinition, sendChanges);
+      await protectedSave(userId,{cataloguesDefinition},()=>catalogue(userId).definitions('catalogues', cataloguesDefinition, sendChanges));
       return {success:true,data:[]};
     }
     const { error: deleteError } = await getSupabaseClient()
@@ -461,7 +462,7 @@ export async function syncFieldsDefinition(
     }
 
     if (deltaEnabled) {
-      await catalogue(userId).definitions('fields', fieldsDefinition, sendChanges);
+      await protectedSave(userId,{fieldsDefinition},()=>catalogue(userId).definitions('fields', fieldsDefinition, sendChanges));
       return {success:true,data:[]};
     }
     const { error: deleteError } = await getSupabaseClient()
@@ -532,7 +533,7 @@ export async function syncUserSettings(
 
     const { data: existingRow, error: fetchErr } = await getSupabaseClient()
       .from('user_settings')
-      .select('id, data')
+      .select('id, data, updated_at')
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -551,11 +552,12 @@ export async function syncUserSettings(
         payload.data = mergeUserSettingsData(existingRow.data, settings.data);
       }
 
-      const { data, error } = await getSupabaseClient()
-        .from('user_settings')
-        .update(payload as any)
-        .eq('user_id', userId)
-        .select();
+      const update = getSupabaseClient().from('user_settings').update(payload as any)
+        .eq('user_id', userId).eq('id', existingRow.id);
+      if (existingRow.updated_at) update.eq('updated_at',existingRow.updated_at);
+      else update.is('updated_at',null);
+      const { data, error } = await update.select();
+      if (!error && !data?.length) return {success:false,error:'Settings changed on another device. Refresh before saving.'};
 
       if (error) {
         const errorMsg = error.message || JSON.stringify(error) || 'Unknown error';

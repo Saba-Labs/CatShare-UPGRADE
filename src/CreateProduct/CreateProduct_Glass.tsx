@@ -715,6 +715,7 @@ export default function CreateProduct() {
         }
 
         const initialFormData = {
+          ...((product as any)._csVersion ? { _csVersion: (product as any)._csVersion } : {}),
           id: migratedProduct.id || "",
           name: migratedProduct.name || "",
           subtitle: migratedProduct.subtitle || "",

@@ -1,3 +1,4 @@
+import RecoveryNotice from './components/RecoveryNotice';
 import { deltaEnabled, saveChanges } from './services/catalogueTransport';
 import React, { useEffect, useLayoutEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
@@ -2379,6 +2380,8 @@ if (user?.uid && !authService.isOfflineGuest()) {
 
       <ToastContainer />
       <SyncStatusIndicator />
+      {deltaEnabled && user?.uid && !user.isSessionFallback && !isSellerStorefrontHostActive &&
+        <RecoveryNotice key={user.uid} uid={user.uid} />}
       <OfflineStatusIndicator />
       <ReconnectingStatusIndicator />
 

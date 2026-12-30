@@ -1,3 +1,4 @@
+import { protectedSave } from './recovery';
 import { CatalogueDelta } from './catalogueDelta';
 import { getSupabaseClient } from '../supabaseClient';
 import { assertProductsHaveCloudImageUrlForSync } from '../utils/syncImageValidation';
@@ -38,5 +39,5 @@ export async function sendChanges(uid:string,changes:any[]) {
 export async function saveChanges(uid:string,active:any[],deleted:any[],order=active,skipCheck=false) {
   if(!skipCheck && active.length) assertProductsHaveCloudImageUrlForSync(active,'syncProducts');
   if(deleted.length) assertProductsHaveCloudImageUrlForSync(deleted,'syncDeletedProducts');
-  await catalogue(uid).save(active,deleted,order,sendChanges);
+  await protectedSave(uid,{active,deleted},()=>catalogue(uid).save(active,deleted,order,sendChanges));
 }

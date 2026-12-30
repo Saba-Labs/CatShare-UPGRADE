@@ -1,3 +1,5 @@
+import { protectedSave } from '../../services/recovery';
+import { deltaEnabled } from '../../services/catalogueTransport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import { useToast } from '../../context/ToastContext';
@@ -207,7 +209,9 @@ export default function HomepageBuilder({
       if (kind === 'auto' && requested !== currentEdit.current) return false;
       const persisted = configPersisted || USE_LOCAL_HOMEPAGE_STORE
         ? base : await ensureHomepageConfig(storeId, base, layout);
-      const updated = await commitEditorLayout(persisted, layout, kind, user?.uid);
+      const write = () => commitEditorLayout(persisted, layout, kind, user?.uid);
+      const updated = deltaEnabled && user?.uid
+        ? await protectedSave(user.uid, {storeId,layout,kind}, write) : await write();
       if (version.current !== base) return false;
       version.current = updated;
       setConfig(updated);
