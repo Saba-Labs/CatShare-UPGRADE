@@ -83,3 +83,15 @@ test('Blush sidebar palette and media survive draft transfer with validated valu
     assert.throws(()=>read(bad));
   }
 });
+
+import { cardAction } from '../src/urbanKid/cardAction.ts';
+test('Blush bag shortcut respects options, minimum quantities, stock and existing lines',()=>{
+  const item={groups:[],complete:true,inStock:true,minQty:1,step:1,qty:0};
+  assert.equal(cardAction(item),'add');
+  assert.equal(cardAction({...item,qty:1}),'bag');
+  assert.equal(cardAction({...item,minQty:3}),'options');
+  assert.equal(cardAction({...item,step:2}),"options");
+  assert.equal(cardAction({...item,inStock:false}),'sold');
+  assert.equal(cardAction({...item,groups:[{}],complete:false}),'options');
+  assert.equal(cardAction({...item,groups:[{}],complete:true}),'options');
+});

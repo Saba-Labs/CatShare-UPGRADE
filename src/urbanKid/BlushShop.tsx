@@ -1,3 +1,4 @@
+import { cardAction } from './cardAction';
 import { Hangers } from './Clothesline';
 import { categoryKey,hangerTiles } from './hangers';
 import { useEffect, useRef, useState } from 'react';
@@ -150,6 +151,9 @@ export default function BlushShop(p:Props) {
       </section>
       <section><small>{getCats(x).join(' · ') || 'urbanKID'}</small><h1>{x.name}</h1>{price(x)}
         <p>{x.subtitle}</p>
+        <button type="button" aria-pressed={saved.includes(x.id)} onClick={()=>toggle(x.id)}>
+          {saved.includes(x.id)?'Remove from favourites':'Save to favourites'}
+        </button>
         {d.groups.map(g=><section key={g.id}><h3>{g.name}</h3><div className="bs-row">{g.options.map(v=>
           <button key={v} aria-pressed={d.selection[g.id]===v} onClick={()=>{setPhoto('');p.select(id,g.id,v)}}>{v}</button>)}</div></section>)}
         {(d.minQty>1||d.step>1)&&<p>Minimum {d.minQty} · In steps of {d.step}</p>}
@@ -186,22 +190,30 @@ export default function BlushShop(p:Props) {
     const sold=d.complete&&!d.inStock;
     const saving=d.showOffer && d.listPrice && d.listPrice>d.price && (!d.priceFrom||d.complete)
       ? money(d.listPrice-d.price) : '';
-    const size=d.groups.find(g=>/size|age/i.test(g.name));
-    const sizes=size?.options.filter(Boolean) || [];
+    const action=cardAction(d);
+    const showDetails=()=>{pick(x.id);setPhoto('');enter('detail')};
+    const label=action==='bag'?'View bag':action==='options'?'Choose options for '+x.name:'Add '+x.name+' to bag';
     return <article className="bs-piece" key={x.id}>
-      <button type="button" className="bs-card" onClick={()=>{pick(x.id);setPhoto('');enter('detail')}}>
-      <div className="bs-photo" aria-hidden="true"><Picture src={d.src} name={x.name}/></div>
-      {(sold||saving)&&<span className={sold?'bs-tag bs-sold':'bs-tag'}>{sold?'Sold out':'Save '+saving}</span>}
-      <div className="bs-caption">
-        <strong>{x.name}</strong>
-        {x.subtitle?.trim()&&<span className="bs-subtitle">{x.subtitle}</span>}
-        {sizes.length>0&&<span className="bs-sizes">{sizes.length<=3?sizes.join(' · '):sizes.length+' '+(size?.name.toLowerCase().includes('age')?'age options':'sizes')}</span>}
-        {price(x,d)}
-      </div>
-    </button>
-    <button type="button" className="bs-heart" aria-label={'Favourite '+x.name} aria-pressed={saved.includes(x.id)} onClick={()=>toggle(x.id)}>
-      <svg width="19" height="19" viewBox="0 0 24 24" fill={saved.includes(x.id)?'currentColor':'none'} stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8.5 2 2 9 1.5 12 6c3-4.5 10-4 10 2.5C22 14 14 19 12 21Z"/></svg>
-    </button>
+      <button type="button" className="bs-card" onClick={showDetails}>
+        <div className="bs-photo" aria-hidden="true"><Picture src={d.src} name={x.name}/></div>
+        {(sold||saving)&&<span className={sold?'bs-tag bs-sold':'bs-tag'}>{sold?'Sold out':'Save '+saving}</span>}
+        <div className="bs-caption">
+          <strong>{x.name}</strong>
+          {x.subtitle?.trim()&&<span className="bs-subtitle">{x.subtitle}</span>}
+          {price(x,d)}
+        </div>
+      </button>
+      {action!=='sold'&&<button type="button" className="bs-quick" title={label} aria-label={label}
+        disabled={busy} onClick={()=>{
+          if(action==='options'){showDetails();return}
+          if(action==='add')p.change(x.id,1);
+          enter('bag');
+        }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 8h14l1.3 11a2 2 0 0 1-2 2H5.7a2 2 0 0 1-2-2L5 8Z M8.5 10V6a3.5 3.5 0 0 1 7 0v4"/>
+          {action==='bag'&&<path d="m9 15 2 2 4-4"/>}
+        </svg>
+      </button>}
     </article>
   }
   const heading=(name:string,key?:Shelf)=><div className="bs-between"><h2>{name}</h2><button onClick={()=>browse('',key)}>View all</button></div>;
