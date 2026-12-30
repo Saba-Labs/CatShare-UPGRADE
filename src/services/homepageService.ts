@@ -55,13 +55,11 @@ function stampPublishedLayout(
   };
 }
 
-async function fetchHomepageConfigFromCloud(storeId: string): Promise<HomepageConfig | null> {
+async function fetchHomepageConfigFromCloud(storeId: string, signal?: AbortSignal): Promise<HomepageConfig | null> {
   const client = getSupabaseClient();
-  const { data, error } = await client
-    .from(TABLE)
-    .select('*')
-    .eq('store_id', storeId)
-    .maybeSingle();
+  const request = client.from(TABLE).select('*').eq('store_id', storeId);
+  if (signal) request.abortSignal(signal);
+  const { data, error } = await request.maybeSingle();
 
   if (error) {
     throw new Error(`Failed to fetch homepage config: ${error.message}`);
@@ -179,6 +177,15 @@ async function unpublishHomepageConfigOnCloud(storeId: string): Promise<Homepage
     .single();
   if (error) throw new Error(error.message || 'Failed to unpublish homepage config');
   return mapHomepageConfigRow(data as Record<string, unknown>);
+}
+
+// One cancellable read for the editor. Only a successful empty result means a new store.
+export async function loadEditorConfig(storeId: string, signal: AbortSignal) {
+  if (USE_LOCAL_HOMEPAGE_STORE) {
+    const local = localGetHomepageConfig(storeId);
+    if (local || !isPersistedStoreId(storeId)) return local;
+  }
+  return fetchHomepageConfigFromCloud(storeId, signal);
 }
 
 export async function getHomepageConfig(storeId: string): Promise<HomepageConfig | null> {

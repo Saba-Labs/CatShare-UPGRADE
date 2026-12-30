@@ -8,7 +8,7 @@ import { createFreeformElement } from '../../utils/freeformElements';
 import { useHomepageAutosave } from '../../hooks/useHomepageAutosave';
 import { useResponsiveBuilder } from '../../hooks/useResponsiveBuilder';
 import {
-  getHomepageConfig,
+  loadEditorConfig,
   createHomepageConfig,
   ensureHomepageConfig,
   updateHomepageLayout,
@@ -119,35 +119,24 @@ export default function HomepageBuilder({
 
   const configPersisted = isPersistedHomepageConfigId(config?.id);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     const loadConfig = async () => {
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Config loading timed out after 10 seconds')), 10000)
-      );
-
+      setIsLoading(true);
+      setLoadFailed(false);
+      setConfig(null);
       try {
-        setIsLoading(true);
-        let existingConfig: any = null;
-        try {
-          existingConfig = await Promise.race([getHomepageConfig(storeId), timeoutPromise as Promise<any>]);
-        } catch {
-          /* create fallback below */
-        }
-
-        if (!existingConfig) {
-          const emptyLayout = createEmptyHomepageLayout();
-          try {
-            existingConfig = await Promise.race([createHomepageConfig(storeId, emptyLayout), timeoutPromise as Promise<any>]);
-          } catch (createErr) {
-            const retryGet = await getHomepageConfig(storeId).catch(() => null);
-            if (retryGet) {
-              existingConfig = retryGet;
-            } else {
-              throw createErr;
-            }
-          }
-        }
-
+        const saved = await loadEditorConfig(storeId, controller.signal);
+        if (!active) return;
+        if (controller.signal.aborted) throw new Error('Editor timed out');
+        clearTimeout(timer);
+        // Preserve autosave for new stores only after confirming the row is absent.
+        const existingConfig = saved ?? await createHomepageConfig(storeId, createEmptyHomepageLayout());
+        if (!active) return;
         const normalizedLayout = normalizeHomepageLayoutForWebsiteMode(existingConfig.layout);
         const websiteConfig = normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig();
         const hydratedLayout = {
@@ -161,17 +150,20 @@ export default function HomepageBuilder({
         actions.setLayout(hydratedLayout);
         baselineLayoutRef.current = JSON.parse(JSON.stringify(hydratedLayout)) as HomepageLayout;
         setEditingPageId('home');
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Failed to load homepage config';
-        actions.setError(msg);
-        showToast(msg, 'error');
+      } catch {
+        if (active) setLoadFailed(true);
       } finally {
-        setIsLoading(false);
+        clearTimeout(timer);
+        if (active) setIsLoading(false);
       }
     };
-
-    loadConfig();
-  }, [storeId, showToast]);
+    void loadConfig();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [storeId, attempt]);
 
   const buildDraftLayout = () => {
     const snapshotWebsiteConfig = snapshotCurrentPageIntoWebsiteConfig(
@@ -295,7 +287,7 @@ export default function HomepageBuilder({
     configId: config?.id || '',
     layout: draftLayoutForCompare,
     isDirty: state.isDirty,
-    enabled: configPersisted,
+    enabled: configPersisted && !isLoading && !loadFailed,
     debounceMs: 2000,
     onSaveComplete: () => {
       actions.markSaved();
@@ -742,7 +734,7 @@ export default function HomepageBuilder({
       if (active && ok) setVerified(ownerKey);
     }).catch(() => {});
     return () => { active = false; };
-  }, [ownerKey, storeId]);
+  }, [ownerKey, storeId, attempt]);
   const eligible = !!ownerKey && verified === ownerKey;
   const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
 
@@ -759,6 +751,16 @@ export default function HomepageBuilder({
       <div className="builder-loading">
         <div className="loading-spinner" />
         <p>Loading editor...</p>
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="builder-loading" role="alert">
+        <p>Couldn’t load your homepage. Your saved layout hasn’t been changed.</p>
+        <button type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+        {onClose && <button type="button" onClick={onClose}>Close editor</button>}
       </div>
     );
   }
