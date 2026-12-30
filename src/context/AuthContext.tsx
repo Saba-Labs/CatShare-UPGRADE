@@ -1,3 +1,4 @@
+import { clearCatalogue } from '../services/catalogueTransport';
 import { resetStartupSnapshot } from '../services/startupSnapshot';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
@@ -270,7 +271,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               )
             ),
           ]);
-          if (cancelled) return;
+          if (cancelled || (userRef.current && userRef.current.uid !== uid)) return;
 
           if (result.success && result.data) {
             const snapshot = result.data as SupabaseUserData;
@@ -284,7 +285,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             void confirmSessionAfterSuccessfulCloudFetch(uid);
           } else {
             console.warn('⚠️ Failed to fetch Supabase data:', result.error);
-            setSupabaseData(defaultSupabaseData);
+            setSupabaseData(prev => userRef.current?.uid === uid ? prev ?? defaultSupabaseData : prev);
           }
         } catch (err) {
           if (!cancelled) {
@@ -292,7 +293,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             try {
               const { data: { session: latest } } = await getSessionWithTimeout();
               if (latest?.user?.id === uid) {
-                setSupabaseData(defaultSupabaseData);
+                setSupabaseData(prev => userRef.current?.uid === uid ? prev ?? defaultSupabaseData : prev);
               }
             } catch (sessionErr) {
               console.warn(
@@ -359,6 +360,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       sessionConfirmedRef.current || (userRef.current != null && userRef.current.isSessionFallback !== true);
 
     const clearSignedOutState = () => {
+      clearCatalogue();
       resetStartupSnapshot();
       setUser(null);
       clearAuthUserIdsFromStorage();

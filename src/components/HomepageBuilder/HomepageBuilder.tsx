@@ -5,14 +5,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useHomepageBuilder } from '../../hooks/useHomepageBuilder';
 import type { FreeformElementType, FreeformSection } from '../../types/homepage';
 import { createFreeformElement } from '../../utils/freeformElements';
-import { useHomepageAutosave } from '../../hooks/useHomepageAutosave';
+
 import { useResponsiveBuilder } from '../../hooks/useResponsiveBuilder';
 import {
   loadEditorConfig,
   createHomepageConfig,
   ensureHomepageConfig,
-  updateHomepageLayout,
-  publishHomepageConfig,
+  commitEditorLayout,
   USE_LOCAL_HOMEPAGE_STORE,
 } from '../../services/homepageService';
 import { isPersistedHomepageConfigId } from '../../utils/homepageConfigId';
@@ -117,6 +116,10 @@ export default function HomepageBuilder({
     };
   }, [state.layout.websiteConfig?.seo?.faviconUrl, state.layout.websiteConfig?.siteSettings?.logoUrl]);
 
+  const version = useRef<HomepageConfig | null>(null);
+  const pending = useRef(Promise.resolve());
+  const currentEdit = useRef(state.layout);
+  currentEdit.current = state.layout;
   const configPersisted = isPersistedHomepageConfigId(config?.id);
 
   const [loadFailed, setLoadFailed] = useState(false);
@@ -128,6 +131,7 @@ export default function HomepageBuilder({
     const loadConfig = async () => {
       setIsLoading(true);
       setLoadFailed(false);
+      version.current = null;
       setConfig(null);
       try {
         const saved = await loadEditorConfig(storeId, controller.signal);
@@ -146,6 +150,7 @@ export default function HomepageBuilder({
             siteSettings: hydrateSiteSettingsFromBusinessProfile(websiteConfig.siteSettings),
           },
         };
+        version.current = existingConfig;
         setConfig({ ...existingConfig, layout: hydratedLayout });
         actions.setLayout(hydratedLayout);
         baselineLayoutRef.current = JSON.parse(JSON.stringify(hydratedLayout)) as HomepageLayout;
@@ -194,11 +199,25 @@ export default function HomepageBuilder({
     });
   };
 
-  const resolvePersistedConfig = async () => {
-    const draftLayout = buildDraftLayout();
-    const persisted = await ensureHomepageConfig(storeId, config, draftLayout);
-    setConfig(persisted);
-    return persisted;
+  const commit = (layout: HomepageLayout, kind: 'draft' | 'auto' | 'publish') => {
+    const requested = state.layout;
+    const job = pending.current.then(async () => {
+      const base = version.current;
+      if (!base || base.storeId !== storeId) throw new Error('Reopen this store before saving.');
+      if (kind === 'auto' && requested !== currentEdit.current) return false;
+      const persisted = configPersisted || USE_LOCAL_HOMEPAGE_STORE
+        ? base : await ensureHomepageConfig(storeId, base, layout);
+      const updated = await commitEditorLayout(persisted, layout, kind, user?.uid);
+      if (version.current !== base) return false;
+      version.current = updated;
+      setConfig(updated);
+      if (requested !== currentEdit.current) return false;
+      if (kind === 'publish') actions.setLayout(layout);
+      actions.markSaved();
+      return true;
+    });
+    pending.current = job.then(() => {}, () => {});
+    return job;
   };
 
   const syncBrandToBusinessProfileCloud = async () => {
@@ -214,10 +233,7 @@ export default function HomepageBuilder({
 
   const handleSave = async () => {
     try {
-      const persisted = await resolvePersistedConfig();
-      const updated = await updateHomepageLayout(persisted.id, buildDraftLayout());
-      setConfig(updated);
-      actions.markSaved();
+      if (!await commit(buildDraftLayout(), 'draft')) return;
       try {
         await syncBrandToBusinessProfileCloud();
       } catch {
@@ -234,19 +250,7 @@ export default function HomepageBuilder({
   const handlePublish = async () => {
     try {
       setIsPublishing(true);
-      const persisted = await resolvePersistedConfig();
-      const draftLayout = buildPublishComparableLayout(state.layout, editingPageId);
-      await updateHomepageLayout(persisted.id, draftLayout);
-      const published = await publishHomepageConfig(persisted.id, draftLayout, {
-        updatedBy: user?.uid,
-      });
-      setConfig({
-        ...published,
-        layout: draftLayout,
-        publishedLayout: draftLayout,
-      });
-      actions.setLayout(draftLayout);
-      actions.markSaved();
+      if (!await commit(buildPublishComparableLayout(state.layout, editingPageId), 'publish')) return;
       try {
         await syncBrandToBusinessProfileCloud();
       } catch {
@@ -283,20 +287,22 @@ export default function HomepageBuilder({
     [config?.publishedLayout]
   );
 
-  useHomepageAutosave({
-    configId: config?.id || '',
-    layout: draftLayoutForCompare,
-    isDirty: state.isDirty,
-    enabled: configPersisted && !isLoading && !loadFailed,
-    debounceMs: 2000,
-    onSaveComplete: () => {
-      actions.markSaved();
-    },
-    onSaveError: (error) => {
-      actions.setError(error.message);
-      showToast(`Failed to save: ${error.message}`, 'error');
-    },
-  });
+  // Errors alone must not schedule another write. A new edit or explicit save can retry.
+  const lastAttempt = useRef('');
+  useEffect(() => {
+    if (!state.isDirty) lastAttempt.current = '';
+    if (!state.isDirty || !configPersisted || isLoading || loadFailed || isPublishing) return;
+    const key = JSON.stringify([storeId, draftLayoutForCompare]);
+    if (key === lastAttempt.current) return;
+    const timer = window.setTimeout(() => {
+      lastAttempt.current = key;
+      void commit(draftLayoutForCompare, 'auto').catch(error => {
+        actions.setError(error.message);
+        showToast(error.message, 'error');
+      });
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [draftLayoutForCompare, storeId, state.isDirty, configPersisted, isLoading, loadFailed, isPublishing]);
 
   const hasUnpublishedChanges = useMemo(
     () => !homepageLayoutsEqual(draftLayoutForCompare, publishedLayoutForCompare),

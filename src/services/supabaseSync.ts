@@ -1,3 +1,4 @@
+import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
 import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
 import { SUPABASE_PROFILE_FETCH_TIMEOUT_MS } from '../config/offlineBuilder';
 /**
@@ -50,6 +51,10 @@ export async function syncProducts(
       return { success: false, error: 'Invalid input: userId or products array missing' };
     }
 
+    if (deltaEnabled) {
+      await saveChanges(userId, products, [], syncOptions?.fullListForPosition ?? products, syncOptions?.skipImageUrlAssertion);
+      return {success:true,data:products};
+    }
     const catalogues = getAllCatalogues();
     const cleanedProducts = products.map(p => {
       // Snapshot catalogueData before syncTopLevelFieldsIntoCatalogueData overwrites enabled flags
@@ -211,6 +216,10 @@ export async function syncDeletedProducts(
       return { success: false, error: 'Invalid input: userId or deletedProducts array missing' };
     }
 
+    if (deltaEnabled) {
+      await saveChanges(userId, [], deletedProducts);
+      return {success:true,data:deletedProducts};
+    }
     const delCat = getAllCatalogues();
     const upsertData = deletedProducts.map(product => {
       const reconciled = syncTopLevelFieldsIntoCatalogueData(
@@ -345,6 +354,10 @@ export async function syncCategories(
     // Strict/replace semantics:
     // categories are "catalogue metadata" that should match the offline snapshot exactly.
     // So we delete existing categories for the user first.
+    if (deltaEnabled) {
+      await catalogue(userId).definitions('categories', categories, sendChanges);
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('categories')
       .delete()
@@ -398,6 +411,10 @@ export async function syncCataloguesDefinition(
       return { success: false, error: 'Invalid input: userId or cataloguesDefinition missing' };
     }
 
+    if (deltaEnabled) {
+      await catalogue(userId).definitions('catalogues', cataloguesDefinition, sendChanges);
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('catalogues_definition')
       .delete()
@@ -443,6 +460,10 @@ export async function syncFieldsDefinition(
       return { success: false, error: 'Invalid input: userId or fieldsDefinition missing' };
     }
 
+    if (deltaEnabled) {
+      await catalogue(userId).definitions('fields', fieldsDefinition, sendChanges);
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('fields_definition')
       .delete()
@@ -613,7 +634,7 @@ async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncR
       cataloguesDefResult,
       fieldsDefResult,
       settingsResult,
-    ] = await Promise.all([
+    ] = deltaEnabled ? await snapshot(userId, signal) : await Promise.all([
       settle('products fetch', (query('products').order('position', { ascending: true })) as unknown as Promise<any>),
       settle('deleted products fetch', (query('deleted_products')) as unknown as Promise<any>),
       settle('categories fetch', (query('categories')) as unknown as Promise<any>),
@@ -623,9 +644,9 @@ async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncR
     ]);
 
     // A partial startup snapshot must never wipe previously cached products or settings.
-    if (signal && (signal.aborted || [productsResult, deletedProductsResult, categoriesResult,
-      cataloguesDefResult, fieldsDefResult, settingsResult].some(row => !row || row.error))) {
-      return { success: false, error: 'Incomplete startup data. Please retry.' };
+    if (signal?.aborted || [productsResult, deletedProductsResult, categoriesResult,
+      cataloguesDefResult, fieldsDefResult, settingsResult].some(row => !row || row.error)) {
+      return { success: false, error: 'Incomplete cloud data. Please retry.' };
     }
 
     const products = productsResult?.data;
@@ -733,6 +754,7 @@ async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncR
         syncTopLevelFieldsIntoCatalogueData(p as ProductWithCatalogueData, reconcileCatalogues)
       );
 
+    if (deltaEnabled) catalogue(userId).mark(activeProducts, deletedProductsList);
     const userData = {
       products: activeProducts,
       deletedProducts: deletedProductsList,

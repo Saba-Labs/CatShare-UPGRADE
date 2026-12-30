@@ -374,3 +374,26 @@ export async function unpublishHomepageConfig(configId: string): Promise<Homepag
   }
   return unpublishHomepageConfigOnCloud(row.store_id as string);
 }
+
+// One compare-and-set for both draft and publication. A stale tab cannot publish over another edit.
+export async function commitEditorLayout(config: HomepageConfig, layout: HomepageLayout,
+  kind: 'draft' | 'auto' | 'publish', updatedBy?: string): Promise<HomepageConfig> {
+  if (USE_LOCAL_HOMEPAGE_STORE) {
+    if (kind === 'auto') return autoSaveHomepage(config.id, layout);
+    const draft = await updateHomepageLayout(config.id, layout);
+    return kind === 'publish' ? publishHomepageConfig(config.id, layout, { updatedBy }) : draft;
+  }
+  if (!config.updatedAt) throw new Error('Missing draft version. Reopen the editor before saving.');
+  const now = new Date(Math.max(Date.now(), Date.parse(config.updatedAt) + 1)).toISOString();
+  const next = kind === 'publish' ? stampPublishedLayout(layout, { updatedBy }) : layout;
+  const { data, error } = await getSupabaseClient().from(TABLE)
+    .update({ layout: next, theme_settings: next.theme, updated_at: now,
+      ...(kind === 'auto' ? { auto_saved_at: now } : {}),
+      ...(kind === 'publish' ? { published_layout: next, published_at: now } : {}) })
+    .eq('id', config.id).eq('store_id', config.storeId).eq('updated_at', config.updatedAt)
+    .select('updated_at,auto_saved_at,published_at').maybeSingle();
+  if (error) throw new Error('Save unconfirmed. Keep this tab open and check the saved draft before retrying.');
+  if (!data) throw new Error('The saved version changed. Keep this tab open and compare your edits in a second tab.');
+  return { ...config, layout: next, updatedAt: data.updated_at, autoSavedAt: data.auto_saved_at,
+    publishedAt: data.published_at, ...(kind === 'publish' ? { publishedLayout: next } : {}) };
+}

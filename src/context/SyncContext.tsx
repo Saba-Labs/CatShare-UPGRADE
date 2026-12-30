@@ -1,3 +1,4 @@
+import { deltaEnabled, saveChanges } from '../services/catalogueTransport';
 import React, { createContext, useContext, useCallback, useState, useRef, ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useAuth } from './AuthContext';
@@ -200,7 +201,9 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!user?.uid) return null;
     const userId = user.uid;
 
+    const requestGeneration = ++imageCacheGenerationRef.current;
     const fromDevice = () => {
+      if (deltaEnabled && opts?.blockUntilImagesCached) throw Error('Could not confirm cloud data. Keep this device open and refresh.');
       opts?.onStatus?.('Loading saved catalogue…');
       return getCatalogueRowsFromDeviceStorage(userId);
     };
@@ -225,6 +228,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return fromDevice();
     }
 
+    if (requestGeneration !== imageCacheGenerationRef.current) return null;
     const snapshot = result.data;
 
     let nextProducts = Array.isArray(snapshot.products) ? snapshot.products : [];
@@ -233,7 +237,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     const localP = readProductsWithLegacyFallback(userId);
     const localD = readDeletedProductsWithLegacyFallback(userId);
     if (
-      nextProducts.length === 0 &&
+      !deltaEnabled && nextProducts.length === 0 &&
       nextDeleted.length === 0 &&
       (localP.length > 0 || localD.length > 0)
     ) {
@@ -247,21 +251,22 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     let filteredProducts = nextProducts.filter(
       (p: any) => p?.id != null && !deletedIds.has(String(p.id))
     );
-    if (localP.length > 0) {
+    if (!deltaEnabled && localP.length > 0) {
       const { mergeProductsData } = await import('../utils/productMerge');
       filteredProducts = mergeProductsData(localP, filteredProducts, deletedIds, {
         preferRemoteOnTie: true,
       });
     }
-    if (localD.length > 0 && nextDeleted.length > 0) {
+    if (!deltaEnabled && localD.length > 0 && nextDeleted.length > 0) {
       const { mergeProductsData } = await import('../utils/productMerge');
       nextDeleted = mergeProductsData(localD, nextDeleted, new Set(), {
         preferRemoteOnTie: true,
       });
-    } else if (localD.length > 0 && nextDeleted.length === 0) {
+    } else if (!deltaEnabled && localD.length > 0 && nextDeleted.length === 0) {
       nextDeleted = localD;
     }
 
+    if (requestGeneration !== imageCacheGenerationRef.current) return null;
     // Invalidate any in-flight background cache from an older refresh before we write.
     imageCacheGenerationRef.current += 1;
     const sessionGen = imageCacheGenerationRef.current;
@@ -373,7 +378,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!user?.uid) throw new Error('Not authenticated');
 
     if (cloudWriteWouldBeBlocked(user, isBrowserOnline())) {
-      return { products, deletedProducts };
+      throw Error('Offline. Changes have not been saved to the cloud.');
     }
 
     const waitForLock = options?.waitForLock !== false;
@@ -396,6 +401,7 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     let syncUiCapTimer: ReturnType<typeof setTimeout> | null = null;
 
     syncLockRef.current = true;
+    imageCacheGenerationRef.current += 1;
     if (showSyncUi) {
       setIsSyncing(true);
       setSyncError(null);
@@ -536,7 +542,8 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           skipImageUrlAssertion: skipImageAssertion,
         });
         if (!res.success) throw new Error(res.error || 'Products sync failed');
-        return { products, deletedProducts };
+        const byId = new Map(productsForSync.map((row:any) => [String(row.id),row] as const));
+        return { products: products.map(row => byId.get(String(row.id)) ?? row), deletedProducts };
       }
 
       // Upload images for both active and deleted products (full catalogue sync)
@@ -554,41 +561,46 @@ export const SyncProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         removeFromProductsTable, removeFromDeletedProductsTable,
       } = await import('../services/supabaseSync');
 
-      // Active products -> products table
-      if (productsForSync.length > 0) {
-        setDetail('Saving products to cloud…');
-        const res = await syncProducts(userId, productsForSync, {
-          fullListForPosition: options?.fullListForPosition ?? productsForSync,
-          skipImageUrlAssertion: skipImageAssertion,
-        });
-        if (!res.success) throw new Error(res.error || 'Products sync failed');
+      if (deltaEnabled) {
+        await saveChanges(userId, productsForSync, deletedForSync, options?.fullListForPosition ?? productsForSync, skipImageAssertion);
+        if (options?.skipFullCloudRefresh) return {products:productsForSync,deletedProducts:deletedForSync};
+      } else {
+        // Active products -> products table
+        if (productsForSync.length > 0) {
+          setDetail('Saving products to cloud…');
+          const res = await syncProducts(userId, productsForSync, {
+            fullListForPosition: options?.fullListForPosition ?? productsForSync,
+            skipImageUrlAssertion: skipImageAssertion,
+          });
+          if (!res.success) throw new Error(res.error || 'Products sync failed');
+        }
+
+        // Deleted products -> deleted_products table (with full data)
+        if (deletedForSync.length > 0) {
+          setDetail('Saving removed items to cloud…');
+          const res = await syncDeletedProducts(userId, deletedForSync);
+          if (!res.success) throw new Error(res.error || 'Deleted products sync failed');
+        }
+
+        // Cleanup: remove shelved products from products table,
+        // and restored products from deleted_products table.
+        const activeIds = new Set(productsForSync.map((p: any) => String(p.id)));
+        const deletedIds = new Set(deletedForSync.map((p: any) => String(p.id)));
+
+        const idsToRemoveFromProducts = deletedForSync
+          .map((p: any) => String(p.id))
+          .filter((id: string) => !activeIds.has(id));
+        const idsToRemoveFromDeleted = productsForSync
+          .map((p: any) => String(p.id))
+          .filter((id: string) => !deletedIds.has(id));
+
+        setDetail('Updating cloud records…');
+        await Promise.all([
+          removeFromProductsTable(userId, idsToRemoveFromProducts),
+          removeFromDeletedProductsTable(userId, idsToRemoveFromDeleted),
+        ]);
+
       }
-
-      // Deleted products -> deleted_products table (with full data)
-      if (deletedForSync.length > 0) {
-        setDetail('Saving removed items to cloud…');
-        const res = await syncDeletedProducts(userId, deletedForSync);
-        if (!res.success) throw new Error(res.error || 'Deleted products sync failed');
-      }
-
-      // Cleanup: remove shelved products from products table,
-      // and restored products from deleted_products table.
-      const activeIds = new Set(productsForSync.map((p: any) => String(p.id)));
-      const deletedIds = new Set(deletedForSync.map((p: any) => String(p.id)));
-
-      const idsToRemoveFromProducts = deletedForSync
-        .map((p: any) => String(p.id))
-        .filter((id: string) => !activeIds.has(id));
-      const idsToRemoveFromDeleted = productsForSync
-        .map((p: any) => String(p.id))
-        .filter((id: string) => !deletedIds.has(id));
-
-      setDetail('Updating cloud records…');
-      await Promise.all([
-        removeFromProductsTable(userId, idsToRemoveFromProducts),
-        removeFromDeletedProductsTable(userId, idsToRemoveFromDeleted),
-      ]);
-
       if (options?.skipFullCloudRefresh === true) {
         return { products, deletedProducts };
       }

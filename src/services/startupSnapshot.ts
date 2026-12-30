@@ -19,7 +19,9 @@ export async function startupSnapshot(uid: string, read: (signal: AbortSignal) =
     });
     entry = { uid, task };
   }
-  const result = await entry.task;
+  const pending = entry;
+  const result = await pending.task;
+  if (entry !== pending) return { success: false, error: 'Snapshot superseded' };
   // Hydration mutates nested product objects. Give each consumer its own copy.
   return typeof structuredClone === 'function' ? structuredClone(result) : JSON.parse(JSON.stringify(result));
 }

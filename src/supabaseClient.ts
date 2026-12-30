@@ -63,7 +63,7 @@ const supabaseFetch: typeof fetch = (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const method = (init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
   const mutation = /\/rest\/v1\/(products|deleted_products|categories|catalogues_definition|fields_definition|user_settings|rpc)(?:[/?]|$)/.test(url)
-    && !url.includes('/rpc/catshare_blush_theme') && method !== 'GET' && method !== 'HEAD';
+    && !url.includes('/rpc/catshare_blush_theme') && !url.includes('/rpc/cs_snapshot_v1') && method !== 'GET' && method !== 'HEAD';
   if (mutation) resetStartupSnapshot();
 
   /** Avoid stale browser HTTP cache on PostgREST/RPC (important for public storefront). */
