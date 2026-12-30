@@ -1,6 +1,6 @@
 import type { Edits } from './edits';
 
-export const shelves = { arrivals: 'New Arrivals', best: 'Bestsellers', offers: 'On Sale' };
+export const shelves = { arrivals: 'New in the Nursery', best: 'Most Loved by Parents', offers: 'Little Deals, Big Savings' };
 export type Shelf = keyof typeof shelves;
 export function pins(value?:string):string[] {
   try {
