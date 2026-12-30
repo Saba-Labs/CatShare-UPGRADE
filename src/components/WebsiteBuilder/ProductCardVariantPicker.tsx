@@ -1,3 +1,4 @@
+import { useItemStock } from '../Storefront/StoreStock';
 import { type MouseEvent } from 'react';
 import type { ProductWithCatalogueData } from '../../config/catalogueProductUtils';
 import { ProductCardVariantFields, useProductCardVariants } from './ProductCardVariantFields';
@@ -17,6 +18,7 @@ export default function ProductCardVariantPicker({
 }: ProductCardVariantPickerProps) {
   const { selections, selectOption, applySelections, orderBridge } = useProductCardVariants(product);
 
+  const stock = useItemStock(product.id);
   const stop = (e: MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -39,7 +41,7 @@ export default function ProductCardVariantPicker({
   return (
     <div className="website-product-card-variant-picker" onClick={stop}>
       <ProductCardVariantFields product={product} selections={selections} onSelect={selectOption} />
-      <button type="button" className="website-product-card-variant-picker__add" onClick={handleAdd}>
+      <button type="button" className="website-product-card-variant-picker__add" disabled={stock?.available(selections) === false} onClick={handleAdd}>
         Add to cart
       </button>
     </div>

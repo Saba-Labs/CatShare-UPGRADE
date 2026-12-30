@@ -1,3 +1,8 @@
+import { StoreStock } from '../../Storefront/StoreStock';
+import { buildStock, listProducts } from '../../../utils/storefrontListing';
+import { buildInventoryAvailabilityMap } from '../../../utils/inventoryAvailability';
+import { fetchBehaviorSettings } from '../../../services/storeBehaviorService';
+import { getStorefrontInventory } from '../../../services/inventoryService';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductWithCatalogueData } from '../../../config/catalogueProductUtils';
 import type { Catalogue } from '../../../config/catalogueConfig';
@@ -29,6 +34,7 @@ interface BuilderCatalogueContextValue {
 const BuilderCatalogueContext = createContext<BuilderCatalogueContextValue | null>(null);
 
 interface BuilderCatalogueProviderProps {
+  storefrontPreview?: boolean;
   storeId: string;
   storeSlug?: string;
   sellerUserId?: string;
@@ -40,6 +46,7 @@ interface BuilderCatalogueProviderProps {
 }
 
 export function BuilderCatalogueProvider({
+  storefrontPreview = false,
   storeId,
   storeSlug,
   sellerUserId,
@@ -140,6 +147,29 @@ export function BuilderCatalogueProvider({
     return catalogues[0];
   }, [catalogues, catalogueId]);
 
+  // The product picker always keeps the full seller catalogue. Only preview uses the listing policy.
+  const [snapshot, setSnapshot] = useState<{
+    key:string;
+    settings:Awaited<ReturnType<typeof fetchBehaviorSettings>>['data'];
+    inventory:Awaited<ReturnType<typeof getStorefrontInventory>>['data'];
+  } | null>(null);
+  const key = storefrontPreview && sellerUserId && catalogueId ? JSON.stringify([sellerUserId,catalogueId,reloadKey]) : '';
+  useEffect(()=>{
+    if (!key || !catalogueId || !sellerUserId) return;
+    let active=true;
+    Promise.all([fetchBehaviorSettings(sellerUserId),getStorefrontInventory(sellerUserId,catalogueId)])
+      .then(([settings, inventory])=>{
+        if (active) setSnapshot({key,settings:settings.data,inventory:inventory.data});
+      });
+    return ()=>{active=false};
+  },[key,catalogueId,sellerUserId]);
+  const preview = useMemo(()=>{
+    if (!key || snapshot?.key !== key || !catalogueId) return null;
+    const stock = buildStock(products,catalogueId,previewCatalogue,
+      buildInventoryAvailabilityMap(snapshot.inventory.lines),snapshot.inventory.inventoryId);
+    return { stock, rows:listProducts(products,catalogueId,snapshot.settings,stock) };
+  },[key,snapshot,products,catalogueId,previewCatalogue]);
+
   const currencySymbol = useMemo(
     () => getSymbolForCurrencyCode(currencyCode || 'INR'),
     [currencyCode]
@@ -174,11 +204,13 @@ export function BuilderCatalogueProvider({
 
   return (
     <BuilderCatalogueContext.Provider value={value}>
-      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={products}>
+      <StoreStock.Provider value={preview?.stock ?? null}>
+      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={key ? preview?.rows ?? [] : products}>
         <BuilderProductPreviewBridge currencySymbol={currencySymbol} catalogue={previewCatalogue}>
           {children}
         </BuilderProductPreviewBridge>
       </WebsiteStoreProvider>
+      </StoreStock.Provider>
     </BuilderCatalogueContext.Provider>
   );
 }

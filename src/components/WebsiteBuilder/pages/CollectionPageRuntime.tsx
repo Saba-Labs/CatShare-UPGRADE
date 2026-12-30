@@ -1,3 +1,4 @@
+import { useStockOrder, useItemStock } from '../../Storefront/StoreStock';
 import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -160,7 +161,7 @@ export default function CollectionPageRuntime({
       : categoryFiltered;
   }, [scopedProducts, selectedCategory, searchQuery]);
 
-  const sortedProducts = useMemo(() => {
+  const sortedProducts = useStockOrder(useMemo(() => {
     if (sortBy === 'default') {
       return sortStorefrontProducts(
         filteredProducts,
@@ -188,7 +189,7 @@ export default function CollectionPageRuntime({
     store.catalogueId,
     embedded,
     defaultSorting,
-  ]);
+  ]));
 
   const categoryLabel = useMemo(() => {
     if (!selectedCategory || selectedCategory === 'all') return null;
@@ -348,7 +349,8 @@ function CollectionProductCard({
   const { price, priceUnit } = getStorefrontPriceAndUnit(catData, catalogue, product);
   const clampedStep = normalizeOrderQuantityStep(quantityStep);
   const variantGroups = getProductVariantGroups(product);
-  const inStock = isProductInStockForCatalogue(product, store.catalogueId, catalogue ?? undefined);
+  const stock = useItemStock(product.id);
+  const inStock = stock?.available() ?? isProductInStockForCatalogue(product, store.catalogueId, catalogue ?? undefined);
   const resolvedStyle = normalizeProductCardStyle(cardsStyle);
   const isBoutique = resolvedStyle === 'boutique';
   const isQuickShop = resolvedStyle === 'quick-shop';
@@ -467,7 +469,7 @@ function CollectionProductCard({
           ) : null}
         </>
       )}
-      {!listView && isBoutique ? (
+      {stock && !inStock ? null : !listView && isBoutique ? (
         <ProductNav className="website-product-card-cta-wrap">
           <span className="website-product-card-cta website-product-card-cta--boutique">View product</span>
         </ProductNav>
@@ -501,13 +503,13 @@ function CollectionProductCard({
       ) : (
         <ProductImagePlaceholder size={40} className="website-product-card-ph" />
       )}
-      {showAvailability && !inStock ? (
+      {(stock || showAvailability) && !inStock ? (
         <span className="website-product-card-oos">Out of stock</span>
       ) : null}
     </div>
   );
 
-  if (!listView && isFlipShop) {
+  if (!listView && isFlipShop && inStock) {
     return (
       <article
         className={`website-product-card website-product-card-flip-shop website-product-card-grid${
@@ -552,7 +554,7 @@ function CollectionProductCard({
 
   const handleCatalogAdd = openProductPage;
 
-  const catalogUnavailable = showAvailability && !inStock;
+  const catalogUnavailable = (stock || showAvailability) && !inStock;
 
   if (!listView && isCatalog) {
     return (
@@ -621,7 +623,7 @@ function CollectionProductCard({
         ) : (
           <ProductImagePlaceholder size={40} className="website-product-card-ph" />
         )}
-        {showAvailability && !inStock ? (
+        {(stock || showAvailability) && !inStock ? (
           <span className="website-product-card-oos">Out of stock</span>
         ) : null}
       </div>
@@ -643,7 +645,7 @@ function CollectionProductCard({
               ) : (
                 <ProductImagePlaceholder size={40} className="website-product-card-ph" />
               )}
-              {showAvailability && !inStock ? (
+              {(stock || showAvailability) && !inStock ? (
                 <span className="website-product-card-oos">Out of stock</span>
               ) : null}
             </div>

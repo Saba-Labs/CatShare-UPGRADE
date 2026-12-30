@@ -1,3 +1,4 @@
+import { useStockOrder } from '../../Storefront/StoreStock';
 import React from 'react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -69,7 +70,7 @@ export default function ProductGridSectionView({
         : [],
     [displayProducts, settings.sortBy, storeCtx]
   );
-  const limited = sortedProducts.slice(0, settings.itemsToShow);
+  const limited = useStockOrder(sortedProducts).slice(0, settings.itemsToShow);
 
   const renderProductCards = (products: typeof limited) =>
     products.map((product) => (

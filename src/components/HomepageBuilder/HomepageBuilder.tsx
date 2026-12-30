@@ -811,6 +811,7 @@ export default function HomepageBuilder({
   return (
     <BuilderMediaProvider storeId={storeId} layout={state.layout}>
     <BuilderCatalogueProvider
+      storefrontPreview={showPreview && !brand}
       storeId={storeId}
       storeSlug={storeSlug}
       sellerUserId={sellerUserId}

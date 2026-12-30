@@ -1,3 +1,6 @@
+import { StoreStock } from '../components/Storefront/StoreStock';
+import { useContext } from 'react';
+import { stockOrder } from '../utils/storefrontStock';
 import { cardAction } from './cardAction';
 import { Hangers } from './Clothesline';
 import { categoryKey,hangerTiles } from './hangers';
@@ -37,6 +40,8 @@ function Picture({src,name}:{src?:string;name:string}) {
   return src && src!==failed ? <img loading="lazy" src={src} alt={name} onError={()=>setFailed(src)}/> : <span className="bs-fallback">{name.slice(0,1)}</span>;
 }
 export default function BlushShop(p:Props) {
+  const stock=useContext(StoreStock);
+  const buyable=(id:string)=>stock?.get(id)?.available() ?? true;
   const [page,go]=useState<Page>('list');
   const [id,pick]=useState('');
   const [photo,setPhoto]=useState('');
@@ -49,10 +54,15 @@ export default function BlushShop(p:Props) {
   const opened=useRef(false);
   const [locked,lock]=useState(false);
   const stage=p.success?'done':page;
-  const featured=useMemo(()=>chooseShelves(p.products,p.site.edits||{},x=>{
+  const shelvesByType=useMemo(()=>chooseShelves(p.products,p.site.edits||{},x=>{
     const d=p.data(x);
     return !!(d.showOffer && d.listPrice && d.listPrice>d.price);
   }),[p.products,p.site.edits,p.data]);
+  const featured={
+    arrivals:stockOrder(shelvesByType.arrivals,buyable),
+    best:stockOrder(shelvesByType.best,buyable),
+    offers:stockOrder(shelvesByType.offers,buyable)
+  };
   const groups=new Map<string,Product>();
   for(const x of p.products)for(const label of getCats(x)){
     const key=categoryKey(label);
@@ -121,10 +131,11 @@ export default function BlushShop(p:Props) {
   const money=(n:number)=>p.symbol+n.toLocaleString('en-IN',{maximumFractionDigits:2});
   const count=p.lines.reduce((s,l)=>s+l.quantity,0);
   const product=p.products.find(x=>x.id===id);
-  const items=(shelf?featured[shelf]:p.products).filter(x=>(!onlySaved||saved.includes(x.id)) &&
+  const matches=(shelf?featured[shelf]:p.products).filter(x=>(!onlySaved||saved.includes(x.id)) &&
     (!filter||getCats(x).some(label=>categoryKey(label)===categoryKey(filter))) &&
     [x.name,x.subtitle,...getCats(x)].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-  if(order)items.sort((a,b)=>(p.data(a).price-p.data(b).price)*(order==='low'?1:-1));
+  if(order)matches.sort((a,b)=>(p.data(a).price-p.data(b).price)*(order==='low'?1:-1));
+  const items=stockOrder(matches,buyable);
   const busy=locked||p.busy;
   const minimum=Math.max(0,p.minimum-p.totals.subtotal);
   const couponIssue=p.details.coupon.trim() && (p.couponError || !p.totals.appliedCouponCode && 'This code has not been applied.');
@@ -155,9 +166,9 @@ export default function BlushShop(p:Props) {
           {saved.includes(x.id)?'Remove from favourites':'Save to favourites'}
         </button>
         {d.groups.map(g=><section key={g.id}><h3>{g.name}</h3><div className="bs-row">{g.options.map(v=>
-          <button key={v} aria-pressed={d.selection[g.id]===v} onClick={()=>{setPhoto('');p.select(id,g.id,v)}}>{v}</button>)}</div></section>)}
+          <button key={v} disabled={!stock?.get(x.id)?.choose(d.selection,g.id,v)} aria-pressed={d.selection[g.id]===v} onClick={()=>{setPhoto('');p.select(id,g.id,v)}}>{v}</button>)}</div></section>)}
         {(d.minQty>1||d.step>1)&&<p>Minimum {d.minQty} · In steps of {d.step}</p>}
-        {!d.complete?<p>Choose your options to add this item.</p>:!d.inStock?<p>Unavailable in this selection</p>:
+        {!buyable(x.id)?<p>Sold out</p>:!d.complete?<p>Choose your options to add this item.</p>:!d.inStock?<p>Unavailable in this selection</p>:
         d.qty?<><div className="bs-between">{stepper(d.qty,n=>p.change(id,n),limit)}<strong>{money(d.qty*d.price)}</strong></div>
         <button className="bs-primary" onClick={()=>go('bag')}>View bag</button></>:
         <button className="bs-primary" onClick={()=>p.change(id,1)}>Add {d.minQty>1?d.minQty+' ':''}to bag</button>}
@@ -187,10 +198,10 @@ export default function BlushShop(p:Props) {
   const title=stage==='bag'?'Your bag':stage==='address'?'Your details':'Review your order';
   function card(x:Product){
     const d=p.data(x);
-    const sold=d.complete&&!d.inStock;
+    const sold=!buyable(x.id);
     const saving=d.showOffer && d.listPrice && d.listPrice>d.price && (!d.priceFrom||d.complete)
       ? money(d.listPrice-d.price) : '';
-    const action=cardAction(d);
+    const action=sold?'sold':cardAction(d);
     const showDetails=()=>{pick(x.id);setPhoto('');enter('detail')};
     const label=action==='bag'?'View bag':action==='options'?'Choose options for '+x.name:'Add '+x.name+' to bag';
     return <article className="bs-piece" key={x.id}>

@@ -58,6 +58,7 @@ interface StoreSettingsState {
 
   // Catalogue Settings
   catalogueId: string;
+  showOutOfStock: boolean;
   productsToShow: 'all' | 'wholesale' | 'reseller' | 'featured' | 'category';
 
   // Customer Settings
@@ -84,6 +85,7 @@ const INITIAL_STATE: StoreSettingsState = {
   maintenanceMode: false,
   storeSlug: '',
   catalogueId: '',
+  showOutOfStock: false,
   productsToShow: 'all',
   whatsappNumber: '',
   minimumOrderValue: '0',
@@ -130,6 +132,7 @@ const REGIONS = [
 
 function behaviorFieldsFromSettings(state: StoreSettingsState): Partial<StoreBehaviorSettings> {
   return {
+    showOutOfStock: state.showOutOfStock === true,
     productsToShow: state.productsToShow,
     defaultCurrency: state.defaultCurrency,
     defaultLanguage: state.defaultLanguage,
@@ -754,6 +757,19 @@ export default function StoreSettings() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Show Out-of-Stock Products</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Show sold-out items last with a badge. Customers can only order available options.
+                  </p>
+                </div>
+                <ToggleSwitch
+                  checked={settings.showOutOfStock}
+                  onChange={(value) => handleChange('showOutOfStock', value)}
+                  disabled={saving}
+                />
               </div>
             </div>
           </SettingsCard>
