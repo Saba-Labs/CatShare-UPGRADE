@@ -10,6 +10,7 @@ import StorefrontLink from '../WebsiteBuilder/StorefrontLink';
 import CatSharePoweredBy from '../WebsiteBuilder/CatSharePoweredBy';
 import { useWebsiteStoreOptional } from '../WebsiteBuilder/WebsiteStoreContext';
 import './storefront-footer.css';
+import './signature.css';
 
 export interface StorefrontFooterProps {
   siteSettings: WebsiteSiteSettings;
@@ -155,11 +156,16 @@ export default function StorefrontFooter({
   const showStoreInfo = siteSettings.footerShowStoreInfo !== false;
   const showFollow = siteSettings.footerShowFollow !== false;
   const showPoweredBy = siteSettings.footerShowPoweredBy !== false;
-  const linkColumns = siteSettings.footerColumns || [];
+  const signature = siteSettings.footerVariant === 'signature';
+  const columns = siteSettings.footerColumns || [];
+  const linkColumns = signature ? columns.map(column => ({
+    ...column,
+    links: column.links.filter(link => link.href?.trim() && link.href.trim() !== '#' && link.label?.trim()),
+  })).filter(column => column.links.length) : columns;
   const hasLinkColumns = linkColumns.length > 0;
   const showInfoGrid =
-    layout === 'info-cards' &&
-    (showLocation || showContact || showStoreInfo || showFollow);
+    signature ? (showLocation || showContact || showStoreInfo) :
+    layout === 'info-cards' && (showLocation || showContact || showStoreInfo || showFollow);
   const showFollowInMenus =
     showFollow && (layout === 'link-columns' || layout === 'centered' || layout === 'split');
 
@@ -279,6 +285,20 @@ export default function StorefrontFooter({
   };
 
   const layoutBody = (() => {
+    if (signature) return (
+      <div className="cs-signature-main">
+        <div className="cs-signature-identity">
+          {siteSettings.logoUrl && <img src={siteSettings.logoUrl} alt="" />}
+          <div className="cs-wordmark">{storeName}</div>
+          {tagline && <p>{tagline}</p>}
+          {showOpenBadge && <div className="sf-footer-status sf-footer-status--inline">
+            <span className="sf-footer-open-dot" />{openLabel}
+          </div>}
+          {showFollow && footerSocials}
+        </div>
+        {linkColumnsNav({})}
+      </div>
+    );
     switch (layout) {
       case 'link-columns':
         return (
@@ -330,7 +350,7 @@ export default function StorefrontFooter({
 
   return (
     <footer
-      className={`sf-footer sf-footer--layout-${layout} sf-footer--width-${footerWidth}${
+      className={`sf-footer ${signature ? 'cs-signature ' : ''}sf-footer--layout-${layout} sf-footer--width-${footerWidth}${
         previewMode ? ' sf-footer--preview' : ''
       }`}
       style={footerStyle}
@@ -433,6 +453,17 @@ export default function StorefrontFooter({
       </div>
       ) : null}
 
+      {signature && <div className="cs-signature-base">
+        <span>© {new Date().getFullYear()} {storeName}</span>
+        {previewMode ? <span>Back to top ↑</span> :
+          <button type="button" onClick={event => {
+            const root = event.currentTarget.closest('footer')?.parentElement;
+            let parent = root;
+            while (parent && (parent.scrollHeight <= parent.clientHeight ||
+              !/auto|scroll/.test(getComputedStyle(parent).overflowY))) parent = parent.parentElement;
+            (parent || window).scrollTo({ top: 0, behavior: 'instant' });
+          }}>Back to top ↑</button>}
+      </div>}
       {showPoweredBy ? <CatSharePoweredBy previewMode={previewMode} /> : null}
     </footer>
   );

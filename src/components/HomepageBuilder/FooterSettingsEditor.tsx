@@ -57,6 +57,7 @@ export default function FooterSettingsEditor({
     const preset = footerPresetForVariant(next);
     patch({
       footerVariant: next,
+      ...(next === 'signature' ? { footerWidth: 'full' as const } : {}),
       footerShowOpenBadge: preset.footerShowOpenBadge,
       footerOpenBadgeLabel: preset.footerOpenBadgeLabel,
       footerShowLocation: preset.footerShowLocation,

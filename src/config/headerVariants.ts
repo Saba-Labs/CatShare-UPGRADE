@@ -10,6 +10,9 @@ const LEGACY_HEADER_VARIANT_MAP: Record<string, WebsiteHeaderVariant> = {
 
 export const HEADER_VARIANT_OPTIONS: Array<{ id: WebsiteHeaderVariant; label: string; description: string }> = [
   {
+    id: 'signature', label: 'Brand Signature', description: 'Centered wordmark, shop shortcut, search and a separate menu row',
+  },
+  {
     id: 'classic',
     label: 'Classic bar',
     description: 'Logo on the left, menu links on the right (hamburger on mobile)',
@@ -43,6 +46,7 @@ export function normalizeHeaderVariant(variant: string | undefined): WebsiteHead
     return LEGACY_HEADER_VARIANT_MAP[variant];
   }
   if (
+    variant === 'signature' ||
     variant === 'classic' ||
     variant === 'centered' ||
     variant === 'floating' ||
@@ -60,6 +64,7 @@ export function isOverlayHeaderLayout(layout: HeaderLayoutMode): boolean {
 
 export function headerLayoutForVariant(variant: string | undefined): HeaderLayoutMode {
   switch (normalizeHeaderVariant(variant)) {
+    case 'signature':
     case 'centered':
       return 'centered';
     case 'floating':
@@ -79,6 +84,7 @@ export function headerLayoutForPageSurface(
   variant: string | undefined,
   surface: 'homepage' | 'inner' = 'homepage'
 ): HeaderLayoutMode {
+  if (variant === 'signature') return 'centered';
   if (surface === 'inner' && normalizeHeaderVariant(variant) !== 'orderform') return 'classic';
   return headerLayoutForVariant(variant);
 }
@@ -86,6 +92,8 @@ export function headerLayoutForPageSurface(
 /** Layout only — colors stay in the Colors section. */
 export function headerLayoutDefaultsForVariant(variant: WebsiteHeaderVariant): Partial<WebsiteSiteSettings> {
   switch (variant) {
+    case 'signature':
+      return {};
     case 'centered':
       return {
         headerCenteredGap: 'normal',

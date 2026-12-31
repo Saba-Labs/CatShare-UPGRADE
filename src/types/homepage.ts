@@ -582,13 +582,13 @@ export interface WebsiteSeoSettings {
 }
 
 /** Visual style of the global storefront footer. */
-export type WebsiteFooterVariant = 'classic' | 'aurora' | 'pulse' | 'clean';
+export type WebsiteFooterVariant = 'signature' | 'classic' | 'aurora' | 'pulse' | 'clean';
 
 /** Boxed card vs edge-to-edge footer on the page. */
 export type WebsiteFooterWidth = 'boxed' | 'full';
 
 /** Header layout on the storefront (classic bar, centered, floating, immersive, orderform hero). */
-export type WebsiteHeaderVariant = 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
+export type WebsiteHeaderVariant = 'signature' | 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
 
 export type SiteAnnouncementRotation = 'fade' | 'slide-up' | 'slide-down' | 'slide-left' | 'none';
 
@@ -609,6 +609,8 @@ export interface WebsiteSiteSettings {
   navItems: WebsiteNavItem[];
   /** Header layout — classic, centered, floating, immersive, or orderform store hero. */
   headerVariant?: WebsiteHeaderVariant;
+  signatureShopLabel?: string;
+  signatureShopHref?: string;
   headerBg?: string;
   headerTextColor?: string;
   /** Classic bar: show bottom border at rest (hidden when pinned if off). */

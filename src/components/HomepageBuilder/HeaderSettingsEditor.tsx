@@ -316,15 +316,27 @@ function HeaderLayoutOptions({
     );
   }
 
-  if (variant === 'centered') {
+  if (variant === 'centered' || variant === 'signature') {
     return (
       <>
         <div className="sidebar-panel-divider" />
         <SidebarPanelHeading
-          title="Centered bar options"
+          title={variant === 'signature' ? 'Brand Signature' : 'Centered bar options'}
           hint="Showcase your logo at the center — adjust size and how the store name appears."
         />
         <div className="sidebar-field">
+          {variant === 'signature' && <>
+            <label className="panel-label">Desktop shop button
+              <input className="panel-input" placeholder="Shop all" maxLength={28}
+                value={siteSettings.signatureShopLabel ?? 'Shop all'}
+                onChange={e => onPatch({ signatureShopLabel: e.target.value })} />
+            </label>
+            <label className="panel-label">Destination
+              <input className="panel-input" placeholder="/collections/all"
+                value={siteSettings.signatureShopHref ?? '/collections/all'}
+                onChange={e => onPatch({ signatureShopHref: e.target.value })} />
+            </label>
+          </>}
           <label className="panel-label">Logo size</label>
           <SidebarDropdownField
             ariaLabel="Centered header logo size"
