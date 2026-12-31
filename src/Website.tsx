@@ -273,6 +273,7 @@ export default function Website() {
                   Create free account
                 </Link>
               </motion.div>
+              <a href="/demo" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-6 py-3 text-sm font-bold text-blue-700 hover:bg-blue-100">Try live demo</a>
               <motion.div {...softFloat} transition={{ ...softFloat.transition, delay: 0.35 }} whileHover={{ y: -2, scale: 1.01 }} whileTap={{ scale: 0.99 }}>
                 <Link
                   to="/login"

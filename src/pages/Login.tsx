@@ -285,6 +285,7 @@ export default function Login() {
             >
               Sign up free
             </Link>
+            {!isNativeApp && <a className="flex min-h-11 items-center justify-center rounded-xl bg-white text-sm font-bold text-blue-700" href="/demo">Try live demo</a>}
             <button
               type="button"
               onClick={() => setMobileShowLoginForm(true)}
@@ -534,6 +535,7 @@ export default function Login() {
                   Sign up
                 </Link>
               </p>
+              {!isNativeApp && <a className="flex min-h-11 items-center justify-center text-sm font-semibold text-blue-600" href="/demo">Try live demo</a>}
               <Link
                 to="/forgot-password"
                 className="flex min-h-[44px] items-center justify-center py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 sm:py-2 sm:text-sm"
