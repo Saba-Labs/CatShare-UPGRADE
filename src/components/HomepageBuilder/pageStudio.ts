@@ -99,8 +99,9 @@ export function brandKit(config: WebsiteModeConfig): WebsiteModeConfig {
   const sections=[...home.sections];
   const add=(type:LayoutSection['type'],content:object,settings:object,studio:object={})=>{
     const block=createDefaultSection(type,start+sections.length-home.sections.length);
-    sections.push({...block,content:{...block.content,...content},
-      settings:{...block.settings,...settings,studio:{type:'book',button:'pill',space:'airy',...studio}}} as LayoutSection);
+    Object.assign(block.content,content);
+    Object.assign(block.settings,settings,{studio:{type:'book',button:'pill',space:'airy',...studio}});
+    sections.push(block);
   };
   if(!home.sections.some(s=>['banner','carousel'].includes(s.type))){
     add('banner',{title:site.websiteName || 'The everyday collection',subtitle:site.headerTagline || '',
