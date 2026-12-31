@@ -3,16 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>CatShare • Live demo</title>
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/src/demo/demo.css">
 </head>
 <body>
-<header><strong>CatShare Pro demo</strong><span id="status" role="status">Opening local workspace…</span><button id="reset" disabled>Reset demo</button><a href="/login">Log in</a><a class="primary" href="/register" id="signup">Create free account</a></header>
-<div class="shell"><aside><div class="logo"><img alt="" src="/icons/icon-192.png">CatShare</div><small>SELLER WORKSPACE</small><nav></nav></aside>
-<main><p>Loading demo…</p></main></div>
-<dialog><form><div id="panel"></div><p id="warning" role="alert"></p><footer><button type="button" id="cancel">Cancel</button><button class="primary" id="save">Save</button></footer></form></dialog>
-<div role="status" id="toast" hidden></div>
+<header><strong>CatShare Pro demo</strong><span id="status" role="status">Local changes only</span><button id="reset">Reset demo</button><a href="/login">Log in</a><a class="primary" href="/register">Create free account</a></header>
+<iframe src="/visitor.html" title="CatShare seller workspace" sandbox="allow-scripts allow-same-origin allow-modals allow-downloads"></iframe>
 <script type="module" src="/src/demo/start.js"></script>
 </body></html>

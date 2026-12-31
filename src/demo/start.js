@@ -1,7 +1,11 @@
-// Separate entry. Never import App, auth, subscription or seller services here.
-import { WEBSITE_TEMPLATES } from '../config/websiteTemplates';
-import { start } from './workspace.js';
-start(WEBSITE_TEMPLATES.filter(t=>!t.comingSoon), async () => {
-  const {default:Zip}=await import('jszip');
-  return new Zip();
+const frame=document.querySelector('iframe');
+const status=document.getElementById('status');
+window.addEventListener('message',event=>{
+  if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
+  if(event.data?.visitorStatus)status.textContent=event.data.visitorStatus;
+  if(event.data?.exitVisitor)location.assign('/login');
 });
+document.getElementById('reset').onclick=()=>{
+  if(confirm('Reset your demo edits and restore the sample catalogue? Your seller account stays unchanged.'))
+    frame.contentWindow.postMessage('reset-demo',location.origin);
+};
