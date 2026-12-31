@@ -13,6 +13,9 @@ const visitor={
  name:'visitor-services',enforce:'pre',
  load(id){
    const path=id.split('/src/').pop();
+   if(path==='components/DesktopWorkspace.tsx'||path==='CatalogueApp.tsx'){
+     return readFileSync(id,'utf8').replace(/https:\/\/cdn\.builder\.io[^"]*f76700758c784ae1b7f01d6405d61f53[^"]*/g,'/icons/icon-192.png');
+   }
    if(local.has(path))return "export * from "+JSON.stringify('/src/demo/'+local.get(path));
    if(path==='services/catalogueTransport.ts'){
      return readFileSync(id,'utf8').replace(/export const deltaEnabled = [^;]+;/,'export const deltaEnabled = false;');

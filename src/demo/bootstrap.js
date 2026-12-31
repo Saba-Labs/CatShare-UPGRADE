@@ -27,6 +27,7 @@ async function photo(i){
   return c.toDataURL('image/jpeg',.9);
 }
 async function seed(old){
+  if(!old?.products)return (await import("./boutique.js")).makeBoutique();
   const sampleData=old?.products?old:sample();
   const products=await Promise.all(sampleData.products.map(async(p,i)=>{
     const imageUrl=p.image||await photo(p.art??i);
@@ -69,7 +70,9 @@ async function boot(){
   for(const [key,value] of Object.entries({localStorage:storage(values,persist),sessionStorage:storage(Object.create(null),()=>{}),indexedDB:localDB})){
     Object.defineProperty(window,key,{value});
   }
-  if(!snapshot?.seller){persist();await pending}
+  if(values.fashionVersion==='1'&&!values.boutiqueReady)(await import('./boutique.js')).installTheme();
+  if(!snapshot?.seller)persist();
+  await pending;
   window.addEventListener('message',async e=>{
     if(e.source!==parent||e.origin!==location.origin||e.data!=='reset-demo')return;
     await pending;

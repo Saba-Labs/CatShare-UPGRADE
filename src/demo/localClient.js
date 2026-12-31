@@ -23,7 +23,7 @@ export function rows(name){
   if(name==='orders')data=read('demo-orders').map(o=>({id:id(),seller_user_id:uid,customer_name:o.customer,total_amount:o.total,status:o.status.toLowerCase(),currency_code:'INR',created_at:now(),items:o.lines.map(l=>({...l,productId:l.id,quantity:l.qty,productName:l.name}))}));
   if(name==='warehouses')data=[{id:warehouse,user_id:uid,name:'Main warehouse',is_default:true}];
   if(name==='inventories')data=[{id:inventory,warehouse_id:warehouse,user_id:uid,name:'Main',sort_order:0}];
-  if(name==='inventory_levels')data=read('demo-stock').map(p=>({...p,id:id(),inventory_id:inventory,user_id:uid,variant_combination_id:''}));
+  if(name==='inventory_levels')data=read('demo-stock').map(p=>({...p,id:id(),inventory_id:inventory,user_id:uid,variant_combination_id:p.variant_combination_id||''}));
   save('table:'+name,data);
   return data;
 }
@@ -70,7 +70,7 @@ async function rpc(method,p={}){
   if(method==='get_store_by_slug'){
     const store=rows('stores')[0];
     return {data:{...store,sellerUserId:uid,storeId:store.id,storeSlug:store.store_slug,
-      catalogueId:store.catalogue_id,sellerBusinessName:user.displayName,sellerCurrencyCode:'INR',
+      catalogueId:store.catalogue_id,cataloguesDefinitionManaged:read('cataloguesDefinition::'+uid,null),sellerBusinessName:user.displayName,sellerCurrencyCode:'INR',
       createdAt:store.created_at,isLive:true,websiteModeEnabled:true,homepageEnabled:true},error:null};
   }
   if(method==='ensure_default_warehouse')return {data:{warehouseId:warehouse,warehouseName:'Main warehouse',mainInventoryId:inventory,mainInventoryName:'Main'},error:null};

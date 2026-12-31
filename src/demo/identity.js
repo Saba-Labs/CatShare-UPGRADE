@@ -1,6 +1,6 @@
 // Included only by the independent visitor build.
 export const uid='00000000-0000-4000-8000-000000000001';
-export const user={id:uid,uid,displayName:'Sunday Supply',email:'visitor@example.invalid',emailVerified:true,isAnonymous:false};
+export const user={id:uid,uid,displayName:'Aurora Boutique',email:'visitor@example.invalid',emailVerified:true,isAnonymous:false};
 export const status=visitorStatus=>parent.postMessage({visitorStatus},location.origin);
 const logout=async()=>parent.postMessage({exitVisitor:true},location.origin);
 const auth={user,loading:false,error:null,supabaseData:null,supabaseDataLoading:false,
