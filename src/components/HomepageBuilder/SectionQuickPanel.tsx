@@ -1,3 +1,4 @@
+import {BlockStudio} from './StudioControls';
 import VariantEditor from '../../variants/VariantEditor';
 import { HomepageSection, WebsiteModeConfig } from '../../types/homepage';
 import { SECTION_TYPE_LABELS } from '../../config/homepageBuilderConfig';
@@ -94,6 +95,7 @@ export default function SectionQuickPanel({
         </SidebarSection>
       )}
 
+      {section.type!=="footer" && section.type!=="freeform" && <BlockStudio section={section} update={onUpdate}/>}
       {section.type !== 'footer' && section.type !== 'freeform' && sectionHasStyleControls(section.type) && (
         <SidebarSection title="Style" icon={<FiDroplet />} description="Spacing, colors & layout">
           <SectionStyleControls section={section} onUpdate={onUpdate} />

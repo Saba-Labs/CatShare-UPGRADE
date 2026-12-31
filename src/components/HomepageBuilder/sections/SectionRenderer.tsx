@@ -41,7 +41,7 @@ interface SectionRendererProps {
   onCategoryPreview?: (category: { id: string; label: string }) => void;
 }
 
-export default function SectionRenderer({
+function SectionBody({
   section,
   blockHeightPx,
   theme,
@@ -128,4 +128,17 @@ export default function SectionRenderer({
         </div>
       );
   }
+}
+
+import '../studio.css';
+export default function SectionRenderer(props:SectionRendererProps){
+ const {section,theme}=props;
+ const s={...theme?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};
+ if(!Object.keys(s).length||['freeform','footer','divider'].includes(section.type))return <SectionBody {...props}/>;
+ return <div className="cs-design" data-hero={s.hero} data-focus={s.focus} data-categories={s.categories}
+  data-cards={s.cards} data-type={s.type} data-button={s.button} data-space={s.space}
+  data-motion={s.motion} data-edge={s.edge} data-kind={section.type}
+  style={{['--cs-accent' as string]:theme?.primaryColor||'#a33457',['--cs-paper' as string]:theme?.backgroundColor||'#fff'}}>
+  <SectionBody {...props}/>
+ </div>;
 }

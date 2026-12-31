@@ -70,6 +70,11 @@ async function boot(){
   for(const [key,value] of Object.entries({localStorage:storage(values,persist),sessionStorage:storage(Object.create(null),()=>{}),indexedDB:localDB})){
     Object.defineProperty(window,key,{value});
   }
+  if(values.fashionVersion==='1'&&!values.pipelineReady){
+    const {pipeline}=await import('./fashion.js');
+    values['table:orders']=JSON.stringify(pipeline(JSON.parse(values['table:orders']||'[]')));
+    values.pipelineReady='1';persist();
+  }
   if(values.fashionVersion==='1'&&!values.boutiqueReady)(await import('./boutique.js')).installTheme();
   if(!snapshot?.seller)persist();
   await pending;

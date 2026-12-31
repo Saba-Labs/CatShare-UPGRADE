@@ -1,3 +1,4 @@
+import {ThemeStudio} from './StudioControls';
 import { ThemeSettings } from '../../types/homepage';
 import { THEME_PRESETS, FONT_FAMILY_OPTIONS, BUTTON_STYLE_OPTIONS } from '../../config/themePresets';
 import SidebarSection from './SidebarSection';
@@ -23,6 +24,7 @@ export default function ThemePanel({
 }: ThemePanelProps) {
   return (
     <div className="sidebar-panel">
+      <ThemeStudio theme={theme} update={onUpdateTheme}/>
       <SidebarSection title="Presets" icon={<FiLayers />} description="One-click site look">
         <div className="theme-preset-grid">
           {THEME_PRESETS.map((preset) => (

@@ -1,4 +1,5 @@
 export type WebsiteTemplateId =
+  | 'petal-studio' | 'mode-studio' | 'aurelia-studio'
   | 'aurora-boutique'
   | 'pulse-tech'
   | 'clean-market'

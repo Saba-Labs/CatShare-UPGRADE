@@ -32,10 +32,12 @@ test('fashion demo links both price lists, room stock, shelf, history and four m
     }
    }
    const totals={};
+   for(const status of ['pending','processing','shipped','completed','cancelled'])assert.ok(rows('orders').filter(o=>o.status===status).length>=3);
    for(const o of rows('orders')){
     assert.ok(new Date(o.created_at)<new Date(date));
     assert.equal(o.total_amount,o.items.reduce((a,l)=>a+l.unitPrice*l.quantity,0));
     for(const l of o.items)assert.ok(levels.some(r=>r.product_id===l.productId&&r.variant_combination_id===l.variantCombinationId));
+    if(o.status!=='completed')continue;
     const month=o.created_at.slice(0,7);
     if(o.status==='completed')totals[month]=(totals[month]||0)+o.total_amount;
    }

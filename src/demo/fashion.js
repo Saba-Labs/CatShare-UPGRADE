@@ -102,9 +102,24 @@ export function fashion(images,now=new Date(),random=Math.random){
        order_source:'store',catalogue_id:'cat1',payment_method:pick(['cod','upi','prepaid'])});
    }
  }
- put('table:orders',orders.sort((a,b)=>b.created_at.localeCompare(a.created_at)));
+ put('table:orders',pipeline(orders.sort((a,b)=>b.created_at.localeCompare(a.created_at)),now));
  data.supabase_user_id=uid;
  data['offlineSyncChoice::'+uid]='local';
- data.fashionVersion='1';
+ data.fashionVersion='1';data.pipelineReady='1';
  return data;
+}
+
+// Additional sample orders never change completed revenue or existing orders.
+export function pipeline(orders,now=new Date()){
+ const samples=orders.filter(o=>o.status==='completed'&&o.items?.length).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+ if(!samples.length)return orders;
+ const names=['Anu','Kiran','Priya','Dia','Shalini','Tanu','Anjali','Sana','Meena','Deepa','Maya','Rani'];
+ const extra=names.map((name,i)=>{
+   const source=samples[i%samples.length];
+   const created_at=new Date(+now-(i+1)*3600000).toISOString();
+   return {id:crypto.randomUUID(),seller_user_id:uid,customer_name:name+' S.',items:source.items,
+    total_amount:source.total_amount,currency_code:'INR',status:['pending','processing','shipped','cancelled'][i%4],
+    order_source:'store',store_slug:'sunday-supply',payment_method:'cod',catalogue_id:'cat1',created_at,updated_at:created_at};
+ });
+ return [...extra,...orders];
 }
