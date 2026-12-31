@@ -5,7 +5,7 @@ const id=()=>crypto.randomUUID();
 const read=(key,fallback=[])=>JSON.parse(localStorage.getItem(key)||'null')??fallback;
 const save=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
 const warehouse='00000000-0000-4000-8000-000000000010',inventory='00000000-0000-4000-8000-000000000011';
-function rows(name){
+export function rows(name){
   if(['products','deleted_products'].includes(name))return read((name==='products'?'products':'deletedProducts')+'::'+uid)
     .map((data,position)=>({user_id:uid,product_id:data.id,id:data.id,position,data}));
   if(name==='categories')return read('categories::'+uid).map(name=>({name,user_id:uid,data:{name,id:name}}));

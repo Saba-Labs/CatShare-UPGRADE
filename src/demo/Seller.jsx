@@ -1,6 +1,6 @@
 import React,{lazy,Suspense,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {HashRouter,Routes,Route,Navigate} from 'react-router-dom';
+import {HashRouter,Routes,Route,Navigate,useParams} from 'react-router-dom';
 import '../index.css';
 import CatalogueApp from '../CatalogueApp';
 import {ThemeProvider} from '../context/ThemeContext';
@@ -49,7 +49,20 @@ const RazorpayIntegrationPage = lazy(() => import("../integrations/pages/Razorpa
 const ShiprocketIntegrationPage = lazy(() => import("../integrations/pages/ShiprocketIntegrationPage"));
 const WarehouseRoutes = lazy(() => import("../pages/warehouse/WarehouseRoutes"));
 
+import {rows} from './localClient.js';
+import {localGetHomepageConfig} from '../services/homepageLocalStore';
+import {collectionPagePath} from '../utils/websiteStorefront';
+
 initializeFieldSystem();
+
+function VisitorShop(){
+  const {slug,'*':page}=useParams();
+  if(!page && !localGetHomepageConfig(rows('stores')[0].id)?.publishedLayout){
+    return <Navigate to={collectionPagePath(slug,false)} replace/>;
+  }
+  return <StoreView/>;
+}
+
 function Workspace(){
  const [products,setProducts]=useState(()=>readProductsWithLegacyFallback(user.uid));
  const [deletedProducts,setDeletedProducts]=useState(()=>readDeletedProductsWithLegacyFallback(user.uid));
@@ -344,7 +357,7 @@ function Workspace(){
           }
         />
 
- <Route path="/store/:slug/*" element={<StoreView/>}/>
+ <Route path="/store/:slug/*" element={<VisitorShop/>}/>
  <Route path="*" element={<Navigate to="/" replace/>}/>
  </Routes></Suspense></>;
 }
