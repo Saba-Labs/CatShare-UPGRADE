@@ -1,3 +1,5 @@
+import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
+import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
 import { deltaEnabled } from '../../services/catalogueTransport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -90,6 +92,8 @@ export default function HomepageBuilder({
   const { showToast } = useToast();
   const { user } = useAuth();
   const { state, actions } = useHomepageBuilder();
+  const covers = useCategoryCovers(user?.uid === sellerUserId ? sellerUserId : undefined);
+  const [coverIds,setCoverIds] = useState<string[] | null>(null);
   const responsiveState = useResponsiveBuilder();
   const [config, setConfig] = useState<HomepageConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -254,7 +258,7 @@ export default function HomepageBuilder({
   const handlePublish = async () => {
     try {
       setIsPublishing(true);
-      if (!await commit(buildPublishComparableLayout(state.layout, editingPageId), 'publish')) return;
+      if (!await commit(draftLayoutForCompare, 'publish')) return;
       try {
         await syncBrandToBusinessProfileCloud();
       } catch {
@@ -279,8 +283,14 @@ export default function HomepageBuilder({
   };
 
   const draftLayoutForCompare = useMemo(
-    () => buildPublishComparableLayout(state.layout, editingPageId),
-    [state.layout, editingPageId]
+    () => {
+      const layout = buildPublishComparableLayout(state.layout, editingPageId);
+      if (!coverIds || !covers.ready || !layout.websiteConfig) return layout;
+      const images = publishedCovers(covers.cloud, coverIds);
+      if (!Object.keys(images).length && !layout.websiteConfig.categoryCovers) return layout;
+      return {...layout, websiteConfig:{...layout.websiteConfig, categoryCovers:images}};
+    },
+    [state.layout, editingPageId, coverIds, covers.ready, covers.cloud]
   );
 
   const publishedLayoutForCompare = useMemo(
@@ -809,8 +819,9 @@ export default function HomepageBuilder({
   ) : null;
 
   return (
+    <CoverContext.Provider value={covers.covers}>
     <BuilderMediaProvider storeId={storeId} layout={state.layout}>
-    <BuilderCatalogueProvider
+    <BuilderCatalogueProvider onCoverIds={setCoverIds}
       storefrontPreview={showPreview && !brand}
       storeId={storeId}
       storeSlug={storeSlug}
@@ -974,6 +985,7 @@ export default function HomepageBuilder({
     </div>
     </BuilderCatalogueProvider>
     </BuilderMediaProvider>
+    </CoverContext.Provider>
   );
 }
 

@@ -1,3 +1,5 @@
+import { CoverContext } from '../hooks/useCategoryCovers';
+import { coverFor } from '../utils/categoryCovers';
 import {sections} from '../variants/showcase';
 import {ShopTiles,VariantContext,VariantFilters} from '../variants/ShopByVariant';
 import { StoreStock } from '../components/Storefront/StoreStock';
@@ -43,6 +45,7 @@ function Picture({src,name}:{src?:string;name:string}) {
 }
 export default function BlushShop(p:Props) {
   const stock=useContext(StoreStock);
+  const covers=useContext(CoverContext);
   const buyable=(id:string)=>stock?.get(id)?.available() ?? true;
   const variants=useContext(VariantContext);
   const [page,go]=useState<Page>('list');
@@ -78,7 +81,7 @@ export default function BlushShop(p:Props) {
   }
   const categories=Array.from(labels.values());
   const tiles=hangerTiles(p.site.showcase,p.site.edits||{},categories.map(label=>({
-    label,imageUrl:p.data(groups.get(categoryKey(label))!).src
+    label,imageUrl:coverFor(covers,label)||p.data(groups.get(categoryKey(label))!).src
   })));
   const savedKey='blush-favourites:'+p.sid+(p.preview?':preview':'');
   const [saved,save]=useState<string[]>(()=>{

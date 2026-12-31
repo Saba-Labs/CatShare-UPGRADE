@@ -734,6 +734,7 @@ export type WebsiteActiveTemplateId =
   | 'jewel-royal';
 
 export interface WebsiteModeConfig {
+  categoryCovers?: Record<string,string>;
   /** Store-specific overlay. Preserve the regular editor layout when switching back. */
   urbanKid?: { products: boolean; edits?: Record<string, string> };
   siteSettings: WebsiteSiteSettings;

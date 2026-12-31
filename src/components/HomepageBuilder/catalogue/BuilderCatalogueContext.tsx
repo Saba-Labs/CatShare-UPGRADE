@@ -1,3 +1,6 @@
+import { CoverContext } from '../../../hooks/useCategoryCovers';
+import { coverFor } from '../../../utils/categoryCovers';
+import { isProductEnabledForCatalogue } from '../../../config/catalogueProductUtils';
 import { StoreStock } from '../../Storefront/StoreStock';
 import { buildStock, listProducts } from '../../../utils/storefrontListing';
 import { buildInventoryAvailabilityMap } from '../../../utils/inventoryAvailability';
@@ -42,6 +45,7 @@ interface BuilderCatalogueProviderProps {
   catalogueId?: string;
   currencyCode?: string;
   storeWhatsapp?: string | null;
+  onCoverIds?: (ids:string[] | null)=>void;
   children: React.ReactNode;
 }
 
@@ -54,7 +58,7 @@ export function BuilderCatalogueProvider({
   catalogueId,
   currencyCode,
   storeWhatsapp,
-  children,
+  onCoverIds, children,
 }: BuilderCatalogueProviderProps) {
   const [products, setProducts] = useState<ProductWithCatalogueData[]>([]);
   const [loading, setLoading] = useState(false);
@@ -124,7 +128,16 @@ export function BuilderCatalogueProvider({
     };
   }, [sellerUserId, reloadKey]);
 
-  const categories = useMemo(() => deriveStoreCategories(products), [products]);
+  const covers = useContext(CoverContext);
+  const categories = useMemo(() => deriveStoreCategories(products).map(c => ({
+    ...c, imageUrl: coverFor(covers,c.id) || c.imageUrl
+  })), [products,covers]);
+  useEffect(() => {
+    if (!onCoverIds) return;
+    if (loading || error || !catalogueId || !products.length) return onCoverIds(null);
+    const enabled = products.filter(p=>isProductEnabledForCatalogue(p,catalogueId));
+    onCoverIds(deriveStoreCategories(enabled).map(c=>c.id));
+  }, [products,loading,error,catalogueId,onCoverIds]);
 
   const value = useMemo<BuilderCatalogueContextValue>(
     () => ({

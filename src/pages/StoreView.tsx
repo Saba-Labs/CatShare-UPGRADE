@@ -1,3 +1,5 @@
+import { CoverContext } from '../hooks/useCategoryCovers';
+import { useContext } from 'react';
 import {VariantContext} from '../variants/ShopByVariant';
 import {query as variantQuery,selection as linkedSelection,firstEnabled,firstMatch,readChoices,sections as readFacets,type Choices,type Facet} from '../variants/showcase';
 import {stockOrder} from '../utils/storefrontStock';
@@ -1026,6 +1028,8 @@ export default function StoreView({ blushPreview }: {
   const [storeError, setStoreError] = useState<string | null>(null);
   const [sellerFieldsDefinition, setSellerFieldsDefinition] = useState<any>(null);
   const [homepageLayout, setHomepageLayout] = useState<HomepageLayout | null>(null);
+  const inheritedCovers = useContext(CoverContext);
+  const storeCovers = embedded ? inheritedCovers : homepageLayout?.websiteConfig?.categoryCovers || {};
   const [homepageLoading, setHomepageLoading] = useState(false);
   const [layoutStore, setLayoutStore] = useState<string | null>(null);
   const [brandError, setBrandError] = useState(false);
@@ -2544,7 +2548,7 @@ export default function StoreView({ blushPreview }: {
     const base = storeBasePath(slugForPath, dedicatedHost);
     const page = blushPreview ? null : brandRoute(location.pathname, base, brand?.products === true);
     if (!embedded && !brand?.products && page !== null) return <BrandSite showcase={categorySection(homepageLayout)} storeId={store.id} edits={brand?.edits} base={base} page={page} showProducts={brand?.products === true} />;
-    return <VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}><BlushShop key={store.id} sid={store.id} preview={embedded}
+    return <CoverContext.Provider value={storeCovers}><VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}><BlushShop key={store.id} sid={store.id} preview={embedded}
       site={blushPreview?.site ?? {showcase:categorySection(homepageLayout),page:page || '',base,edits:brand?.edits}}
       open={blushPreview?.open ?? (page === null)}
       enter={blushPreview?.site.onShop ?? (()=>navigate(base.replace(/\/$/,'')+'/collections/all'))}
@@ -2582,7 +2586,7 @@ export default function StoreView({ blushPreview }: {
       valid={customerDetailsComplete && !couponBlockReason} busy={isSubmitting}
       submit={embedded ? undefined : handlePlaceOrder}
       success={orderSuccess} reset={() => { setOrderSuccess(null); setCartLines([]); setCouponCode(''); }}
-    /></StoreStock.Provider></VariantContext.Provider>;
+    /></StoreStock.Provider></VariantContext.Provider></CoverContext.Provider>;
   }
 
   /* ── Social links ── */
@@ -2707,7 +2711,7 @@ export default function StoreView({ blushPreview }: {
     catalogMarketing.promotions.announcementText.trim().length > 0;
 
   return (
-    <VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}>
+    <CoverContext.Provider value={storeCovers}><VariantContext.Provider value={variantContext}><StoreStock.Provider value={viewStock}>
       <style>{CSS}</style>
       {catalogSeo ? (
         <StorefrontSeo
@@ -3037,6 +3041,6 @@ export default function StoreView({ blushPreview }: {
         upiPayment={orderSuccess?.upi ?? null}
         storeName={storeDisplayName}
       />
-    </StoreStock.Provider></VariantContext.Provider>
+    </StoreStock.Provider></VariantContext.Provider></CoverContext.Provider>
   );
 }

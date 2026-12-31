@@ -1,3 +1,5 @@
+import { CoverContext } from '../../../hooks/useCategoryCovers';
+import { coverFor } from '../../../utils/categoryCovers';
 import React, { useMemo } from 'react';
 import { CategoryShowcaseSection } from '../../../types/homepage';
 import BuilderInlineEditable from '../BuilderInlineEditable';
@@ -50,6 +52,7 @@ export default function CategoryShowcaseSectionView({
   const { settings, content } = section;
   const resolved = resolveCategoryShowcaseSettings(settings);
   const storeCtx = useWebsiteStoreOptional();
+  const covers = React.useContext(CoverContext);
   const categoryImages = content.categoryImages || {};
   const customCategories = content.customCategories || [];
 
@@ -68,7 +71,7 @@ export default function CategoryShowcaseSectionView({
             id: c.id,
             label: c.label,
             count: c.count,
-            imageUrl: categoryImages[c.id] || c.imageUrl,
+            imageUrl: categoryImages[c.id] || coverFor(covers,c.id) || c.imageUrl,
             showCount: true,
           }));
         })()
@@ -88,7 +91,7 @@ export default function CategoryShowcaseSectionView({
       })),
       ...custom,
     ];
-  }, [storeCtx, content.categoryIds, categoryImages, customCategories]);
+  }, [storeCtx, content.categoryIds, categoryImages, customCategories, covers]);
 
   const hasAnySelection = resolvedCategories.length > 0;
   const rootClass = getCategoryShowcaseClassName(resolved);
