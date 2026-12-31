@@ -28,13 +28,13 @@ function Fields({values,keys,change,inherited=false}:{values:Style;keys:string[]
  })}</div>
 }
 export function ThemeStudio({theme,update}:{theme:ThemeSettings;update:(u:Partial<ThemeSettings>)=>void}){
- const s=(theme as ThemeSettings & {studio?:Style}).studio||{};
+ const s=theme.studio||{};
  return <div className="cs-controls">
    <strong>Design studio</strong>
-   <div className="cs-looks">{looks.map(({name},i)=><button type="button" key={name} onClick={()=>update(Object.assign({},theme,{studio:studioDefaults(i)}))}>
+   <div className="cs-looks">{looks.map(({name},i)=><button type="button" key={name} onClick={()=>update({studio:studioDefaults(i)})}>
      <img src={'/templates/studio/look'+i+'.webp'} alt=""/>{name}</button>)}</div>
-   <Fields values={s} keys={Object.keys(fields).filter(k=>k!=='edge')} change={studio=>update(Object.assign({},theme,{studio}))}/>
-   <button type="button" className="cs-reset" onClick={()=>update(Object.assign({},theme,{studio:{}}))}>Clear design effects</button>
+   <Fields values={s} keys={Object.keys(fields).filter(k=>k!=='edge')} change={studio=>update({studio})}/>
+   <button type="button" className="cs-reset" onClick={()=>update({studio:{}})}>Clear design effects</button>
  </div>
 }
 export function BlockStudio({section,update}){

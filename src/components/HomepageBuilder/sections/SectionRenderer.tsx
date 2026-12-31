@@ -133,7 +133,7 @@ function SectionBody({
 import '../studio.css';
 export default function SectionRenderer(props:SectionRendererProps){
  const {section,theme}=props;
- const s:Record<string,string>={...(theme as ThemeSettings & {studio?:Record<string,string>})?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};
+ const s:Record<string,string>={...theme?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};
  if(!Object.keys(s).length||['freeform','footer','divider'].includes(section.type))return <SectionBody {...props}/>;
  return <div className="cs-design" data-hero={s.hero} data-focus={s.focus} data-categories={s.categories}
   data-cards={s.cards} data-type={s.type} data-button={s.button} data-space={s.space}

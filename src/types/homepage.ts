@@ -508,6 +508,7 @@ export type HomepageSection =
   | FreeformSection;
 
 export interface ThemeSettings {
+  studio?: Record<string,string>;
   primaryColor?: string;
   secondaryColor?: string;
   backgroundColor?: string;
@@ -716,22 +717,7 @@ export interface WebsiteProductTemplate {
 }
 
 /** Selected storefront template — applies site-wide (home, shop, checkout, custom pages). */
-export type WebsiteActiveTemplateId =
-  | 'aurora-boutique'
-  | 'pulse-tech'
-  | 'clean-market'
-  | 'studio-commerce'
-  | 'default-store'
-  | 'fashion-wardrobe'
-  | 'fashion-boutique-list'
-  | 'fashion-linen'
-  | 'fashion-runway'
-  | 'fashion-maharani'
-  | 'jewel-tray'
-  | 'jewel-counter'
-  | 'jewel-pearl'
-  | 'jewel-apex'
-  | 'jewel-royal';
+export type WebsiteActiveTemplateId = import('../config/websiteTemplateIds').WebsiteTemplateId;
 
 export interface WebsiteModeConfig {
   categoryCovers?: Record<string,string>;
