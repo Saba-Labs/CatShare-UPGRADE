@@ -8,7 +8,7 @@ export const pageTypes = {
   care:'Material & care', shipping:'Shipping & returns', contact:'Contact us', blank:'Blank page',
 };
 export type PageRequest = {
-  title:string; kind:keyof typeof pageTypes | 'copy' | 'link'; header:boolean; footer:boolean;
+  title:string; kind:keyof typeof pageTypes | 'copy' | 'link' | 'kit'; header:boolean; footer:boolean;
   target?:string; slug?:string;
 };
 
@@ -87,4 +87,50 @@ export function pageBlocks(request:PageRequest,config:WebsiteModeConfig):LayoutS
       break;
   }
   return blocks;
+}
+
+/** Append independent blocks, reusing existing destinations and merchant content. */
+export function brandKit(config: WebsiteModeConfig): WebsiteModeConfig {
+  const home=config.pages.home;
+  const custom=[...(config.pages.custom || [])];
+  let site:WebsiteSiteSettings={...config.siteSettings,headerVariant:'boutique',
+    footerVariant:'journal',footerWidth:'full'};
+  const start=Math.max(-1,...home.sections.map(s=>s.order ?? 0))+1;
+  const sections=[...home.sections];
+  const add=(type:LayoutSection['type'],content:object,settings:object,studio:object={})=>{
+    const block=createDefaultSection(type,start+sections.length-home.sections.length);
+    sections.push({...block,content:{...block.content,...content},
+      settings:{...block.settings,...settings,studio:{type:'book',button:'pill',space:'airy',...studio}}} as LayoutSection);
+  };
+  if(!home.sections.some(s=>['banner','carousel'].includes(s.type))){
+    add('banner',{title:site.websiteName || 'The everyday collection',subtitle:site.headerTagline || '',
+      buttonText:'Explore the collection',buttonLink:'/collections/all'},
+      {backgroundColor:'#f8d7df',textAlignment:'left'},{hero:'wave',focus:'right'});
+  }
+  if(!home.sections.some(s=>s.type==='category-showcase')){
+    add('category-showcase',{},{title:'Shop by category',titleAlign:'center'},{categories:'peg',motion:'lift'});
+  }
+  for(const kind of ['story','guide','partners'] as const){
+    const title=pageTypes[kind];
+    let page=custom.find(p=>p.title.toLowerCase()===title.toLowerCase());
+    if(!page){
+      const slug=uniquePath(title,{...config,pages:{home,custom}});
+      page={id:uuid(),title,slug,layout:{theme:home.theme,
+        sections:pageBlocks({kind,title,header:true,footer:true},config)}};
+      custom.push(page);
+    }
+    const buttonLink='/'+page.slug;
+    site=placePage(site,title,page.slug,true,true);
+    if(home.sections.some(s=>s.content && 'buttonLink' in s.content && s.content.buttonLink===buttonLink)) continue;
+    if(kind==='partners'){
+      add('cta',{title:'For retailers and resellers',description:'',buttonText:title,buttonLink},
+        {backgroundColor:'#fdf1f4',buttonColor:'#943656'});
+    }else{
+      const story=kind==='story';
+      add('feature-card',{title,description:story?'Meet the people behind the collection.':'Find the right fit and fabric for you.',
+        buttonText:story?'Meet the team':'Read the guide',buttonLink},
+        {layout:story?'image-left':'image-right',backgroundColor:story?'#fffbf8':'#fdf1f4'});
+    }
+  }
+  return {...config,siteSettings:site,pages:{home:{...home,sections},custom}};
 }

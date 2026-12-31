@@ -31,7 +31,9 @@ export default function StorefrontLink({
         style={style}
         role="link"
         data-preview-href={href}
-        aria-disabled="true"
+        aria-disabled={!href.startsWith('/')}
+        tabIndex={href.startsWith('/') ? 0 : undefined}
+        onKeyDown={e=>{if(e.key==='Enter' && href.startsWith('/')) e.currentTarget.click()}}
         onClick={(e) => {
           e.preventDefault();
           onClick?.(e as unknown as React.MouseEvent<HTMLAnchorElement>);

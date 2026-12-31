@@ -1,4 +1,4 @@
-import {pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
+import {brandKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
 import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
@@ -398,6 +398,12 @@ export default function HomepageBuilder({
   const handleAddPage = (request:PageRequest) => {
     const current = buildDraftLayout().websiteConfig;
     const theme = getSiteTheme(current);
+    if(request.kind==='kit' && editingPageId==='home'){
+      const config=syncSiteThemeAcrossPages(brandKit(current));
+      actions.switchEditingPage({websiteConfig:config,theme,sections:config.pages.home.sections});
+      showToast('Brand pages and links added to the draft','success');
+      return;
+    }
     const sections = pageBlocks(request,current);
     if(request.kind==='link'){
       const order=Math.max(-1,...state.layout.sections.map(s=>s.order ?? 0))+1;
@@ -589,7 +595,7 @@ export default function HomepageBuilder({
 
   const handleSidebarTabChange = useCallback((tab: SidebarTab) => {
     setSidebarTab(tab);
-    if (tab === 'templates') {
+    if (tab === 'templates' || tab === 'pages') {
       actions.selectSection(null);
       setSelectedFreeformElementId(null);
       setPreviewProduct(null);

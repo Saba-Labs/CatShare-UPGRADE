@@ -63,6 +63,11 @@ export default function PagesPanel({
       >
         <div className="cs-pages">
           <button type="button" className="cs-page-action" onClick={()=>setCreating(!creating)}>{creating?'Cancel':'+ Create page'}</button>
+          {!creating && editingPageId==='home' && <details className="cs-page-card">
+            <summary style={{cursor:'pointer',fontWeight:600}}>Brand store kit</summary>
+            <p style={{fontSize:13,margin:'10px 0'}}>Use a Boutique header and Journal footer. Add linked story, buying guide and reseller pages, plus a banner and categories if missing. Existing blocks stay in place.</p>
+            <button type="button" className="cs-page-action" onClick={()=>onAddPage({kind:'kit',title:'',header:true,footer:true})}>Apply to draft</button>
+          </details>}
           {creating && <div className="cs-page-card">
             <label>Start with<select value={kind} onChange={e=>{
               const next=e.target.value as typeof kind;
