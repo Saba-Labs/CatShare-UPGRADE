@@ -33,7 +33,7 @@ export function ThemeStudio({theme,update}:{theme:ThemeSettings;update:(u:Partia
    <strong>Design studio</strong>
    <div className="cs-looks">{looks.map(({name},i)=><button type="button" key={name} onClick={()=>update({studio:studioDefaults(i)})}>
      <img src={'/templates/studio/look'+i+'.webp'} alt=""/>{name}</button>)}</div>
-   <Fields values={s} keys={Object.keys(fields).filter(k=>k!=='edge')} change={studio=>update({studio})}/>
+   <Fields values={s} keys={Object.keys(fields).filter(k=>k!=='edge'&&(!s.shop||k!=='cards'))} change={studio=>update({studio})}/>
    <button type="button" className="cs-reset" onClick={()=>update({studio:{}})}>Clear design effects</button>
  </div>
 }

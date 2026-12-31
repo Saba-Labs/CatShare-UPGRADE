@@ -15,6 +15,7 @@ export default function ShopDesigner({theme,update,openShop}:{
  return <section className="cs-controls">
    <strong>Shop design</strong>
    <p style={{fontSize:12,margin:'5px 0 10px'}}>Choose a look for all collections and product cards.</p>
+   {openShop&&<button type="button" className="cs-reset" style={{display:'block',fontWeight:700,margin:'0 0 10px'}} onClick={openShop}>Preview collection</button>}
    <div className="cs-style-grid">{styles.map((name,i)=>
     <button key={name} type="button" aria-pressed={name===s.shop} onClick={()=>set({shop:name,layout:layouts[i%6],desktop:i===2||i===4?'3':'4',mobile:'2',ratio:[2,5,6,7].includes(i)?'Square':'Portrait',fit:i===7?'Contain':'Cover',gap:i===1?'Compact':i===4?'Airy':'Regular',action:'Automatic'})}>
       <svg width="100%" height="62" viewBox="0 0 86 62" aria-hidden="true">
@@ -30,6 +31,6 @@ export default function ShopDesigner({theme,update,openShop}:{
     <label key={key}>{label}<select value={s[key]||values[0]} onChange={e=>set({[key]:e.target.value})}>
       {values.map(x=><option key={x}>{x}</option>)}</select></label>)}</div>
     <button type="button" className="cs-reset" onClick={()=>set({shop:''})}>Restore section card styles</button></>}
-   {openShop&&<button type="button" className="cs-reset" style={{display:'block',fontWeight:700}} onClick={openShop}>Preview collection</button>}
+
  </section>
 }

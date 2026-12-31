@@ -40,9 +40,9 @@ export default function ShopCollection({design:d,rows,title,category,categories,
  });
  function reset(){
    setMin('');setMax('');setTerm('');stockFilter(false);saveFilter(false);
-   if(standalone&&!preview&&(query||category!=='all')){
+   if(standalone&&!preview&&(query||category!=='all'||variants?.choices.size)){
      const params=new URLSearchParams(location.search);
-     params.delete('category');params.delete('q');
+     params.delete('category');params.delete('q');params.delete('variant');
      navigate({pathname:location.pathname,search:params.toString()});
    }else choose('all');
  }
@@ -56,7 +56,7 @@ export default function ShopCollection({design:d,rows,title,category,categories,
    </div></fieldset>}
    {showAvailability&&<label><input type="checkbox" checked={onlyStock} onChange={e=>stockFilter(e.target.checked)}/> In stock only</label>}
    {standalone&&variants&&<VariantFilters/>}
-   <button type="button" onClick={reset}>Reset search and filters</button>
+   <button type="button" onClick={reset}>Reset filters</button>
  </>;
  const count=filtered.length+' product'+(filtered.length===1?'':'s');
  return <div className="sd-shop" data-layout={d.layout} style={{'--sd-cols':d.desktop||4,'--sd-mobile':d.mobile||2,'--sd-gap':d.gap==='Compact'?'10px':d.gap==='Airy'?'30px':'18px'} as CSSProperties}>
@@ -73,7 +73,7 @@ export default function ShopCollection({design:d,rows,title,category,categories,
     </select>}
    </div>
    <dialog ref={dialog} aria-label="Product filters" className="sd-dialog">
-     <div className="sd-fields">{filters}<button type="button" onClick={()=>dialog.current?.close()}>Show {count}</button></div>
+     <div className="sd-fields"><button type="button" onClick={()=>dialog.current?.close()}>Close filters</button>{filters}<button type="button" onClick={()=>dialog.current?.close()}>Show {count}</button></div>
    </dialog>
    <div className="sd-content">
     {(sidebar||d.layout==='Toolbar')&&<aside className="sd-fields">{filters}</aside>}

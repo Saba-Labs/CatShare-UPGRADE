@@ -3,18 +3,19 @@ import SidebarDropdownField from '../SidebarDropdownField';
 import ProductCardStyleSettingsPanel from './ProductCardStyleSettingsPanel';
 
 interface CollectionTemplateEditorProps {
+  premium?:boolean;
   template: WebsiteCollectionTemplate;
   onUpdate: (patch: Partial<WebsiteCollectionTemplate>) => void;
 }
 
 /** Style options for built-in store / category catalog pages. */
 export default function CollectionTemplateEditor({
-  template,
+  template,premium,
   onUpdate,
 }: CollectionTemplateEditorProps) {
   return (
     <>
-      <ProductCardStyleSettingsPanel
+      {!premium&&<ProductCardStyleSettingsPanel
         cardStyle={template.cardsStyle}
         cardStyleAriaLabel="Catalog card style"
         showViewMode
@@ -27,7 +28,7 @@ export default function CollectionTemplateEditor({
         onViewModeChange={(viewMode) => onUpdate({ viewMode })}
         onProductImageRatioChange={(productImageRatio) => onUpdate({ productImageRatio })}
         onColumnsChange={(columns) => onUpdate({ columns })}
-      />
+      />}
 
       <div className="panel-section">
         <label className="panel-label panel-label--checkbox">

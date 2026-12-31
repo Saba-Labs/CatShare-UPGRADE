@@ -5,6 +5,7 @@ import { FiArrowLeft, FiGrid } from './builderSidebarIcons';
 import { resolveCollectionTemplate } from '../../utils/collectionPageSettings';
 
 interface CollectionTemplateQuickPanelProps {
+  designer?:React.ReactNode;premium?:boolean;
   categoryLabel?: string;
   websiteConfig: WebsiteModeConfig;
   onUpdateWebsiteConfig: (updates: Partial<WebsiteModeConfig>) => void;
@@ -25,7 +26,7 @@ function updateCollectionTemplate(
 }
 
 export default function CollectionTemplateQuickPanel({
-  categoryLabel,
+  categoryLabel,designer,premium,
   websiteConfig,
   onUpdateWebsiteConfig,
   onBack,
@@ -50,12 +51,13 @@ export default function CollectionTemplateQuickPanel({
           : 'Category and shop pages always include your full product catalog. Customize how products look below.'}
       </p>
 
+      {designer}
       <SidebarSection
         title="Product catalog"
         icon={<FiGrid />}
         description="Applies to every category and shop page"
       >
-        <CollectionTemplateEditor
+        <CollectionTemplateEditor premium={premium}
           template={template}
           onUpdate={(patch) =>
             updateCollectionTemplate(websiteConfig, patch, onUpdateWebsiteConfig)

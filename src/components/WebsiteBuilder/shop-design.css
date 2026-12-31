@@ -82,3 +82,9 @@
 .sd-card[data-style=Marketplace] .sd-price{font-size:1.25em}
 .sd-card[data-style=Wholesale]{--round:4px;border-bottom:1px solid #8885;padding-bottom:14px}
 .sd-card[data-style=Wholesale] .sd-price{font-variant-numeric:tabular-nums}
+.sd-shop .sd-dialog:not([open]){display:none}
+.sd-shop .sd-dialog .sd-fields>button:first-child{justify-self:end}
+.sd-shop .sd-fields button:focus-visible,.sd-card button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.sd-shop .sd-fields>div label{width:100%}
+.sd-shop .sd-fields input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
+.sd-shop .sd-dialog .sd-fields>button:last-child{position:sticky;bottom:0}

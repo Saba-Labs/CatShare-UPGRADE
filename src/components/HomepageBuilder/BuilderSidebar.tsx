@@ -135,12 +135,12 @@ export default function BuilderSidebar({
           !isSiteHeaderSelected &&
           !isSiteAnnouncementSelected &&
           onCloseCategoryPreview ? (
-          <><ShopDesigner theme={theme} update={onUpdateTheme}/><CollectionTemplateQuickPanel
+          <CollectionTemplateQuickPanel designer={<ShopDesigner theme={theme} update={onUpdateTheme}/>} premium={!!theme.studio?.shop}
             categoryLabel={previewCategory.label}
             websiteConfig={websiteConfig}
             onUpdateWebsiteConfig={onUpdateWebsiteConfig}
             onBack={onCloseCategoryPreview}
-          /></>
+          />
         ) : selectedSection ? (
           <SectionQuickPanel
             section={selectedSection}

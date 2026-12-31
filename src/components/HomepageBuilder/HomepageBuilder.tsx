@@ -667,7 +667,6 @@ export default function HomepageBuilder({
 
   const handleProductPreview = useCallback((product: ProductWithCatalogueData) => {
     setPreviewProduct(product);
-    setPreviewCategory(null);
     actions.selectSection(null);
     setSelectedFreeformElementId(null);
   }, [actions]);
@@ -883,7 +882,7 @@ export default function HomepageBuilder({
           <main className={`sites-canvas-area ${viewportClassName}`}>
             <div style={{width:'100%',display:cataloguePreview?'none':'contents'}}>
               <PreviewPane layout={buildDraftLayout()} initialPage={editingPageId}
-                onProductPreview={handleProductPreview} onShop={()=>handleCategoryPreview({id:'all',label:'All products'})} />
+                onProductPreview={handleProductPreview} onShop={category=>handleCategoryPreview(category||{id:'all',label:'All products'})} />
             </div>
             {cataloguePreview}
           </main>
@@ -936,7 +935,7 @@ export default function HomepageBuilder({
               onTabChange={handleSidebarTabChange}
               themeHubMode={showThemeHub}
               previewProduct={previewProduct}
-              previewCategory={previewCategory}
+              previewCategory={previewProduct?null:previewCategory}
               onCloseProductPreview={() => setPreviewProduct(null)}
               onCloseCategoryPreview={() => setPreviewCategory(null)}
               onOpenShopCatalog={handleOpenShopCatalog}

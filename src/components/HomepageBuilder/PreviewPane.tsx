@@ -11,7 +11,7 @@ interface PreviewPaneProps {
   layout: HomepageLayout;
   initialPage?: string;
   onProductPreview?:(p:import('../../config/catalogueProductUtils').ProductWithCatalogueData)=>void;
-  onShop?: () => void;
+  onShop?: (category?:{id:string;label:string}) => void;
 }
 
 /** Matches HomePageRuntime / live storefront — no extra padding or grid gaps. */
@@ -31,7 +31,11 @@ export default function PreviewPane({ layout: draft,initialPage='home',onShop,on
     const href=(node?.getAttribute('data-preview-href') || node?.getAttribute('href') || '').split(/[?#]/)[0].replace(/\/$/,'');
     if(node?.tagName==='A')preventBuilderLinkNavigation(event);
     if(!node)return;
-    if(href==='/collections/all'){onShop?.();return}
+    if(href==='/collections/all'){
+      const url=node.getAttribute('data-preview-href')||node.getAttribute('href')||'';
+      const id=new URLSearchParams(url.split('?')[1]).get('category');
+      onShop?.(id?{id,label:id}:undefined);return
+    }
     const page=pages?.custom?.find(p=>'/'+p.slug===href);
     if(page)setPageId(page.id);
     else if(node.getAttribute('data-preview-href')==='/' || node.getAttribute('href')==='/')setPageId('home');
@@ -78,7 +82,7 @@ export default function PreviewPane({ layout: draft,initialPage='home',onShop,on
             {sections.map((section) => (
               <div key={section.id} style={getBlockRowStyle(section.blockLayout)}>
                 <div style={getBlockInnerStyle(section.blockLayout)}>
-                  <SectionRenderer section={section} theme={layout.theme} editMode={false} builderCanvas onProductPreview={onProductPreview} />
+                  <SectionRenderer section={section} theme={layout.theme} editMode={false} builderCanvas onCategoryPreview={onShop} onProductPreview={onProductPreview} />
                 </div>
               </div>
             ))}
