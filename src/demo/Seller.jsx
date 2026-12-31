@@ -29,6 +29,7 @@ const ProInfo = lazy(() => import("../pages/ProInfo"));
 const ProSubscriptionManage = lazy(() => import("../pages/ProSubscriptionManage"));
 const Account = lazy(() => import("../pages/Account"));
 const Orders = lazy(() => import("../pages/Orders"));
+const StoreView=lazy(()=>import('../pages/StoreView'));
 const Store = lazy(() => import("../pages/Store"));
 const StoreDashboard = lazy(() => import("../pages/store/StoreDashboard"));
 const StoreSettings = lazy(() => import("../pages/store/StoreSettings"));
@@ -343,6 +344,7 @@ function Workspace(){
           }
         />
 
+ <Route path="/store/:slug/*" element={<StoreView/>}/>
  <Route path="*" element={<Navigate to="/" replace/>}/>
  </Routes></Suspense></>;
 }

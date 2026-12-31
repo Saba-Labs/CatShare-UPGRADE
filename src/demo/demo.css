@@ -5,3 +5,4 @@ button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0
 .primary{color:white;background:#2463eb}
 iframe{border:0;width:100%;min-height:0;flex:1}
 @media(max-width:680px){header{font-size:12px;gap:6px;padding:6px}button,a{padding:7px}span{width:52%}}
+@media(max-width:500px){header{gap:4px;padding:5px}header button,header a{font-size:11px;padding:7px 6px}header span{width:auto;flex:1 1 48%;font-size:11px}}

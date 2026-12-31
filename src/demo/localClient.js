@@ -10,6 +10,13 @@ function rows(name){
     .map((data,position)=>({user_id:uid,product_id:data.id,id:data.id,position,data}));
   if(name==='categories')return read('categories::'+uid).map(name=>({name,user_id:uid,data:{name,id:name}}));
   const cached=read('table:'+name,null);
+  if(name==='variant_libraries'&&(!cached||!cached.length)){
+    const groups=read('demo-groups').map(g=>({id:g.id,name:g.name,mode:'shared',
+      options:g.options.map((label,i)=>({id:g.id+'-'+i,label}))}));
+    const initial=[{owner_id:uid,revision:id(),library:{groups,templates:[]}}];
+    save('table:'+name,initial);
+    return initial;
+  }
   if(cached)return cached;
   let data=[];
   if(name==='stores')data=[{id:id(),seller_user_id:uid,store_slug:'sunday-supply',catalogue_id:'cat1',is_live:true,homepage_enabled:true,website_mode_enabled:true,created_at:now()}];
@@ -25,6 +32,7 @@ function from(table){
   const tests=[];
   const query={
     select(){return query},abortSignal(){return query},throwOnError(){return query},
+    ilike(k,v){tests.push(r=>String(r[k]).toLowerCase()===String(v).toLowerCase());return query},
     eq(k,v){tests.push(r=>r[k]===v);return query},
     neq(k,v){tests.push(r=>r[k]!==v);return query},
     is(k,v){tests.push(r=>(r[k]??null)===v);return query},
@@ -58,6 +66,13 @@ function from(table){
   return query;
 }
 async function rpc(method,p={}){
+  if(method==='get_store_products')return {data:rows('products'),error:null};
+  if(method==='get_store_by_slug'){
+    const store=rows('stores')[0];
+    return {data:{...store,sellerUserId:uid,storeId:store.id,storeSlug:store.store_slug,
+      catalogueId:store.catalogue_id,sellerBusinessName:user.displayName,sellerCurrencyCode:'INR',
+      createdAt:store.created_at,isLive:true,websiteModeEnabled:true,homepageEnabled:true},error:null};
+  }
   if(method==='ensure_default_warehouse')return {data:{warehouseId:warehouse,warehouseName:'Main warehouse',mainInventoryId:inventory,mainInventoryName:'Main'},error:null};
   if(method==='get_storefront_inventory')return {data:{inventoryId:inventory,lines:rows('inventory_levels').map(l=>({productId:l.product_id,onHand:l.on_hand,variantCombinationId:l.variant_combination_id}))},error:null};
   if(['adjust_inventory_level','adjust_inventory_levels_batch','transfer_inventory'].includes(method)){

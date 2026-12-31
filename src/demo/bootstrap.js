@@ -40,6 +40,7 @@ async function seed(old){
     categories:sampleData.categories.map(c=>c.name),categoryImages:Object.fromEntries(sampleData.categories.filter(c=>c.image).map(c=>[c.name,c.image]))})){
     data[key+'::'+uid]=JSON.stringify(value);
   }
+  data['demo-groups']=JSON.stringify(sampleData.groups);
   data['demo-stock']=JSON.stringify(sampleData.products.map(p=>({product_id:p.id,on_hand:p.stock})));
   data['demo-orders']=JSON.stringify(sampleData.orders);
   data.supabase_user_id=uid;
@@ -61,6 +62,7 @@ async function boot(){
     }).catch(e=>{locked=true;status(e.message);alert(e.message)});
   }
   // Keep seller keys, Capacitor files and per-tab state out of the regular account.
+  if(!values['demo-groups'])values['demo-groups']=JSON.stringify(snapshot?.groups||sample().groups);
   const real=indexedDB,scope='visitor-'+(values.fileScope||=crypto.randomUUID())+'-';
   const localDB={open:(name,...args)=>real.open(scope+name,...args),deleteDatabase:name=>real.deleteDatabase(scope+name),
     cmp:real.cmp.bind(real),databases:async()=>[]};
@@ -80,6 +82,20 @@ async function boot(){
       location.reload();
     }catch(error){status(error.message)}
   });
+  const reportPage=()=>parent.postMessage({shopPage:location.hash.startsWith('#/store/sunday-supply')},location.origin);
+  addEventListener('hashchange',reportPage);
+  reportPage();
+  addEventListener('message',e=>{
+    if(e.source!==parent||e.origin!==location.origin)return;
+    if(e.data==='view-shop')location.hash='/store/sunday-supply';
+    if(e.data==='view-products')location.hash='/';
+  });
+  document.addEventListener('click',e=>{
+    const link=e.target.closest?.('a[href]');
+    if(!link||link.getAttribute('href').startsWith('#')||link.download)return;
+    e.preventDefault();
+    status('External links are disabled in demo mode.');
+  },true);
   status('Saved in this browser');
   await import('./Seller.jsx');
 }

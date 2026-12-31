@@ -17,6 +17,20 @@ const visitor={
    if(path==='services/catalogueTransport.ts'){
      return readFileSync(id,'utf8').replace(/export const deltaEnabled = [^;]+;/,'export const deltaEnabled = false;');
    }
+   if(path==='services/homepageService.ts'){
+     return readFileSync(id,'utf8').replace('if (isPersistedStoreId(local.storeId))', 'if (false)')
+       .replace('if (!isPersistedStoreId(storeId)) return null;', 'return localGetHomepageConfig(storeId);');
+   }
+   if(path==='components/HomepageBuilder/HomepageBuilder.tsx'){
+     return readFileSync(id,'utf8')
+       .replace('Drafts save on this device — Publish pushes the live site to Supabase so your subdomain stays in sync.', 'Demo mode · Drafts and published previews stay in this browser.')
+       .replace('Site published — customers will see your latest changes','Saved a local preview. No public site was changed.')
+       .replace('to update the live storefront','to update the demo storefront')
+       .replace('await syncBrandToBusinessProfileCloud();','');
+   }
+   if(path==='variants/optionPhotos.ts'||path==='variants/ManageVariants.tsx'){
+     return readFileSync(id,'utf8').replaceAll(String.raw`/^https:\/\//i`,'/^(https:|data:image)/i');
+   }
    if(path==='utils/productImages.ts'){
      return readFileSync(id,'utf8').replace(/^const HTTPS_URL = .*$/m,'const HTTPS_URL = /^(https?:|data:image)/i;');
    }
@@ -31,5 +45,5 @@ const visitor={
 await build({
  configFile:false,publicDir:false,envDir:false,plugins:[visitor,react()],
  define:{'import.meta.env.VITE_USE_LOCAL_HOMEPAGE_STORE':'"true"','import.meta.env.VITE_OFFLINE_BUILDER':'"true"'},
- build:{emptyOutDir:false,assetsDir:'visitor-assets',target:'esnext',rollupOptions:{input:'visitor.html'}}
+ build:{cssCodeSplit:false,emptyOutDir:false,assetsDir:'visitor-assets',target:'esnext',rollupOptions:{input:'visitor.html'}}
 });
