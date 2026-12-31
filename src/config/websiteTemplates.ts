@@ -653,7 +653,7 @@ function buildDefaultStore(): WebsiteModeConfig {
   };
 }
 
-const studioTemplates:WebsiteTemplateMeta[]=looks.map((look,i)=>{
+const studioTemplates:WebsiteTemplateMeta[]=looks.map((look,i):WebsiteTemplateMeta=>{
   const {id,name,industry,tagline,title,sub,heading,story,copy,palette}=look;
   const previewImage='/templates/studio/look'+i+'.webp';
   const [primaryColor,secondaryColor,backgroundColor,textColor]=palette;
@@ -667,7 +667,7 @@ const studioTemplates:WebsiteTemplateMeta[]=looks.map((look,i)=>{
       Object.assign(site.siteSettings,{websiteName:name,headerVariant:i===1?'floating':i===2?'centered':'classic',headerBg:backgroundColor,headerTextColor:textColor,announcementBg:textColor,
         announcementTextColor:backgroundColor,announcementText:sub,footerDescription:copy});
       Object.assign(site.seo,{metaTitle:name,metaDescription:sub});
-      Object.assign(banner.settings,{backgroundImage:previewImage,backgroundColor:textColor,textAlignment:'left',overlayOpacity:i===0?.08:.18});
+      Object.assign(banner.settings,{backgroundImage:previewImage,backgroundColor:textColor,textAlignment:'left',overlayOpacity:i===0 ? 0.08 : 0.18});
       Object.assign(banner.content,{title,subtitle:sub,buttonText:'Shop the collection'});
       Object.assign(category.settings,{title:i===0?'Shop by category':'Collections',columns:4,showCount:false,labelStyle:'below'});
       Object.assign(products.settings,{title:heading,columns:i===1?3:4,itemsPerPage:i===1?6:8,displayMode:i===2?'carousel':'grid'});

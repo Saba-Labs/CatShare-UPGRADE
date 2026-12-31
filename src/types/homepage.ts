@@ -508,7 +508,6 @@ export type HomepageSection =
   | FreeformSection;
 
 export interface ThemeSettings {
-  studio?: Record<string,string>;
   primaryColor?: string;
   secondaryColor?: string;
   backgroundColor?: string;
