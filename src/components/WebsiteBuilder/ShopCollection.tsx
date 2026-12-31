@@ -1,4 +1,4 @@
-import {useContext,useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useContext,useRef,useState,type CSSProperties} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {CoverContext} from '../../hooks/useCategoryCovers';
 import {coverFor} from '../../utils/categoryCovers';
@@ -11,26 +11,39 @@ import {useWebsiteOrderBridge} from './WebsiteOrderBridge';
 import {useWebsiteStore} from './WebsiteStoreContext';
 import {ShopCard,useSaved,type Design} from './ShopDesign';
 
+// Keep return visits scoped to a store and browser history entry, without database writes.
+const visits=new Map<string,{min:string;max:string;term:string;onlySaved:boolean;onlyStock:boolean;sort:string}>();
 export default function ShopCollection({design:d,rows,title,category,categories,choose,sort,onSort,showSort,showPrice,showAvailability,loading,preview,onProduct,query,standalone}:{
  design:Design;rows:ProductWithCatalogueData[];title:string;category:string;categories:string[];
  choose:(category:string)=>void;sort:string;onSort:(s:string)=>void;showSort:boolean;showPrice:boolean;showAvailability:boolean;loading:boolean;
  preview:boolean;onProduct?:(p:ProductWithCatalogueData)=>void;query:string;standalone:boolean
 }){
  const dialog=useRef<HTMLDialogElement>(null);
- const [min,setMin]=useState(''),[max,setMax]=useState(''),[term,setTerm]=useState('');
- const [onlySaved,saveFilter]=useState(false),[onlyStock,stockFilter]=useState(false);
  const {ids}=useSaved(preview);
  const {store}=useWebsiteStore();
  const bridge=useWebsiteOrderBridge();
  const stock=useContext(StoreStock);
  const variants=useContext(VariantContext);
  const location=useLocation(),navigate=useNavigate();
+ const visitKey=standalone&&!preview?[store.id,location.pathname,location.key].join('|'):'';
+ const prior=visits.get(visitKey);
+ const [min,setMin]=useState(prior?.min||''),[max,setMax]=useState(prior?.max||''),[term,setTerm]=useState(prior?.term||'');
+ const [onlySaved,saveFilter]=useState(prior?.onlySaved||false),[onlyStock,stockFilter]=useState(prior?.onlyStock||false);
+ const initialSort=useRef(prior?.sort);
+ useEffect(()=>{
+   if(initialSort.current)onSort(initialSort.current);
+ },[]);
+ useEffect(()=>{
+   if(!visitKey)return;
+   visits.set(visitKey,{min,max,term,onlySaved,onlyStock,sort});
+   if(visits.size>32)visits.delete(visits.keys().next().value);
+ },[visitKey,min,max,term,onlySaved,onlyStock,sort]);
  const cover=coverFor(useContext(CoverContext),category);
  const showCover=d.layout==='Showcase'&&category!=='all'&&cover;
  const sidebar=d.layout==='Sidebar'||d.layout==='Gallery';
  const filtered=rows.filter(p=>{
-   if(onlySaved&&!ids.has(p.id))return false;
-   if(onlyStock&&!(stock?.get(p.id)?.available()??isProductInStockForCatalogue(p,store.catalogueId,bridge?.catalogue??undefined)))return false;
+   if(d.hearts!=='Hide'&&onlySaved&&!ids.has(p.id))return false;
+   if(showAvailability&&onlyStock&&!(stock?.get(p.id)?.available()??isProductInStockForCatalogue(p,store.catalogueId,bridge?.catalogue??undefined)))return false;
    if(term.trim()&&!productMatchesSearchQuery(p,term.trim()))return false;
    if(showPrice&&(min||max)){
      const {price}=getStorefrontPriceAndUnit(getCatalogueData(p,store.catalogueId),bridge?.catalogue??null,p,bridge?.getVariantSelection(p.id));

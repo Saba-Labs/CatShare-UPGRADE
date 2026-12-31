@@ -775,7 +775,8 @@ export default function HomepageBuilder({
     );
   }
 
-  const cataloguePreview = previewProduct ? (
+  const cataloguePreview = !previewProduct && !previewCategory ? null : <>
+  {previewProduct ? (
     <BuilderProductPageOverlay
       product={previewProduct}
       template={
@@ -793,7 +794,9 @@ export default function HomepageBuilder({
       onProductPreview={handleProductPreview}
       onCategoryPreview={handleCategoryPreview}
     />
-  ) : previewCategory ? (
+  ) : null}
+  {previewCategory ? (
+   <div style={{display:previewProduct?"none":"contents"}}>
     <BuilderCategoryPageOverlay
       category={previewCategory}
       layout={state.layout}
@@ -806,7 +809,8 @@ export default function HomepageBuilder({
       onProductPreview={handleProductPreview}
       onCategoryPreview={handleCategoryPreview}
     />
-  ) : null;
+   </div>
+  ) : null}</>;
 
   return (
     <CoverContext.Provider value={covers.covers}>
