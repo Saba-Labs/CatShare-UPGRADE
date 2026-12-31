@@ -10,6 +10,18 @@ const LEGACY_HEADER_VARIANT_MAP: Record<string, WebsiteHeaderVariant> = {
 
 export const HEADER_VARIANT_OPTIONS: Array<{ id: WebsiteHeaderVariant; label: string; description: string }> = [
   {
+    id: 'boutique', label: 'Boutique', description: 'Inline navigation with a shop button',
+  },
+  {
+    id: 'market', label: 'Market Hall', description: 'Separate navigation band beneath your logo',
+  },
+  {
+    id: 'atelier', label: 'Atelier', description: 'Minimal drawer menu and centred logo',
+  },
+  {
+    id: 'journal', label: 'The Journal', description: 'Editorial masthead with framed navigation',
+  },
+  {
     id: 'signature', label: 'Brand Signature', description: 'Centered wordmark, shop shortcut, search and a separate menu row',
   },
   {
@@ -46,6 +58,10 @@ export function normalizeHeaderVariant(variant: string | undefined): WebsiteHead
     return LEGACY_HEADER_VARIANT_MAP[variant];
   }
   if (
+    variant === 'boutique' ||
+    variant === 'market' ||
+    variant === 'atelier' ||
+    variant === 'journal' ||
     variant === 'signature' ||
     variant === 'classic' ||
     variant === 'centered' ||
@@ -64,6 +80,9 @@ export function isOverlayHeaderLayout(layout: HeaderLayoutMode): boolean {
 
 export function headerLayoutForVariant(variant: string | undefined): HeaderLayoutMode {
   switch (normalizeHeaderVariant(variant)) {
+    case 'market':
+    case 'journal':
+    case 'atelier':
     case 'signature':
     case 'centered':
       return 'centered';
@@ -84,7 +103,7 @@ export function headerLayoutForPageSurface(
   variant: string | undefined,
   surface: 'homepage' | 'inner' = 'homepage'
 ): HeaderLayoutMode {
-  if (variant === 'signature') return 'centered';
+  if (['signature','market','atelier','journal'].includes(variant || '')) return 'centered';
   if (surface === 'inner' && normalizeHeaderVariant(variant) !== 'orderform') return 'classic';
   return headerLayoutForVariant(variant);
 }

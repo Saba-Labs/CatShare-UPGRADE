@@ -1,3 +1,4 @@
+import {pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
 import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
@@ -394,48 +395,35 @@ export default function HomepageBuilder({
     setEditingPageId(nextPageId);
   };
 
-  const handleAddPage = () => {
-    const current = state.layout.websiteConfig || createDefaultWebsiteModeConfig();
-    const customPages = current.pages.custom || [];
-    const nextIndex = customPages.length + 1;
-    const pageId = uuid();
-    const title = `Page ${nextIndex}`;
-    const slug = `page-${nextIndex}`;
-    const siteTheme = getSiteTheme(current);
-    const newPage = {
-      id: pageId,
-      title,
-      slug,
-      layout: { sections: [], theme: { ...siteTheme } },
-    };
-    const withSnapshot = snapshotCurrentPageIntoWebsiteConfig(current, state.layout, editingPageId);
-    const mergedConfig = syncSiteThemeAcrossPages({
-      ...withSnapshot,
-      pages: {
-        ...withSnapshot.pages,
-        custom: [...(withSnapshot.pages.custom || []), newPage],
-      },
-      siteSettings: {
-        ...withSnapshot.siteSettings,
-        navItems: [
-          ...withSnapshot.siteSettings.navItems,
-          { id: uuid(), label: title, href: `/${slug}` },
-        ],
-      },
+  const handleAddPage = (request:PageRequest) => {
+    const current = buildDraftLayout().websiteConfig;
+    const theme = getSiteTheme(current);
+    const sections = pageBlocks(request,current);
+    if(request.kind==='link'){
+      const order=Math.max(-1,...state.layout.sections.map(s=>s.order ?? 0))+1;
+      actions.switchEditingPage({websiteConfig:current,theme,
+        sections:[...state.layout.sections,...sections.map(s=>({...s,order}))]});
+      showToast('Page link added at the bottom', 'success');
+      return;
+    }
+    const slug=uniquePath(request.slug || request.title,current);
+    const id=uuid();
+    const blocks=request.kind==='copy' ? structuredClone(state.layout.sections).map(s=>({...s,id:uuid()})) : sections;
+    const page={id,slug,title:request.title,layout:{theme,sections:blocks}};
+    const config=syncSiteThemeAcrossPages({...current,
+      pages:{...current.pages,custom:[...(current.pages.custom || []),page]},
+      siteSettings:placePage(current.siteSettings,page.title,slug,request.header,request.footer),
     });
-    actions.switchEditingPage({
-      websiteConfig: mergedConfig,
-      sections: [],
-      theme: siteTheme,
-    });
+    actions.switchEditingPage({websiteConfig:config,theme,sections:blocks});
     actions.selectSection(null);
-    setEditingPageId(pageId);
+    setEditingPageId(id);
+    setSidebarTab('pages');
   };
 
   const handleRemovePage = (pageId: string) => {
     const current = state.layout.websiteConfig || createDefaultWebsiteModeConfig();
     const page = (current.pages.custom || []).find((p) => p.id === pageId);
-    if (!page) return;
+    if (!page || !window.confirm(`Remove “${page.title}” and its menu links? Check any buttons linking to /${page.slug} before publishing.`)) return;
     const withSnapshot = snapshotCurrentPageIntoWebsiteConfig(current, state.layout, editingPageId);
     const mergedConfig: WebsiteModeConfig = {
       ...withSnapshot,
@@ -443,10 +431,7 @@ export default function HomepageBuilder({
         ...withSnapshot.pages,
         custom: (withSnapshot.pages.custom || []).filter((p) => p.id !== pageId),
       },
-      siteSettings: {
-        ...withSnapshot.siteSettings,
-        navItems: withSnapshot.siteSettings.navItems.filter((item) => item.href !== `/${page.slug}`),
-      },
+      siteSettings: placePage(withSnapshot.siteSettings,page.title,page.slug,false,false),
     };
     if (editingPageId === pageId) {
       const homeLayout = mergedConfig.pages.home;
@@ -890,7 +875,11 @@ export default function HomepageBuilder({
       ) : showPreview ? (
         <div className={`sites-editor-body ${viewportClassName}`}>
           <main className={`sites-canvas-area ${viewportClassName}`}>
-            <PreviewPane layout={state.layout} />
+            <div style={{width:'100%',display:cataloguePreview?'none':'contents'}}>
+              <PreviewPane layout={buildDraftLayout()} initialPage={editingPageId}
+                onShop={()=>handleCategoryPreview({id:'all',label:'All products'})} />
+            </div>
+            {cataloguePreview}
           </main>
         </div>
       ) : (

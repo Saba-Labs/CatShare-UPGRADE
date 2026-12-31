@@ -1,3 +1,7 @@
+import {useState} from 'react';
+import {pageTypes,placePage,uniquePath,type PageRequest} from './pageStudio';
+import {footerShowsLinkColumns} from '../../config/footerVariants';
+import './pageStudio.css';
 import { WebsiteModeConfig } from '../../types/homepage';
 import SidebarSection from './SidebarSection';
 import { FiChevronDown, FiChevronUp, FiFile, FiGrid, FiHome, FiPlus, FiTrash2 } from './builderSidebarIcons';
@@ -8,7 +12,7 @@ interface PagesPanelProps {
   previewCategoryId?: string | null;
   onUpdateWebsiteConfig: (updates: Partial<WebsiteModeConfig>) => void;
   onSelectEditingPage: (pageId: string) => void;
-  onAddPage: () => void;
+  onAddPage: (request:import('./pageStudio').PageRequest) => void;
   onRemovePage: (pageId: string) => void;
   onOpenShopCatalog?: () => void;
 }
@@ -26,6 +30,25 @@ export default function PagesPanel({
   const customPages = websiteConfig.pages.custom || [];
   const shopCatalogActive = previewCategoryId != null;
 
+  const [creating,setCreating]=useState(false);
+  const [kind,setKind]=useState<keyof typeof pageTypes | 'copy'>('story');
+  const [title,setTitle]=useState<string>(pageTypes.story);
+  const [slug,setSlug]=useState('');
+  const [header,setHeader]=useState(true);
+  const [footer,setFooter]=useState(false);
+  const [destination,setDestination]=useState('');
+  const active=customPages.find(p=>p.id===editingPageId);
+  const site=websiteConfig.siteSettings;
+  const path=uniquePath(slug || title,websiteConfig);
+  const here=active?'/'+active.slug:'/';
+  const inMenu=site.navItems.some(n=>n.href===here || n.children?.some(c=>c.href===here));
+  const inFooter=!!site.footerColumns?.some(c=>c.links.some(l=>l.href===here));
+  const targets=[{title:'Home',href:'/'},...customPages.map(p=>({title:p.title,href:'/'+p.slug}))].filter(p=>p.href!==here);
+  const target=targets.find(t=>t.href===destination);
+  const canFooter=footerShowsLinkColumns(site.footerVariant || 'classic');
+  const changePlacement=(top:boolean,bottom:boolean)=>{
+    if(active)onUpdateWebsiteConfig({siteSettings:placePage(site,active.title,active.slug,top,bottom)});
+  };
   return (
     <div className="sidebar-panel">
       <SidebarSection
@@ -33,11 +56,33 @@ export default function PagesPanel({
         icon={<FiFile />}
         description="Switch the page you edit"
         action={
-          <button type="button" className="btn-icon-action" onClick={onAddPage} title="Add page" aria-label="Add page">
+          <button type="button" className="btn-icon-action" onClick={()=>setCreating(!creating)} title="Add page" aria-label="Add page">
             <FiPlus aria-hidden />
           </button>
         }
       >
+        <div className="cs-pages">
+          <button type="button" className="cs-page-action" onClick={()=>setCreating(!creating)}>{creating?'Cancel':'+ Create page'}</button>
+          {creating && <div className="cs-page-card">
+            <label>Start with<select value={kind} onChange={e=>{
+              const next=e.target.value as typeof kind;
+              setKind(next);setSlug('');setTitle(next==='copy'?(active?.title || 'Home')+' copy':next==='blank'?'':pageTypes[next]);
+            }}>
+              {Object.entries(pageTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+              <option value="copy">Duplicate current page</option>
+            </select></label>
+            <label>Page name<input value={title} maxLength={70} onChange={e=>setTitle(e.target.value)} /></label>
+            <label>Web address<input placeholder={path} value={slug} maxLength={80} onChange={e=>setSlug(e.target.value)} /></label>
+            <small>/{path}</small>
+            <label><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/> Header menu</label>
+            <label><input type="checkbox" disabled={!canFooter} checked={canFooter && footer} onChange={e=>setFooter(e.target.checked)}/> Footer links</label>
+            {!canFooter && <small>Choose a footer with link columns to include pages.</small>}
+            <button type="button" className="cs-page-action" disabled={!title.trim()} onClick={()=>{
+              onAddPage({kind,title:title.trim(),slug:path,header,footer:footer && canFooter});
+              setCreating(false);setSlug('');setKind('story');setTitle(pageTypes.story);setDestination('');
+            }}>Create & edit</button>
+          </div>}
+        </div>
         <div className="pages-list">
           <button
             type="button"
@@ -115,10 +160,26 @@ export default function PagesPanel({
           ))}
         </div>
 
-        <p className="panel-hint" style={{ marginTop: 12 }}>
-          Home is your custom storefront cover. <strong>Shop catalog</strong> is always underneath — category
-          pages show your full product list with filters and ordering.
-        </p>
+        {!creating && <div className="cs-pages">
+          <div className="cs-page-card">
+            <strong>{active?.title || 'Home'}</strong><small>{here}</small>
+            {active && <>
+              <label><input type="checkbox" checked={inMenu} onChange={e=>changePlacement(e.target.checked,inFooter)}/> Header menu</label>
+              <label><input type="checkbox" disabled={!canFooter} checked={inFooter} onChange={e=>changePlacement(inMenu,e.target.checked)}/> Footer links</label>
+              {!canFooter && <small>Classic footer hides page links.</small>}
+            </>}
+            {targets.length>0 && <>
+              <label>Link this page to<select value={target?.href || ''} onChange={e=>setDestination(e.target.value)}>
+                <option value="">Choose a page</option>
+                {targets.map(t=><option key={t.href} value={t.href}>{t.title}</option>)}
+              </select></label>
+              <button type="button" className="cs-page-action" disabled={!target} onClick={()=>{
+                if(target)onAddPage({kind:'link',target:target.href,title:target.title,header:false,footer:false});
+                setDestination('');
+              }}>Add linked button</button>
+            </>}
+          </div>
+        </div>}
       </SidebarSection>
     </div>
   );

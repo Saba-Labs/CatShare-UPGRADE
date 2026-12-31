@@ -51,7 +51,7 @@ interface BuilderSidebarProps {
   onUpdateTheme: (updates: Partial<ThemeSettings>) => void;
   onUpdateWebsiteConfig: (updates: Partial<WebsiteModeConfig>) => void;
   onSelectEditingPage: (pageId: string) => void;
-  onAddPage: () => void;
+  onAddPage: (request:import('./pageStudio').PageRequest) => void;
   onRemovePage: (pageId: string) => void;
   onClearSectionSelection: () => void;
   onAddSiteAnnouncement?: () => void;

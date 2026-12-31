@@ -156,7 +156,8 @@ export default function StorefrontFooter({
   const showStoreInfo = siteSettings.footerShowStoreInfo !== false;
   const showFollow = siteSettings.footerShowFollow !== false;
   const showPoweredBy = siteSettings.footerShowPoweredBy !== false;
-  const signature = siteSettings.footerVariant === 'signature';
+  const styleName = siteSettings.footerVariant || 'classic';
+  const signature = ['signature','market','atelier','journal','boutique'].includes(styleName);
   const columns = siteSettings.footerColumns || [];
   const linkColumns = signature ? columns.map(column => ({
     ...column,
@@ -204,7 +205,7 @@ export default function StorefrontFooter({
 
   const renderMenuLink = (link: { id: string; label: string; href: string }) =>
     previewMode ? (
-      <span className="sf-footer-menu-link sf-footer-menu-link--static">{link.label}</span>
+      <span data-preview-href={link.href} className="sf-footer-menu-link sf-footer-menu-link--static">{link.label}</span>
     ) : (
       <StorefrontLink href={link.href} className="sf-footer-menu-link">
         {link.label}
@@ -296,6 +297,10 @@ export default function StorefrontFooter({
           </div>}
           {showFollow && footerSocials}
         </div>
+        {styleName === 'market' && <div className="cs-directory-shop">
+          {renderMenuLink({ id:'shop', label:'Shop all products', href:'/collections/all' })}
+          {minimumOrderValue > 0 && <small>Minimum order {fmtMin(minimumOrderValue)}</small>}
+        </div>}
         {linkColumnsNav({})}
       </div>
     );
@@ -350,7 +355,7 @@ export default function StorefrontFooter({
 
   return (
     <footer
-      className={`sf-footer ${signature ? 'cs-signature ' : ''}sf-footer--layout-${layout} sf-footer--width-${footerWidth}${
+      className={`sf-footer ${signature ? `cs-signature cs-frame-${styleName} ` : ''}sf-footer--layout-${layout} sf-footer--width-${footerWidth}${
         previewMode ? ' sf-footer--preview' : ''
       }`}
       style={footerStyle}

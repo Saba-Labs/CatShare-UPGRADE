@@ -30,6 +30,7 @@ export default function StorefrontLink({
         className={className}
         style={style}
         role="link"
+        data-preview-href={href}
         aria-disabled="true"
         onClick={(e) => {
           e.preventDefault();

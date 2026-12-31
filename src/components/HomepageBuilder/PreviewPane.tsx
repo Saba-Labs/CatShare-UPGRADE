@@ -9,24 +9,49 @@ import { homepageUsesHeroHeaderOverlay } from '../../utils/immersiveHeaderOverla
 
 interface PreviewPaneProps {
   layout: HomepageLayout;
+  initialPage?: string;
+  onShop?: () => void;
 }
 
 /** Matches HomePageRuntime / live storefront — no extra padding or grid gaps. */
-export default function PreviewPane({ layout }: PreviewPaneProps) {
+export default function PreviewPane({ layout: draft,initialPage='home',onShop }: PreviewPaneProps) {
+  const [pageId,setPageId]=React.useState(initialPage);
+  const pages=draft.websiteConfig?.pages;
+  const active=pages?.custom?.find(p=>p.id===pageId);
+  const layout={...draft,sections:active?.layout.sections ?? pages?.home.sections ?? draft.sections};
+  const frame=React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(()=>{
+    frame.current?.closest('.sites-canvas-area')?.scrollTo(0,0);
+    frame.current?.scrollTo(0,0);
+    frame.current?.querySelector('.preview-content')?.scrollTo(0,0);
+  },[pageId]);
+  const follow=(event:React.MouseEvent)=>{
+    const node=(event.target as HTMLElement).closest('[data-preview-href],a[href]');
+    const href=(node?.getAttribute('data-preview-href') || node?.getAttribute('href') || '').split(/[?#]/)[0].replace(/\/$/,'');
+    if(node?.tagName==='A')preventBuilderLinkNavigation(event);
+    if(!node)return;
+    if(href==='/collections/all'){onShop?.();return}
+    const page=pages?.custom?.find(p=>'/'+p.slug===href);
+    if(page)setPageId(page.id);
+    else if(node.getAttribute('data-preview-href')==='/' || node.getAttribute('href')==='/')setPageId('home');
+  };
   const sections = useMemo(
     () => [...(layout.sections || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [layout.sections]
   );
   const siteSettings = layout.websiteConfig?.siteSettings;
-  const heroHeaderOverlay = homepageUsesHeroHeaderOverlay(siteSettings?.headerVariant, sections);
+  const heroHeaderOverlay = !active && homepageUsesHeroHeaderOverlay(siteSettings?.headerVariant, sections);
   return (
-    <div className="preview-pane">
-      <div className="preview-header">Live Preview</div>
+    <div className="preview-pane" ref={frame}>
+      <div className="preview-header">Live Preview {pages?.custom?.length ? <select aria-label="Preview page" style={{color:'#172539',background:'white',padding:'4px 8px',borderRadius:6}} value={pageId} onChange={e=>setPageId(e.target.value)}>
+        <option value="home">Home</option>
+        {pages.custom.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
+      </select>:null}</div>
       <div
         className={`preview-content preview-content--document${
           heroHeaderOverlay ? ' preview-content--hero-overlay' : ''
         }`}
-        onClickCapture={preventBuilderLinkNavigation}
+        onClickCapture={follow}
         style={{
           color: layout.theme.textColor || '#1f2937',
           background: layout.theme.backgroundColor || '#ffffff',
@@ -37,6 +62,8 @@ export default function PreviewPane({ layout }: PreviewPaneProps) {
           <StorefrontSiteHeader
             siteSettings={siteSettings}
             preview
+            key={pageId}
+            pageSurface={active ? "inner" : "homepage"}
             heroOverlay={heroHeaderOverlay}
           />
         ) : null}

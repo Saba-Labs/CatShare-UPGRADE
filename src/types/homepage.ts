@@ -582,13 +582,13 @@ export interface WebsiteSeoSettings {
 }
 
 /** Visual style of the global storefront footer. */
-export type WebsiteFooterVariant = 'signature' | 'classic' | 'aurora' | 'pulse' | 'clean';
+export type WebsiteFooterVariant = 'boutique' | 'market' | 'atelier' | 'journal' | 'signature' | 'classic' | 'aurora' | 'pulse' | 'clean';
 
 /** Boxed card vs edge-to-edge footer on the page. */
 export type WebsiteFooterWidth = 'boxed' | 'full';
 
 /** Header layout on the storefront (classic bar, centered, floating, immersive, orderform hero). */
-export type WebsiteHeaderVariant = 'signature' | 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
+export type WebsiteHeaderVariant = 'boutique' | 'market' | 'atelier' | 'journal' | 'signature' | 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
 
 export type SiteAnnouncementRotation = 'fade' | 'slide-up' | 'slide-down' | 'slide-left' | 'none';
 

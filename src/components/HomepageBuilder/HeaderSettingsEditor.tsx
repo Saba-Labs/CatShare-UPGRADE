@@ -77,6 +77,16 @@ export default function HeaderSettingsEditor({
         />
       </div>
 
+      <small className="panel-hint">{HEADER_VARIANT_OPTIONS.find(o => o.id === variant)?.description}</small>
+      {['signature','boutique','market'].includes(variant) && <div className="sidebar-field">
+        <label className="panel-label">Shop shortcut
+          <input className="panel-input" placeholder="Leave empty to hide" maxLength={28}
+            value={siteSettings.signatureShopLabel ?? 'Shop all'}
+            onChange={e => patch({signatureShopLabel:e.target.value})} />
+        </label>
+        <StoreLinkPicker websiteConfig={websiteConfig} value={siteSettings.signatureShopHref || '/collections/all'}
+          onChange={href => patch({signatureShopHref:sanitizeHref(href)})} />
+      </div>}
       <HeaderLayoutOptions variant={variant} siteSettings={siteSettings} onPatch={patch} />
 
       <div className="sidebar-panel-divider" />
@@ -316,27 +326,15 @@ function HeaderLayoutOptions({
     );
   }
 
-  if (variant === 'centered' || variant === 'signature') {
+  if (['centered','signature','market','journal','atelier'].includes(variant)) {
     return (
       <>
         <div className="sidebar-panel-divider" />
         <SidebarPanelHeading
-          title={variant === 'signature' ? 'Brand Signature' : 'Centered bar options'}
+          title="Brand layout"
           hint="Showcase your logo at the center — adjust size and how the store name appears."
         />
         <div className="sidebar-field">
-          {variant === 'signature' && <>
-            <label className="panel-label">Desktop shop button
-              <input className="panel-input" placeholder="Shop all" maxLength={28}
-                value={siteSettings.signatureShopLabel ?? 'Shop all'}
-                onChange={e => onPatch({ signatureShopLabel: e.target.value })} />
-            </label>
-            <label className="panel-label">Destination
-              <input className="panel-input" placeholder="/collections/all"
-                value={siteSettings.signatureShopHref ?? '/collections/all'}
-                onChange={e => onPatch({ signatureShopHref: e.target.value })} />
-            </label>
-          </>}
           <label className="panel-label">Logo size</label>
           <SidebarDropdownField
             ariaLabel="Centered header logo size"
