@@ -1,3 +1,5 @@
+import ShopCollection from '../ShopCollection';
+import {useShopDesign,type Design} from '../ShopDesign';
 import {VariantContext,VariantFilters} from '../../../variants/ShopByVariant';
 import { useStockOrder, useItemStock } from '../../Storefront/StoreStock';
 import { useContext,useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
@@ -37,6 +39,7 @@ import {
 import '../website-runtime.css';
 
 interface CollectionPageRuntimeProps {
+  standalone?:boolean;designOverride?:Design;
   products: ProductWithCatalogueData[];
   productsLoading?: boolean;
   columns?: number;
@@ -63,7 +66,7 @@ interface CollectionPageRuntimeProps {
 
 export default function CollectionPageRuntime({
   products,
-  productsLoading = false,
+  productsLoading = false,standalone=false,designOverride,
   columns = 4,
   cardsStyle = 'boxed',
   embedded = false,
@@ -81,6 +84,8 @@ export default function CollectionPageRuntime({
   previewCategoryId,
   onPreviewCategoryChange,
 }: CollectionPageRuntimeProps) {
+  const design=useShopDesign(designOverride);
+  if(design&&standalone&&!builderPreview)embedded=false;
   const { productPath, store } = useWebsiteStore();
   const orderBridge = useWebsiteOrderBridge();
   const location = useLocation();
@@ -219,6 +224,13 @@ export default function CollectionPageRuntime({
 
   const isWaitingForProducts = productsLoading && sortedProducts.length === 0;
 
+  if(design)return <ShopCollection design={design} rows={sortedProducts}
+    title={standalone&&!searchQuery?String(categoryLabel||'All products'):pageTitle}
+    category={selectedCategory} categories={showCategoryFilters?availableCategories:[]}
+    choose={setCategoryFilter} sort={sortBy} onSort={s=>setSortBy(s as typeof sortBy)}
+    showSort={showSort} showPrice={showPrice} showAvailability={showAvailability}
+    loading={isWaitingForProducts} preview={builderPreview} onProduct={onBuilderProductClick}
+    query={searchQuery} standalone={standalone}/>;
   return (
     <main
       className={`website-section-products website-section-products--order-form${embedded ? ' website-section-products--embedded' : ''}`}

@@ -113,7 +113,7 @@ export default function BuilderCategoryPageOverlay({
             <div className="sites-builtin-selection-label" aria-hidden>
               Product catalog
             </div>
-            <CollectionPageRuntime
+            <CollectionPageRuntime standalone designOverride={theme.studio}
               products={products}
               embedded
               columns={settings.columns}

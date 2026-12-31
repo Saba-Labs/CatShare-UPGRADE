@@ -883,7 +883,7 @@ export default function HomepageBuilder({
           <main className={`sites-canvas-area ${viewportClassName}`}>
             <div style={{width:'100%',display:cataloguePreview?'none':'contents'}}>
               <PreviewPane layout={buildDraftLayout()} initialPage={editingPageId}
-                onShop={()=>handleCategoryPreview({id:'all',label:'All products'})} />
+                onProductPreview={handleProductPreview} onShop={()=>handleCategoryPreview({id:'all',label:'All products'})} />
             </div>
             {cataloguePreview}
           </main>

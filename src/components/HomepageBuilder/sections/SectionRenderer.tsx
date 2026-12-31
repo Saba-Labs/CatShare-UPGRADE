@@ -131,6 +131,7 @@ function SectionBody({
 }
 
 import '../studio.css';
+import {ShopDesign} from '../../WebsiteBuilder/ShopDesign';
 export default function SectionRenderer(props:SectionRendererProps){
  const {section,theme}=props;
  const s:Record<string,string>={...theme?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};
@@ -139,6 +140,6 @@ export default function SectionRenderer(props:SectionRendererProps){
   data-cards={s.cards} data-type={s.type} data-button={s.button} data-space={s.space}
   data-motion={s.motion} data-edge={s.edge} data-kind={section.type}
   style={{['--cs-accent' as string]:theme?.primaryColor||'#a33457',['--cs-paper' as string]:theme?.backgroundColor||'#fff'}}>
-  <SectionBody {...props}/>
+  <ShopDesign.Provider value={s}><SectionBody {...props}/></ShopDesign.Provider>
  </div>;
 }

@@ -140,7 +140,7 @@ export default function WebsiteRuntime({
           heroOverlay={heroHeaderOverlay}
         />
         {section === 'collections' ? (
-          <CollectionPageRuntime
+          <CollectionPageRuntime standalone designOverride={homeLayout.theme?.studio}
             products={products}
             productsLoading={productsLoading}
             embedded

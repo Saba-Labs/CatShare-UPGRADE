@@ -1,3 +1,4 @@
+import ShopDesigner from './ShopDesigner';
 import React from 'react';
 import SidebarFrame from './SidebarFrame';
 import ComponentPalette from './ComponentPalette';
@@ -134,12 +135,12 @@ export default function BuilderSidebar({
           !isSiteHeaderSelected &&
           !isSiteAnnouncementSelected &&
           onCloseCategoryPreview ? (
-          <CollectionTemplateQuickPanel
+          <><ShopDesigner theme={theme} update={onUpdateTheme}/><CollectionTemplateQuickPanel
             categoryLabel={previewCategory.label}
             websiteConfig={websiteConfig}
             onUpdateWebsiteConfig={onUpdateWebsiteConfig}
             onBack={onCloseCategoryPreview}
-          />
+          /></>
         ) : selectedSection ? (
           <SectionQuickPanel
             section={selectedSection}
@@ -203,7 +204,7 @@ export default function BuilderSidebar({
             )}
             {activeTab === 'photos' && <MediaLibraryPanel storeId={storeId} />}
             {activeTab === 'theme' && (
-              <ThemePanel theme={theme} onUpdateTheme={onUpdateTheme} />
+              <><ShopDesigner theme={theme} update={onUpdateTheme} openShop={onOpenShopCatalog}/><ThemePanel theme={theme} onUpdateTheme={onUpdateTheme} /></>
             )}
             {activeTab === 'site' && (
               <SiteSettingsPanel

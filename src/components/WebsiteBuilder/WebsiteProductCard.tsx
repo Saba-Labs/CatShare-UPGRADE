@@ -1,3 +1,4 @@
+import {ShopCard,useShopDesign} from './ShopDesign';
 import { useItemStock } from '../Storefront/StoreStock';
 import { type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -35,6 +36,8 @@ export default function WebsiteProductCard({
   const sold = useItemStock(product.id)?.available() === false;
   const img = getWebsiteProductImageUrl(product);
   const orderBridge = useWebsiteOrderBridge();
+  const design=useShopDesign();
+  if(design)return <ShopCard {...{design,product,showPrice,showSubtitle,builderPreview,onBuilderProductClick}}/>;
   const catalogue = orderBridge?.catalogue ?? null;
   const { price, listPrice, showOffer } = getStorefrontPriceAndUnit(
     getCatalogueData(product, store.catalogueId),

@@ -5,5 +5,5 @@ export const looks = [
 ] as const;
 export function studioDefaults(i:number){
  const {hero,categories,cards,type,motion}=looks[i];
- return {hero,categories,cards,type,motion,space:'airy',focus:'right',button:i===0?'pill':i===1?'square':'round'};
+ return {shop:['Playful','Editorial','Luxury'][i],layout:['Gallery','Lookbook','Showcase'][i],desktop:i===2?'3':'4',mobile:'2',ratio:i===0?'Square':'Portrait',fit:'Cover',gap:i===1?'Compact':'Regular',hero,categories,cards,type,motion,space:'airy',focus:'right',button:i===0?'pill':i===1?'square':'round'};
 }

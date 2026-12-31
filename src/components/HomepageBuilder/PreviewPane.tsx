@@ -10,11 +10,12 @@ import { homepageUsesHeroHeaderOverlay } from '../../utils/immersiveHeaderOverla
 interface PreviewPaneProps {
   layout: HomepageLayout;
   initialPage?: string;
+  onProductPreview?:(p:import('../../config/catalogueProductUtils').ProductWithCatalogueData)=>void;
   onShop?: () => void;
 }
 
 /** Matches HomePageRuntime / live storefront — no extra padding or grid gaps. */
-export default function PreviewPane({ layout: draft,initialPage='home',onShop }: PreviewPaneProps) {
+export default function PreviewPane({ layout: draft,initialPage='home',onShop,onProductPreview }: PreviewPaneProps) {
   const [pageId,setPageId]=React.useState(initialPage);
   const pages=draft.websiteConfig?.pages;
   const active=pages?.custom?.find(p=>p.id===pageId);
@@ -77,7 +78,7 @@ export default function PreviewPane({ layout: draft,initialPage='home',onShop }:
             {sections.map((section) => (
               <div key={section.id} style={getBlockRowStyle(section.blockLayout)}>
                 <div style={getBlockInnerStyle(section.blockLayout)}>
-                  <SectionRenderer section={section} theme={layout.theme} editMode={false} builderCanvas />
+                  <SectionRenderer section={section} theme={layout.theme} editMode={false} builderCanvas onProductPreview={onProductPreview} />
                 </div>
               </div>
             ))}

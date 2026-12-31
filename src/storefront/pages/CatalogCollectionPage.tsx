@@ -81,7 +81,7 @@ export default function CatalogCollectionPage({
               </div>
             </div>
           ) : null}
-          <CollectionPageRuntime
+          <CollectionPageRuntime standalone designOverride={homeTheme?.studio}
             products={products}
             productsLoading={productsLoading}
             embedded
