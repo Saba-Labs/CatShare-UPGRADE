@@ -34,15 +34,15 @@
 .sd-shop:is([data-layout=Sidebar],[data-layout=Gallery],[data-layout=Toolbar]) .sd-filter{display:none}
 .sd-shop[data-layout=Toolbar] aside{display:flex;align-items:center;flex-wrap:wrap}
 .sd-shop[data-layout=Toolbar] fieldset{max-width:190px}
-.sd-shop[data-layout=Mosaic] .sd-grid>article:nth-child(9n+1):not(:only-child){grid-column:span 2;grid-row:span 2}
+.sd-shop[data-layout=Mosaic] .sd-grid>.sd-card:nth-child(9n+1):not(:only-child){grid-column:span 2;grid-row:span 2}
 }
-@container (max-width:1050px){.sd-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px}}
+@container (max-width:940px){.sd-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px}}
 @container (max-width:860px){.sd-content aside{display:none}}
 @container (max-width:630px){
 .sd-grid{grid-template-columns:repeat(var(--sd-mobile),minmax(0,1fr));gap:22px 10px}
 .sd-bar{gap:9px;font-size:13px;margin:12px 0}.sd-bar select{max-width:105px}.sd-bar span{flex-basis:100%}
 }
-.sd-card{display:flex;flex-direction:column;--ink:var(--site-primary,#862849);--round:14px;overflow-wrap:anywhere;font:inherit}
+.sd-card{display:flex;flex-direction:column;padding:0;border:none;box-shadow:none;background:transparent;--ink:var(--site-primary,#862849);--round:14px;overflow-wrap:anywhere;font:inherit}
 .sd-photo{aspect-ratio:var(--sd-ratio);position:relative;overflow:hidden;border-radius:var(--round);background:#f5f4f2}
 .sd-photo>.sd-link{display:grid!important;place-items:center;position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .sd-photo>.sd-link:focus-visible{outline-offset:-4px}
@@ -88,3 +88,8 @@
 .sd-shop .sd-fields>div label{width:100%}
 .sd-shop .sd-fields input[type=checkbox]{width:16px;height:16px;vertical-align:middle}
 .sd-shop .sd-dialog .sd-fields>button:last-child{position:sticky;bottom:0}
+.sites-editor-builtin-catalog:has(.sd-shop)>.sites-builtin-selection-label{display:none}
+.sd-wrap .sd-title h2{font-family:inherit;font-weight:600;line-height:1.2;margin:0}
+@container (min-width:941px) and (max-width:1120px){
+.sd-shop:is([data-layout=Sidebar],[data-layout=Gallery]) .sd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

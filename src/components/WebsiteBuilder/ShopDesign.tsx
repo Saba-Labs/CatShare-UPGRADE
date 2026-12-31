@@ -78,7 +78,7 @@ export function ShopCard({product:p,design:d,builderPreview=false,onBuilderProdu
      <output aria-live="polite">{qty}</output><button type="button" aria-label={'Increase '+p.name} onClick={()=>bridge.changeProductQty(p.id,1,rules.step)}>+</button></div>:
     <button type="button" onClick={e=>{e.stopPropagation();bridge.changeProductQty(p.id,1,rules.step)}}>{overlay?'Add to bag':'Add to cart'}</button>}
  </div>;
- return <article className="sd-card" data-style={d.shop} style={{'--sd-ratio':d.ratio==='Square'?'1':d.ratio==='Landscape'?'4/3':'4/5','--sd-fit':d.fit==='Contain'?'contain':'cover'} as CSSProperties}>
+ return <div role="article" className="sd-card" data-style={d.shop} style={{'--sd-ratio':d.ratio==='Square'?'1':d.ratio==='Landscape'?'4/3':'4/5','--sd-fit':d.fit==='Contain'?'contain':'cover'} as CSSProperties}>
   <div className="sd-photo">
    {link(image?<img loading="lazy" decoding="async" src={image} alt={p.name}/>:<ProductImagePlaceholder size={42}/>)}
    {!available?<span className="sd-badge sd-out">Sold out</span>:discounted&&d.badge!=='Hide'?<span className="sd-badge">{d.badge==='Sale'?'Sale':Math.round(100*(1-price/listPrice))+'% off'}</span>:null}
@@ -93,5 +93,5 @@ export function ShopCard({product:p,design:d,builderPreview=false,onBuilderProdu
     {d.shop==='Wholesale'&&!options&&<div className="sd-sub">Minimum {getEffectiveMinimumOrderQuantity(rules.moq,rules.step)} · Step {rules.step}</div>}
     {!overlay&&action}
   </div>
- </article>
+ </div>
 }
