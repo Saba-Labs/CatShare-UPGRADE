@@ -1,3 +1,4 @@
+import {planSession} from '../utils/planSession';
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import { TRIAL_DAYS_UI_FALLBACK } from '../config/freeTierLimits';
@@ -28,6 +29,7 @@ type SubscriptionContextValue = {
   subscription: UserSubscriptionInfo | null;
   /** True while entitlement for the current user is still being resolved. */
   loading: boolean;
+  verificationFailed?: boolean;
   refresh: () => Promise<void>;
 };
 
@@ -133,6 +135,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [subscription, setSubscription] = useState<UserSubscriptionInfo | null>(
     initialEntitlement.subscription
   );
+  const [verificationFailed,setVerificationFailed]=useState(false);
   const [loading, setLoading] = useState(true);
   const activeUserIdRef = useRef<string | null>(getPersistedAuthUserId());
   const refreshInFlightRef = useRef<{ uid: string } | null>(null);
@@ -159,13 +162,14 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 
   const clearSubscriptionCache = useCallback(() => {
+    setVerificationFailed(false);
     lastCheck.current = { uid: '', until: 0 };
     refreshInFlightRef.current = null;
     setEntitlementState(EMPTY_ENTITLEMENT);
     clearCachedEntitlement();
   }, [setEntitlementState]);
 
-  const refresh = useCallback(async (automatic = false) => {
+  const refresh = useCallback(async (automatic = false, eventToken?: string) => {
     const userId = activeUserIdRef.current;
     if (!userId) return;
 
@@ -178,27 +182,37 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const current = () => refreshInFlightRef.current === request && activeUserIdRef.current === userId;
     refreshInFlightRef.current = request;
     setLoading(true);
+    setVerificationFailed(false);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!current() || !session || session.user.id !== userId) return;
-      const accessToken = session.access_token;
+      // Auth events already carry the token. Avoid a nested auth request.
+      let accessToken = eventToken;
+      if (!accessToken) {
+        const {data:{session}}=await planSession(supabase.auth.getSession());
+        if (!current()) return;
+        if (!session || session.user.id !== userId) {
+          setVerificationFailed(true);
+          return;
+        }
+        accessToken=session.access_token;
+      }
       const parsed = accessToken ? await fetchSubscriptionFromServer(accessToken) : null;
       if (!current()) return;
       lastCheck.current = { uid: userId, until: Date.now() + (parsed ? 60000 : 15000) };
       if (parsed) {
         setEntitlementState(parsed);
-        writeCachedEntitlement(session.user.id, parsed);
+        writeCachedEntitlement(userId, parsed);
         return;
       }
 
+      setVerificationFailed(true);
       hydrateFromCache(userId);
     } catch (error) {
       console.debug(
         'Subscription refresh error:',
         error instanceof Error ? error.message : String(error)
       );
-      if (current()) hydrateFromCache(userId);
+      if (current()) { setVerificationFailed(true); hydrateFromCache(userId); }
     } finally {
       if (refreshInFlightRef.current === request) {
         refreshInFlightRef.current = null;
@@ -252,7 +266,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         if (activeUserIdRef.current !== session.user.id) setEntitlementState(EMPTY_ENTITLEMENT);
         activeUserIdRef.current = session.user.id;
         hydrateFromCache(session.user.id);
-        refresh(true).catch(() => setLoading(false));
+        refresh(true, session.access_token).catch(() => setLoading(false));
       }
     });
 
@@ -284,8 +298,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [user?.uid, refresh]);
 
   const value = useMemo(
-    () => ({ isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, refresh: () => refresh(false) }),
-    [isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, refresh]
+    () => ({ isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, verificationFailed, refresh: () => refresh(false) }),
+    [isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, verificationFailed, refresh]
   );
 
   return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;

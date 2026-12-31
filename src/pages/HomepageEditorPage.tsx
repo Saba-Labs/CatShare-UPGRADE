@@ -10,7 +10,7 @@ import { readCachedSellerStore } from '../utils/storePageCache';
 import { getPersistedAuthUserId } from '../utils/authUserId';
 import HomepageBuilder from '../components/HomepageBuilder/HomepageBuilder';
 import { DEFAULT_CHECKOUT_SETTINGS } from '../types/checkoutSettings';
-import { ProFeatureGate } from '../components/ProFeatureGate';
+import { builderAccess } from '../utils/planSession';
 import StoreLayout from './store/components/StoreLayout';
 
 function HomepageBuilderShell({ children }: { children: React.ReactNode }) {
@@ -70,7 +70,14 @@ export default function HomepageEditorPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const { isPro } = useSubscription();
+  const { isPro, loading: checking, verificationFailed, refresh } = useSubscription();
+  const access = builderAccess(isPro, checking, !!verificationFailed);
+  const [slow,setSlow]=useState(false);
+  useEffect(()=>{
+    if(access!=='checking'){setSlow(false);return}
+    const timer=window.setTimeout(()=>setSlow(true),20000);
+    return ()=>window.clearTimeout(timer);
+  },[access]);
   const [store, setStore] = useState<Store | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -230,20 +237,31 @@ export default function HomepageEditorPage() {
     );
   }
 
-  if (!isPro) {
+  if (access !== 'editor') {
+    const waiting = access === 'checking' && !slow;
+    const locked = access === 'locked';
     return (
       <HomepageBuilderShell>
         <div className="flex flex-1 flex-col px-6 py-8">
-          <button
-            type="button"
-            onClick={() => navigate('/store')}
-            className="self-start mb-6 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
-          >
+          <button type="button" onClick={() => navigate('/store')}
+            className="self-start mb-6 text-sm font-medium text-blue-600 dark:text-blue-400">
             ← Back to Store
           </button>
-          <ProFeatureGate featureName="Homepage Builder" locked>
-            <div className="min-h-[400px]" />
-          </ProFeatureGate>
+          <section className="m-auto w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm dark:bg-gray-900">
+            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Homepage Builder</h1>
+            <p role="status" className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+              {waiting ? 'Checking your plan…' : locked ? 'Homepage Builder is included with CatShare Pro.' :
+               'We couldn’t verify your plan. Check your connection and try again. Your saved homepage is unchanged.'}
+            </p>
+            {waiting ? <div className="mx-auto mt-5 h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" aria-hidden/> :
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <button type="button" className="rounded-xl bg-blue-600 px-4 py-2 text-white"
+                  onClick={()=>checking ? window.location.reload() : void refresh()}>
+                  {locked ? 'Recheck plan' : checking ? 'Reload builder' : 'Try again'}
+                </button>
+                {locked && <button type="button" className="rounded-xl px-4 py-2 text-blue-600" onClick={()=>navigate('/settings/pro')}>View Pro plan</button>}
+              </div>}
+          </section>
         </div>
       </HomepageBuilderShell>
     );
