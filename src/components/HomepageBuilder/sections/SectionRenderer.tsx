@@ -1,3 +1,6 @@
+import EssentialPage from '../EssentialPage';
+import {isStorePage} from '../storePages';
+import {ShopTiles} from '../../../variants/ShopByVariant';
 import React from 'react';
 import type { ProductWithCatalogueData } from '../../../config/catalogueProductUtils';
 import { HomepageSection, ThemeSettings } from '../../../types/homepage';
@@ -40,7 +43,7 @@ interface SectionRendererProps {
   onCategoryPreview?: (category: { id: string; label: string }) => void;
 }
 
-export default function SectionRenderer({
+function SectionBody({
   section,
   blockHeightPx,
   theme,
@@ -78,6 +81,7 @@ export default function SectionRenderer({
     case 'featured-products':
       return <FeaturedProductsSectionView {...commonProps} section={section as any} />;
     case 'category-showcase':
+      if(section.content.variantShowcase)return <ShopTiles facet={section.content.variantShowcase} preview={editMode||builderCanvas}/>;
       return <CategoryShowcaseSectionView {...commonProps} section={section as any} />;
     case 'product-grid':
       return <ProductGridSectionView {...commonProps} section={section as any} />;
@@ -126,4 +130,23 @@ export default function SectionRenderer({
         </div>
       );
   }
+}
+
+import '../studio.css';
+import {ShopDesign} from '../../WebsiteBuilder/ShopDesign';
+export default function SectionRenderer(props:SectionRendererProps){
+ const {section,theme}=props;
+ if(section.type==='faq'){
+   const kind=(section.settings as {essential?:string}).essential;
+   if(kind && isStorePage(kind))return <EssentialPage key={section.id} section={section} kind={kind} accent={theme?.primaryColor}
+     editing={props.editMode} preview={props.builderCanvas} update={props.onUpdateSection}/>;
+ }
+ const s:Record<string,string>={...theme?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};
+ if(!Object.keys(s).length||['freeform','footer','divider'].includes(section.type))return <SectionBody {...props}/>;
+ return <div className="cs-design" data-hero={s.hero} data-focus={s.focus} data-categories={s.categories}
+  data-cards={s.cards} data-type={s.type} data-button={s.button} data-space={s.space}
+  data-motion={s.motion} data-edge={s.edge} data-kind={section.type}
+  style={{['--cs-accent' as string]:theme?.primaryColor||'#a33457',['--cs-paper' as string]:theme?.backgroundColor||'#fff'}}>
+  <ShopDesign.Provider value={s}><SectionBody {...props}/></ShopDesign.Provider>
+ </div>;
 }

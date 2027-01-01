@@ -1,3 +1,5 @@
+import {BlockStudio} from './StudioControls';
+import VariantEditor from '../../variants/VariantEditor';
 import { HomepageSection, WebsiteModeConfig } from '../../types/homepage';
 import { SECTION_TYPE_LABELS } from '../../config/homepageBuilderConfig';
 import TextSectionEditor from './editors/TextSectionEditor';
@@ -57,7 +59,7 @@ export default function SectionQuickPanel({
   onBack,
 }: SectionQuickPanelProps) {
   const SectionIcon = SECTION_ICONS[section.type];
-  const sectionTitle = SECTION_TYPE_LABELS[section.type] || 'Section';
+  const sectionTitle = section.type==='category-showcase'&&section.content.variantShowcase?'Shop by Variant':SECTION_TYPE_LABELS[section.type] || 'Section';
   const bannerClickableArea = section.type === 'banner' ? section.settings.clickableArea || 'button' : 'button';
   const showButtonStyles = section.type !== 'banner' || bannerClickableArea === 'button';
 
@@ -93,6 +95,7 @@ export default function SectionQuickPanel({
         </SidebarSection>
       )}
 
+      {section.type!=="footer" && section.type!=="freeform" && <BlockStudio section={section} update={onUpdate}/>}
       {section.type !== 'footer' && section.type !== 'freeform' && sectionHasStyleControls(section.type) && (
         <SidebarSection title="Style" icon={<FiDroplet />} description="Spacing, colors & layout">
           <SectionStyleControls section={section} onUpdate={onUpdate} />
@@ -145,7 +148,8 @@ export default function SectionQuickPanel({
           <FeaturedProductsEditor section={section as any} onUpdate={onUpdate} />
         )}
         {section.type === 'category-showcase' && (
-          <CategoryShowcaseEditor
+          section.content.variantShowcase?<VariantEditor items={[section.content.variantShowcase]} storeId={storeId}
+            save={([f])=>onUpdate({content:{...section.content,variantShowcase:f},settings:{...section.settings,title:f.title}})}/>:<CategoryShowcaseEditor
             section={section as any}
             storeId={storeId}
             websiteConfig={websiteConfig}

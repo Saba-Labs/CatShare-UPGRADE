@@ -1,5 +1,6 @@
+import {planSession} from '../utils/planSession';
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { supabase, getSupabaseAccessToken } from '../supabaseClient';
+import { supabase } from '../supabaseClient';
 import { TRIAL_DAYS_UI_FALLBACK } from '../config/freeTierLimits';
 import { useAuth } from './AuthContext';
 import { getPersistedAuthUserId } from '../utils/authUserId';
@@ -28,6 +29,7 @@ type SubscriptionContextValue = {
   subscription: UserSubscriptionInfo | null;
   /** True while entitlement for the current user is still being resolved. */
   loading: boolean;
+  verificationFailed?: boolean;
   refresh: () => Promise<void>;
 };
 
@@ -75,10 +77,6 @@ function parseSubscriptionResponse(json: unknown): CachedEntitlement | null {
     trialDays: nextTrialDays,
     subscription: nextSubscription,
   });
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 async function fetchSubscriptionFromServer(accessToken: string): Promise<CachedEntitlement | null> {
@@ -137,9 +135,11 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [subscription, setSubscription] = useState<UserSubscriptionInfo | null>(
     initialEntitlement.subscription
   );
+  const [verificationFailed,setVerificationFailed]=useState(false);
   const [loading, setLoading] = useState(true);
   const activeUserIdRef = useRef<string | null>(getPersistedAuthUserId());
-  const refreshInFlightRef = useRef(false);
+  const refreshInFlightRef = useRef<{ uid: string } | null>(null);
+  const lastCheck = useRef({ uid: '', until: 0 });
 
   const setEntitlementState = useCallback((entitlement: CachedEntitlement) => {
     const normalized = normalizeCachedEntitlement(entitlement);
@@ -162,67 +162,62 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 
   const clearSubscriptionCache = useCallback(() => {
+    setVerificationFailed(false);
+    lastCheck.current = { uid: '', until: 0 };
+    refreshInFlightRef.current = null;
     setEntitlementState(EMPTY_ENTITLEMENT);
     clearCachedEntitlement();
   }, [setEntitlementState]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (automatic = false, eventToken?: string) => {
     const userId = activeUserIdRef.current;
     if (!userId) return;
 
-    if (refreshInFlightRef.current) return;
-    refreshInFlightRef.current = true;
+    if (refreshInFlightRef.current?.uid === userId) return;
+    if (automatic && lastCheck.current.uid === userId && Date.now() < lastCheck.current.until) {
+      setLoading(false);
+      return;
+    }
+    const request = { uid: userId };
+    const current = () => refreshInFlightRef.current === request && activeUserIdRef.current === userId;
+    refreshInFlightRef.current = request;
     setLoading(true);
+    setVerificationFailed(false);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
-        hydrateFromCache(userId);
-        return;
-      }
-
-      let accessToken: string | null = null;
-      for (let attempt = 0; attempt < 5; attempt += 1) {
-        try {
-          accessToken = await getSupabaseAccessToken();
-        } catch (err) {
-          console.debug(
-            'Failed to get access token:',
-            err instanceof Error ? err.message : String(err)
-          );
-        }
-        if (accessToken) break;
-        await sleep(300 * (attempt + 1));
-      }
-
+      // Auth events already carry the token. Avoid a nested auth request.
+      let accessToken = eventToken;
       if (!accessToken) {
-        hydrateFromCache(userId);
-        return;
+        const {data:{session}}=await planSession(supabase.auth.getSession());
+        if (!current()) return;
+        if (!session || session.user.id !== userId) {
+          setVerificationFailed(true);
+          return;
+        }
+        accessToken=session.access_token;
       }
-
-      let parsed: CachedEntitlement | null = null;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        parsed = await fetchSubscriptionFromServer(accessToken);
-        if (parsed) break;
-        if (attempt < 2) await sleep(400 * (attempt + 1));
-      }
-
+      const parsed = accessToken ? await fetchSubscriptionFromServer(accessToken) : null;
+      if (!current()) return;
+      lastCheck.current = { uid: userId, until: Date.now() + (parsed ? 60000 : 15000) };
       if (parsed) {
         setEntitlementState(parsed);
-        writeCachedEntitlement(session.user.id, parsed);
+        writeCachedEntitlement(userId, parsed);
         return;
       }
 
+      setVerificationFailed(true);
       hydrateFromCache(userId);
     } catch (error) {
       console.debug(
         'Subscription refresh error:',
         error instanceof Error ? error.message : String(error)
       );
-      hydrateFromCache(userId);
+      if (current()) { setVerificationFailed(true); hydrateFromCache(userId); }
     } finally {
-      setLoading(false);
-      refreshInFlightRef.current = false;
+      if (refreshInFlightRef.current === request) {
+        refreshInFlightRef.current = null;
+        setLoading(false);
+      }
     }
   }, [hydrateFromCache, setEntitlementState]);
 
@@ -244,9 +239,10 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
+    if (activeUserIdRef.current !== user.uid) setEntitlementState(EMPTY_ENTITLEMENT);
     activeUserIdRef.current = user.uid;
     hydrateFromCache(user.uid);
-    refresh().catch(() => setLoading(false));
+    refresh(true).catch(() => setLoading(false));
   }, [user?.uid, authLoading, refresh, clearSubscriptionCache, hydrateFromCache]);
 
   useEffect(() => {
@@ -267,9 +263,10 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
         session?.user &&
         (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'USER_UPDATED')
       ) {
+        if (activeUserIdRef.current !== session.user.id) setEntitlementState(EMPTY_ENTITLEMENT);
         activeUserIdRef.current = session.user.id;
         hydrateFromCache(session.user.id);
-        refresh().catch(() => setLoading(false));
+        refresh(true, session.access_token).catch(() => setLoading(false));
       }
     });
 
@@ -286,7 +283,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (document.visibilityState !== 'visible') return;
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
-        refresh().catch(() => undefined);
+        refresh(true).catch(() => undefined);
       }, 800);
     };
 
@@ -301,8 +298,8 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [user?.uid, refresh]);
 
   const value = useMemo(
-    () => ({ isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, refresh }),
-    [isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, refresh]
+    () => ({ isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, verificationFailed, refresh: () => refresh(false) }),
+    [isPro, isPaidPro, isTrialActive, trialEndsAt, trialDays, subscription, loading, verificationFailed, refresh]
   );
 
   return <SubscriptionContext.Provider value={value}>{children}</SubscriptionContext.Provider>;

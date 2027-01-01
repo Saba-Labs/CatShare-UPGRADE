@@ -1,3 +1,4 @@
+import LibraryPicker from "../variants/LibraryPicker";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -54,7 +55,9 @@ export default function ProductVariantsEditor({
     const g = groups[groupIndex];
     if (!g) return;
     const options = g.options.filter((_, i) => i !== optionIndex);
-    updateGroup(groupIndex, { options: options.length > 0 ? options : [""] });
+    if (!options.length && g.libraryId) {
+      onChange(groups.filter((_,i)=>i!==groupIndex)); setCurrentIndex(0);
+    } else updateGroup(groupIndex, { options: options.length > 0 ? options : [""], libraryValues:g.libraryValues?.filter(l=>options.includes(l.value)) });
     setConfirmDelete(null);
   };
 
@@ -92,6 +95,7 @@ export default function ProductVariantsEditor({
 
   return (
     <div className={rootClass}>
+      <LibraryPicker groups={groups} apply={next=>{onChange(next);setCurrentIndex(next.length-1)}}/>
       {hasGroups && (
         <div className="pve-tabs-wrapper">
           <div className="pve-tabs-scroll">
@@ -134,7 +138,7 @@ export default function ProductVariantsEditor({
           <svg className="w-8 h-8 mx-auto mb-2 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
-          Add variant group
+          Add product-specific group
         </motion.button>
       )}
 
@@ -162,6 +166,7 @@ export default function ProductVariantsEditor({
                       type="text"
                       className="pve-input pve-input--group-name"
                       placeholder="e.g. Size or Colour"
+                      readOnly={!!currentGroup.libraryId}
                       value={currentGroup.name}
                       onChange={(e) => updateGroup(currentIndex, { name: e.target.value })}
                       maxLength={48}
@@ -200,6 +205,7 @@ export default function ProductVariantsEditor({
                           type="text"
                           className="pve-input pve-input--option"
                           placeholder={oi === 0 ? "e.g. Small" : "Another option"}
+                          readOnly={!!currentGroup.libraryValues?.some(l=>l.value===opt)}
                           value={opt}
                           onChange={(e) => updateOption(currentIndex, oi, e.target.value)}
                           maxLength={64}
@@ -222,7 +228,8 @@ export default function ProductVariantsEditor({
                   ))}
                 </AnimatePresence>
               </div>
-              {currentGroup.options.length < MAX_VARIANT_OPTIONS_PER_GROUP && (
+              {currentGroup.libraryId && <p className="text-xs text-slate-500 py-2">Linked group · Use the library to add shared values. Remove an option here to deselect it for this product only.</p>}
+              {currentGroup.libraryMode!=='shared' && currentGroup.options.length < MAX_VARIANT_OPTIONS_PER_GROUP && (
                 <motion.button
                   type="button"
                   className="pve-add-option"

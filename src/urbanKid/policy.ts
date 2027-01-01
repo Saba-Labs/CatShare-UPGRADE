@@ -1,6 +1,6 @@
 // Storefront routing hints only. The database verifies the store-owner pair
 // for editing and checks publication independently for public requests.
-const stores = new Set(['55dfa764-bcf8-4a46-bcf3-a2a050ad7b65', '62def850-8b0b-482c-8f42-65a7134dbcda']);
+const stores = new Set(['55dfa764-bcf8-4a46-bcf3-a2a050ad7b65']);
 export function isBrandStore(id?: string) {
   return !!id && stores.has(id);
 }

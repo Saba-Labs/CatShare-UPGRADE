@@ -11,6 +11,11 @@
   },
   "rewrites": [
     {
+      "source": "/demo",
+      "has": [{ "type": "host", "value": "(my[.]catshare[.]app|catshare[.]app|www[.]catshare[.]app|[a-z0-9-]+[.]vercel[.]app)" }],
+      "destination": "/demo.html"
+    },
+    {
       "source": "/api/integrations",
       "destination": "/api/integrations-api"
     },

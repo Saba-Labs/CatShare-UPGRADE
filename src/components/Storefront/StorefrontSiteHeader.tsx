@@ -17,6 +17,7 @@ import {
   resolveSiteAnnouncementRotationInterval,
 } from '../../utils/siteAnnouncementMessages';
 import './storefront-site-header.css';
+import './signature.css';
 
 const DEFAULT_NAV: WebsiteNavItem[] = [{ id: 'home', label: 'Home', href: '/' }];
 
@@ -273,7 +274,16 @@ export default function StorefrontSiteHeader({
     [siteSettings, layout]
   );
 
-  const headerClassName = `storefront-site-header storefront-site-header--layout-${layout}${
+  const styleName = siteSettings.headerVariant || 'classic';
+  const signature = ['signature','market','atelier','journal','boutique'].includes(styleName);
+  const shopLabel = (siteSettings.signatureShopLabel ?? 'Shop all').trim();
+  const destination = siteSettings.signatureShopHref?.trim() || '/collections/all';
+  const shortcut = ['signature','boutique','market'].includes(styleName) && shopLabel ? {
+    id: 'signature-shop',
+    label: shopLabel,
+    href: /^(?:https?:\/\/|\/(?!\/)|#)/i.test(destination) ? destination : '/collections/all',
+  } : null;
+  const headerClassName = `storefront-site-header ${signature ? `cs-signature cs-frame-${styleName} ` : ''}storefront-site-header--layout-${layout}${
     headerScrolled ? ' is-scrolled' : ''
   }${livePinned ? ' storefront-site-header--pinned-live' : ''}${
     preview ? ' storefront-site-header--preview' : ''
@@ -311,7 +321,7 @@ export default function StorefrontSiteHeader({
   const renderNavLink = (item: WebsiteNavItem, className: string, onNavigate?: () => void) => {
     if (preview) {
       return (
-        <span key={item.id} className={className}>
+        <span key={item.id} className={className} data-preview-href={item.href}>
           {item.label}
         </span>
       );
@@ -442,6 +452,7 @@ export default function StorefrontSiteHeader({
 
   const renderDesktopNavAndSearch = () => {
     const searchProps = {
+      showCart:siteSettings.headerShowCart,
       preview,
       onProductPreview,
       onCategoryPreview,
@@ -497,6 +508,7 @@ export default function StorefrontSiteHeader({
           </button>
         </div>
         <nav className="storefront-nav-drawer__nav" aria-label="Main">
+          {shortcut && renderNavLink(shortcut, 'storefront-nav-drawer__link', closeMenu)}
           {navItems.map((item) =>
             (item.children || []).length > 0 ? (
               <div key={item.id} className="storefront-nav-drawer__group">
@@ -518,6 +530,7 @@ export default function StorefrontSiteHeader({
                           key={child.id}
                           type="button"
                           className="storefront-nav-drawer__sublink"
+                          data-preview-href={child.href}
                           onClick={closeMenu}
                         >
                           {child.label}
@@ -534,6 +547,7 @@ export default function StorefrontSiteHeader({
                 key={item.id}
                 type="button"
                 className="storefront-nav-drawer__link"
+                data-preview-href={item.href}
                 onClick={closeMenu}
               >
                 {item.label}
@@ -599,10 +613,11 @@ export default function StorefrontSiteHeader({
     return (
       <>
         {renderMenuButton()}
+        {shortcut && renderNavLink(shortcut, 'cs-shop-link')}
         {preview ? (
-          <span className="storefront-site-header__brand">{brandContent}</span>
+          <span className="storefront-site-header__brand" data-preview-href="/">{brandContent}</span>
         ) : (
-          <Link to={basePath || '/'} className="storefront-site-header__brand" onClick={closeMenu}>
+          <Link to={basePath || '/'} className="storefront-site-header__brand" aria-label={brandName} onClick={closeMenu}>
             {brandContent}
           </Link>
         )}

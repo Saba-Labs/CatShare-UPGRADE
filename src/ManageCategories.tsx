@@ -1,3 +1,7 @@
+import {useCategoryCovers} from './hooks/useCategoryCovers';
+import {changeCover,coverFor} from './utils/categoryCovers';
+import {uploadProductImageToR2} from './services/r2Upload';
+import {useSubscription} from './context/SubscriptionContext';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -67,6 +71,14 @@ export default function ManageCategories() {
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [categoryImages, setCategoryImages] = useState<Record<string, string>>({});
+  const {isPro,loading:planLoading}=useSubscription();
+  const preference=user?.uid?localStorage.getItem('offlineSyncChoice::'+user.uid):null;
+  const syncPhotos=!!user?.uid&&isPro&&(!preference||preference==='sync');
+  const [working,setWorking]=useState(false);
+  const [photoError,setPhotoError]=useState('');
+  const photos=useCategoryCovers(syncPhotos?user?.uid:undefined,!!form||deleteConfirm!==null);
+  const cover=(cat:string)=>syncPhotos?coverFor(photos.covers,cat):categoryImages[cat];
+  const oldPhoto=form?.mode==='edit'?categoryImages[categories[form.index]]:undefined;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -113,13 +125,13 @@ export default function ManageCategories() {
   }, [user?.uid]);
 
   useEffect(() => {
-    if (!form) return;
+    if (!form||working) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeForm();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [form]);
+  }, [form,working]);
 
   const save = (list: string[]) => {
     setCategories(list);
@@ -143,58 +155,85 @@ export default function ManageCategories() {
   };
 
   const openAdd = () => {
-    setDraftName('');
+    setPhotoError('');setDraftName('');
     setDraftImage(null);
     setForm({ mode: 'add' });
   };
 
   const openEdit = (index: number) => {
     const cat = categories[index];
-    setDraftName(cat);
-    setDraftImage(categoryImages[cat] ?? null);
+    setPhotoError('');setDraftName(cat);
+    setDraftImage(cover(cat) ?? null);
     setForm({ mode: 'edit', index });
   };
 
-  const closeForm = () => setForm(null);
+  const closeForm = () => {if(!working)setForm(null)};
 
   const trimmedName = draftName.trim();
   const isDuplicate =
     trimmedName !== '' &&
     categories.some((c, i) => c === trimmedName && !(form?.mode === 'edit' && form.index === i));
-  const canSave = trimmedName !== '' && !isDuplicate;
+  const canSave = !working&&!planLoading&&trimmedName !== '' && !isDuplicate;
 
   const handleDraftFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file||working) return;
+    setWorking(true);setPhotoError('');
     try {
       setDraftImage(await resizeImageToDataUrl(file, 480));
     } catch (err) {
-      console.warn('⚠️ Failed to load category image:', err);
-    }
+      setPhotoError('Unable to read photo. Choose another image.');
+    }finally{setWorking(false)}
   };
 
-  const saveForm = () => {
+  async function saveCover(before:string,after:string,image:string|null){
+    if(!syncPhotos){
+      const next={...categoryImages};
+      delete next[before];
+      if(image&&after)next[after]=image;
+      saveCategoryImages(next);
+      return;
+    }
+    const previous=coverFor(photos.cloud,before);
+    if(!image&&!cover(before)&&!previous&&!cover(after)){
+      if(before&&before!==after&&!photos.ready)throw Error('Sync photos before renaming or deleting this category.');
+      return;
+    }
+    if(before===after&&previous===image)return;
+    if(!photos.ready)throw Error('Photos are still loading. Close and reopen the category after syncing.');
+    let url=image;
+    if(image?.startsWith('data:')){
+      const result=await uploadProductImageToR2({productId:'category_'+crypto.randomUUID(),dataUrl:image});
+      url=result.url;
+      setDraftImage(url);
+    }
+    if(url&&!url.startsWith('https://'))throw Error('Invalid photo URL. Choose another photo.');
+    await photos.write(changeCover(photos.cloud,before,after,url));
+    // Leave legacy copies intact. A different browser may have a different photo.
+  }
+
+  const saveForm = async () => {
     if (!form || !canSave) return;
 
+    setWorking(true);setPhotoError('');
+    try{await saveCover(form.mode==='edit'?categories[form.index]:'',trimmedName,draftImage)}
+    catch(e){setPhotoError((e as Error).message);return}
+    finally{setWorking(false)}
     if (form.mode === 'add') {
       save([...categories, trimmedName]);
       logCategoryManaged('added', trimmedName);
-      if (draftImage) saveCategoryImages({ ...categoryImages, [trimmedName]: draftImage });
+
       closeForm();
       return;
     }
 
     const oldName = categories[form.index];
+    if(oldName===trimmedName){setForm(null);return}
     const list = [...categories];
     list[form.index] = trimmedName;
     save(list);
     logCategoryManaged('edited', trimmedName);
-
-    const nextImages = { ...categoryImages };
-    delete nextImages[oldName];
-    if (draftImage) nextImages[trimmedName] = draftImage;
-    saveCategoryImages(nextImages);
 
     if (oldName !== trimmedName && user?.uid) {
       const updatedProducts = products.map((p) => ({
@@ -209,17 +248,16 @@ export default function ManageCategories() {
     closeForm();
   };
 
-  const remove = (i: number) => {
+  const remove = async (i: number) => {
     const removedCat = categories[i];
+    setWorking(true);setPhotoError('');
+    try{await saveCover(removedCat,'',null)}
+    catch(e){setPhotoError((e as Error).message);return}
+    finally{setWorking(false)}
+    setDeleteConfirm(null);
     const list = categories.filter((_, idx) => idx !== i);
     save(list);
     logCategoryManaged('deleted', removedCat);
-
-    if (categoryImages[removedCat]) {
-      const next = { ...categoryImages };
-      delete next[removedCat];
-      saveCategoryImages(next);
-    }
 
     if (user?.uid) {
       const updatedProducts = products.map((p) => ({
@@ -289,7 +327,7 @@ export default function ManageCategories() {
         </div>
         <button
           type="button"
-          onClick={openAdd}
+          disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={openAdd}
           className="bg-[#18243a] hover:bg-[#223357] text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2"
         >
           <FiPlus size={18} />
@@ -319,13 +357,14 @@ export default function ManageCategories() {
 
       <div className="flex-1 overflow-auto">
         <div className="w-full max-w-[1200px] mx-auto px-4 py-5 lg:px-8 lg:py-8">
+          {photos.error&&<p role="alert">{photos.error} <button className="text-blue-600" onClick={photos.retry}>Retry</button></p>}
           <div className="flex items-center justify-between gap-3 mb-4">
             <p className="text-sm font-medium text-gray-600 lg:text-[#78869a] lg:text-xs lg:uppercase lg:tracking-[.1em] lg:font-bold">
               {categories.length > 0 && `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`}
             </p>
             <button
               type="button"
-              onClick={openAdd}
+              disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={openAdd}
               className="lg:hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
             >
               <FiPlus size={18} />
@@ -340,7 +379,7 @@ export default function ManageCategories() {
               <p className="text-gray-500 text-sm mb-5">Create categories to organise your products</p>
               <button
                 type="button"
-                onClick={openAdd}
+                disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={openAdd}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors inline-flex items-center gap-2"
               >
                 <FiPlus size={18} />
@@ -354,7 +393,7 @@ export default function ManageCategories() {
                   <div ref={provided.innerRef} {...provided.droppableProps} className="space-y-3">
                     {categories.map((cat, i) => {
                       const count = countProducts(cat);
-                      const hasPhoto = Boolean(categoryImages[cat]);
+                      const hasPhoto = Boolean(cover(cat));
                       return (
                         <Draggable key={cat} draggableId={cat} index={i}>
                           {(provided, snapshot) => (
@@ -376,14 +415,14 @@ export default function ManageCategories() {
                               </span>
                               <button
                                 type="button"
-                                onClick={() => openEdit(i)}
+                                disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={() => openEdit(i)}
                                 className="relative w-14 h-14 lg:w-16 lg:h-16 shrink-0 rounded-xl overflow-hidden border border-black/5 shadow-sm"
                                 style={hasPhoto ? undefined : initialTileStyle(cat)}
                                 title="Edit category and photo"
                                 aria-label={`Edit ${cat}`}
                               >
                                 {hasPhoto ? (
-                                  <img src={categoryImages[cat]} alt="" className="w-full h-full object-cover" />
+                                  <img src={cover(cat)} alt="" className="w-full h-full object-cover" />
                                 ) : (
                                   <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-white">
                                     {cat.charAt(0).toUpperCase()}
@@ -399,13 +438,13 @@ export default function ManageCategories() {
                                 <span className="block text-xs text-gray-500 mt-0.5">
                                   {count} {count === 1 ? 'product' : 'products'}
                                   {' · '}
-                                  {hasPhoto ? 'Photo added' : 'No photo'}
+                                  {hasPhoto ? syncPhotos && !coverFor(photos.cloud,cat) ? 'Device photo · Edit to sync' : 'Photo added' : 'No photo'}
                                 </span>
                               </button>
                               <div className="flex gap-1.5 shrink-0">
                                 <button
                                   type="button"
-                                  onClick={() => openEdit(i)}
+                                  disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={() => openEdit(i)}
                                   className="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
                                   title="Edit category"
                                   aria-label={`Edit ${cat}`}
@@ -414,7 +453,7 @@ export default function ManageCategories() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setDeleteConfirm(i)}
+                                  disabled={planLoading||(syncPhotos&&!photos.ready&&!photos.error)} onClick={() => {setPhotoError('');setDeleteConfirm(i)}}
                                   className="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition-colors"
                                   title="Delete category"
                                   aria-label={`Delete ${cat}`}
@@ -464,7 +503,7 @@ export default function ManageCategories() {
               </button>
             </div>
 
-            <div className="p-6 space-y-6">
+            <fieldset disabled={working} className="p-6 space-y-6 min-w-0">
               <div className="flex items-center gap-5">
                 <button
                   type="button"
@@ -487,7 +526,7 @@ export default function ManageCategories() {
                 <div className="flex-1 min-w-0 space-y-2">
                   <p className="text-sm font-semibold text-gray-900">Category photo</p>
                   <p className="text-xs text-gray-500 leading-relaxed">
-                    Shown on the category card. Images are resized automatically.
+                    {syncPhotos?'Save to sync this cover across devices.':'Saved on this device.'}
                   </p>
                   <div className="flex gap-4 text-xs font-medium pt-1">
                     <button
@@ -497,6 +536,7 @@ export default function ManageCategories() {
                     >
                       {draftImage ? 'Replace photo' : 'Upload photo'}
                     </button>
+                    {syncPhotos&&oldPhoto&&oldPhoto!==draftImage&&<button type="button" className="text-blue-600" onClick={()=>setDraftImage(oldPhoto)}>Use device photo</button>}
                     {draftImage && (
                       <button
                         type="button"
@@ -529,8 +569,8 @@ export default function ManageCategories() {
                   <p className="mt-1.5 text-xs text-red-600">A category with this name already exists.</p>
                 )}
               </div>
-            </div>
-
+              {photoError&&<p role="alert" className="text-sm text-red-600">{photoError}</p>}
+            </fieldset>
             <div className="flex justify-end gap-3 px-6 py-4 bg-gray-50 border-t border-gray-200">
               <button
                 type="button"
@@ -545,7 +585,7 @@ export default function ManageCategories() {
                 disabled={!canSave}
                 className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium text-sm transition-colors"
               >
-                {formIsEdit ? 'Save changes' : 'Create category'}
+                {working?'Please wait…':formIsEdit ? 'Save changes' : 'Create category'}
               </button>
             </div>
           </div>
@@ -562,20 +602,18 @@ export default function ManageCategories() {
             <p className="text-gray-600 text-sm mb-6">
               Are you sure you want to delete "<strong>{categories[deleteConfirm]}</strong>"? This action cannot be undone.
             </p>
+            {photoError&&<p role="alert" className="text-sm text-red-600">{photoError}</p>}
             <div className="flex gap-3 justify-end">
               <button
                 type="button"
-                onClick={() => setDeleteConfirm(null)}
+                disabled={working} onClick={() => setDeleteConfirm(null)}
                 className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium text-sm transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  remove(deleteConfirm);
-                  setDeleteConfirm(null);
-                }}
+                disabled={working||planLoading} onClick={() => void remove(deleteConfirm)}
                 className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium text-sm transition-colors"
               >
                 Delete

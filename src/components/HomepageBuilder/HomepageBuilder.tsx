@@ -1,3 +1,10 @@
+import {footerShowsLinkColumns} from '../../config/footerVariants';
+import {isStorePage, linkStorePage} from './storePages';
+import {organizePageMenus, upgradeSavedEssentials, brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
+import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
+import { publishedCovers } from '../../utils/categoryCovers';
+import { protectedSave } from '../../services/recovery';
+import { deltaEnabled } from '../../services/catalogueTransport';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import { useToast } from '../../context/ToastContext';
@@ -5,14 +12,13 @@ import { useAuth } from '../../context/AuthContext';
 import { useHomepageBuilder } from '../../hooks/useHomepageBuilder';
 import type { FreeformElementType, FreeformSection } from '../../types/homepage';
 import { createFreeformElement } from '../../utils/freeformElements';
-import { useHomepageAutosave } from '../../hooks/useHomepageAutosave';
+
 import { useResponsiveBuilder } from '../../hooks/useResponsiveBuilder';
 import {
-  getHomepageConfig,
+  loadEditorConfig,
   createHomepageConfig,
   ensureHomepageConfig,
-  updateHomepageLayout,
-  publishHomepageConfig,
+  commitEditorLayout,
   USE_LOCAL_HOMEPAGE_STORE,
 } from '../../services/homepageService';
 import { isPersistedHomepageConfigId } from '../../utils/homepageConfigId';
@@ -89,9 +95,12 @@ export default function HomepageBuilder({
   const { showToast } = useToast();
   const { user } = useAuth();
   const { state, actions } = useHomepageBuilder();
+  const covers = useCategoryCovers(user?.uid === sellerUserId ? sellerUserId : undefined);
+  const [coverIds,setCoverIds] = useState<string[] | null>(null);
   const responsiveState = useResponsiveBuilder();
   const [config, setConfig] = useState<HomepageConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [shopOpen, setShopOpen] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('insert');
   const [editingPageId, setEditingPageId] = useState('home');
@@ -116,39 +125,33 @@ export default function HomepageBuilder({
     };
   }, [state.layout.websiteConfig?.seo?.faviconUrl, state.layout.websiteConfig?.siteSettings?.logoUrl]);
 
+  const version = useRef<HomepageConfig | null>(null);
+  const pending = useRef(Promise.resolve());
+  const currentEdit = useRef(state.layout);
+  currentEdit.current = state.layout;
   const configPersisted = isPersistedHomepageConfigId(config?.id);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
     const loadConfig = async () => {
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Config loading timed out after 10 seconds')), 10000)
-      );
-
+      setIsLoading(true);
+      setLoadFailed(false);
+      version.current = null;
+      setConfig(null);
       try {
-        setIsLoading(true);
-        let existingConfig: any = null;
-        try {
-          existingConfig = await Promise.race([getHomepageConfig(storeId), timeoutPromise as Promise<any>]);
-        } catch {
-          /* create fallback below */
-        }
-
-        if (!existingConfig) {
-          const emptyLayout = createEmptyHomepageLayout();
-          try {
-            existingConfig = await Promise.race([createHomepageConfig(storeId, emptyLayout), timeoutPromise as Promise<any>]);
-          } catch (createErr) {
-            const retryGet = await getHomepageConfig(storeId).catch(() => null);
-            if (retryGet) {
-              existingConfig = retryGet;
-            } else {
-              throw createErr;
-            }
-          }
-        }
-
+        const saved = await loadEditorConfig(storeId, controller.signal);
+        if (!active) return;
+        if (controller.signal.aborted) throw new Error('Editor timed out');
+        clearTimeout(timer);
+        // Preserve autosave for new stores only after confirming the row is absent.
+        const existingConfig = saved ?? await createHomepageConfig(storeId, createEmptyHomepageLayout());
+        if (!active) return;
         const normalizedLayout = normalizeHomepageLayoutForWebsiteMode(existingConfig.layout);
-        const websiteConfig = normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig();
+        const websiteConfig = organizePageMenus(upgradeSavedEssentials(normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig()));
         const hydratedLayout = {
           ...normalizedLayout,
           websiteConfig: {
@@ -156,21 +159,25 @@ export default function HomepageBuilder({
             siteSettings: hydrateSiteSettingsFromBusinessProfile(websiteConfig.siteSettings),
           },
         };
+        version.current = existingConfig;
         setConfig({ ...existingConfig, layout: hydratedLayout });
         actions.setLayout(hydratedLayout);
         baselineLayoutRef.current = JSON.parse(JSON.stringify(hydratedLayout)) as HomepageLayout;
         setEditingPageId('home');
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Failed to load homepage config';
-        actions.setError(msg);
-        showToast(msg, 'error');
+      } catch {
+        if (active) setLoadFailed(true);
       } finally {
-        setIsLoading(false);
+        clearTimeout(timer);
+        if (active) setIsLoading(false);
       }
     };
-
-    loadConfig();
-  }, [storeId, showToast]);
+    void loadConfig();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [storeId, attempt]);
 
   const buildDraftLayout = () => {
     const snapshotWebsiteConfig = snapshotCurrentPageIntoWebsiteConfig(
@@ -201,11 +208,31 @@ export default function HomepageBuilder({
     });
   };
 
-  const resolvePersistedConfig = async () => {
-    const draftLayout = buildDraftLayout();
-    const persisted = await ensureHomepageConfig(storeId, config, draftLayout);
-    setConfig(persisted);
-    return persisted;
+  const commit = (layout: HomepageLayout, kind: 'draft' | 'auto' | 'publish') => {
+    const requested = state.layout;
+    const job = pending.current.then(async () => {
+      const base = version.current;
+      if (!base || base.storeId !== storeId) throw new Error('Reopen this store before saving.');
+      if (kind === 'auto' && requested !== currentEdit.current) return false;
+      const persisted = configPersisted || USE_LOCAL_HOMEPAGE_STORE
+        ? base : await ensureHomepageConfig(storeId, base, layout);
+      const write = () => commitEditorLayout(persisted, layout, kind, user?.uid);
+      const updated = deltaEnabled && user?.uid
+        ? await protectedSave(user.uid, {storeId,layout,kind}, write) : await write();
+      if (version.current !== base) return false;
+      version.current = updated;
+      setConfig(updated);
+      if (requested !== currentEdit.current) return false;
+      if (kind === 'publish') {
+        // The persisted root always holds Home. Keep the active custom page on the canvas.
+        const activePage = layout.websiteConfig?.pages.custom?.find(page=>page.id===editingPageId);
+        actions.setLayout(activePage ? {...layout, sections:activePage.layout.sections} : layout);
+      }
+      actions.markSaved();
+      return true;
+    });
+    pending.current = job.then(() => {}, () => {});
+    return job;
   };
 
   const syncBrandToBusinessProfileCloud = async () => {
@@ -221,10 +248,7 @@ export default function HomepageBuilder({
 
   const handleSave = async () => {
     try {
-      const persisted = await resolvePersistedConfig();
-      const updated = await updateHomepageLayout(persisted.id, buildDraftLayout());
-      setConfig(updated);
-      actions.markSaved();
+      if (!await commit(buildDraftLayout(), 'draft')) return;
       try {
         await syncBrandToBusinessProfileCloud();
       } catch {
@@ -241,19 +265,7 @@ export default function HomepageBuilder({
   const handlePublish = async () => {
     try {
       setIsPublishing(true);
-      const persisted = await resolvePersistedConfig();
-      const draftLayout = buildPublishComparableLayout(state.layout, editingPageId);
-      await updateHomepageLayout(persisted.id, draftLayout);
-      const published = await publishHomepageConfig(persisted.id, draftLayout, {
-        updatedBy: user?.uid,
-      });
-      setConfig({
-        ...published,
-        layout: draftLayout,
-        publishedLayout: draftLayout,
-      });
-      actions.setLayout(draftLayout);
-      actions.markSaved();
+      if (!await commit(draftLayoutForCompare, 'publish')) return;
       try {
         await syncBrandToBusinessProfileCloud();
       } catch {
@@ -278,8 +290,14 @@ export default function HomepageBuilder({
   };
 
   const draftLayoutForCompare = useMemo(
-    () => buildPublishComparableLayout(state.layout, editingPageId),
-    [state.layout, editingPageId]
+    () => {
+      const layout = buildPublishComparableLayout(state.layout, editingPageId);
+      if (!coverIds || !covers.ready || !layout.websiteConfig) return layout;
+      const images = publishedCovers(covers.cloud, coverIds);
+      if (!Object.keys(images).length && !layout.websiteConfig.categoryCovers) return layout;
+      return {...layout, websiteConfig:{...layout.websiteConfig, categoryCovers:images}};
+    },
+    [state.layout, editingPageId, coverIds, covers.ready, covers.cloud]
   );
 
   const publishedLayoutForCompare = useMemo(
@@ -290,20 +308,22 @@ export default function HomepageBuilder({
     [config?.publishedLayout]
   );
 
-  useHomepageAutosave({
-    configId: config?.id || '',
-    layout: draftLayoutForCompare,
-    isDirty: state.isDirty,
-    enabled: configPersisted,
-    debounceMs: 2000,
-    onSaveComplete: () => {
-      actions.markSaved();
-    },
-    onSaveError: (error) => {
-      actions.setError(error.message);
-      showToast(`Failed to save: ${error.message}`, 'error');
-    },
-  });
+  // Errors alone must not schedule another write. A new edit or explicit save can retry.
+  const lastAttempt = useRef('');
+  useEffect(() => {
+    if (!state.isDirty) lastAttempt.current = '';
+    if (!state.isDirty || !configPersisted || isLoading || loadFailed || isPublishing) return;
+    const key = JSON.stringify([storeId, draftLayoutForCompare]);
+    if (key === lastAttempt.current) return;
+    const timer = window.setTimeout(() => {
+      lastAttempt.current = key;
+      void commit(draftLayoutForCompare, 'auto').catch(error => {
+        actions.setError(error.message);
+        showToast(error.message, 'error');
+      });
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [draftLayoutForCompare, storeId, state.isDirty, configPersisted, isLoading, loadFailed, isPublishing]);
 
   const hasUnpublishedChanges = useMemo(
     () => !homepageLayoutsEqual(draftLayoutForCompare, publishedLayoutForCompare),
@@ -381,48 +401,51 @@ export default function HomepageBuilder({
     setEditingPageId(nextPageId);
   };
 
-  const handleAddPage = () => {
-    const current = state.layout.websiteConfig || createDefaultWebsiteModeConfig();
-    const customPages = current.pages.custom || [];
-    const nextIndex = customPages.length + 1;
-    const pageId = uuid();
-    const title = `Page ${nextIndex}`;
-    const slug = `page-${nextIndex}`;
-    const siteTheme = getSiteTheme(current);
-    const newPage = {
-      id: pageId,
-      title,
-      slug,
-      layout: { sections: [], theme: { ...siteTheme } },
-    };
-    const withSnapshot = snapshotCurrentPageIntoWebsiteConfig(current, state.layout, editingPageId);
-    const mergedConfig = syncSiteThemeAcrossPages({
-      ...withSnapshot,
-      pages: {
-        ...withSnapshot.pages,
-        custom: [...(withSnapshot.pages.custom || []), newPage],
-      },
-      siteSettings: {
-        ...withSnapshot.siteSettings,
-        navItems: [
-          ...withSnapshot.siteSettings.navItems,
-          { id: uuid(), label: title, href: `/${slug}` },
-        ],
-      },
+  const handleAddPage = (request:PageRequest) => {
+    const current = buildDraftLayout().websiteConfig;
+    const theme = getSiteTheme(current);
+    if(request.kind==='kit' && editingPageId==='home'){
+      const config=syncSiteThemeAcrossPages(brandKit(current));
+      actions.switchEditingPage({websiteConfig:config,theme,sections:config.pages.home.sections});
+      showToast('Brand pages and links added to the draft','success');
+      return;
+    }
+    if(request.kind==='essentials'){
+      const config=syncSiteThemeAcrossPages(essentialsKit(current,request));
+      actions.switchEditingPage({websiteConfig:config,theme,sections:getPageLayout(config,editingPageId).sections});
+      showToast('Store pages ready in your draft. Review each page before publishing.','success');
+      return;
+    }
+    const sections = pageBlocks(request,current);
+    if(request.kind==='link'){
+      const order=Math.max(-1,...state.layout.sections.map(s=>s.order ?? 0))+1;
+      actions.switchEditingPage({websiteConfig:current,theme,
+        sections:[...state.layout.sections,...sections.map(s=>({...s,order}))]});
+      showToast('Page link added at the bottom', 'success');
+      return;
+    }
+    const slug=uniquePath(request.slug || request.title,current);
+    const id=uuid();
+    const blocks=request.kind==='copy' ? structuredClone(state.layout.sections).map(s=>({...s,id:uuid()})) : sections;
+    const page={id,slug,title:request.title,layout:{theme,sections:blocks}};
+    const site:WebsiteModeConfig['siteSettings']=request.footer && !footerShowsLinkColumns(current.siteSettings.footerVariant || 'classic')
+      ? {...current.siteSettings,footerVariant:'clean'} : current.siteSettings;
+    const withLinks=request.footer && isStorePage(request.kind)
+      ? linkStorePage(site,request.kind,page.title,slug,uuid) : site;
+    const config=syncSiteThemeAcrossPages({...current,
+      pages:{...current.pages,custom:[...(current.pages.custom || []),page]},
+      siteSettings:{...placePage(withLinks,page.title,slug,request.header,request.footer),pageMenusOrganized:true},
     });
-    actions.switchEditingPage({
-      websiteConfig: mergedConfig,
-      sections: [],
-      theme: siteTheme,
-    });
+    actions.switchEditingPage({websiteConfig:config,theme,sections:blocks});
     actions.selectSection(null);
-    setEditingPageId(pageId);
+    setEditingPageId(id);
+    setSidebarTab('pages');
   };
 
   const handleRemovePage = (pageId: string) => {
     const current = state.layout.websiteConfig || createDefaultWebsiteModeConfig();
     const page = (current.pages.custom || []).find((p) => p.id === pageId);
-    if (!page) return;
+    if (!page || !window.confirm(`Remove “${page.title}” and its menu links? Check any buttons linking to /${page.slug} before publishing.`)) return;
     const withSnapshot = snapshotCurrentPageIntoWebsiteConfig(current, state.layout, editingPageId);
     const mergedConfig: WebsiteModeConfig = {
       ...withSnapshot,
@@ -430,10 +453,7 @@ export default function HomepageBuilder({
         ...withSnapshot.pages,
         custom: (withSnapshot.pages.custom || []).filter((p) => p.id !== pageId),
       },
-      siteSettings: {
-        ...withSnapshot.siteSettings,
-        navItems: withSnapshot.siteSettings.navItems.filter((item) => item.href !== `/${page.slug}`),
-      },
+      siteSettings: placePage(withSnapshot.siteSettings,page.title,page.slug,false,false),
     };
     if (editingPageId === pageId) {
       const homeLayout = mergedConfig.pages.home;
@@ -591,7 +611,7 @@ export default function HomepageBuilder({
 
   const handleSidebarTabChange = useCallback((tab: SidebarTab) => {
     setSidebarTab(tab);
-    if (tab === 'templates') {
+    if (tab === 'templates' || tab === 'pages') {
       actions.selectSection(null);
       setSelectedFreeformElementId(null);
       setPreviewProduct(null);
@@ -663,7 +683,6 @@ export default function HomepageBuilder({
 
   const handleProductPreview = useCallback((product: ProductWithCatalogueData) => {
     setPreviewProduct(product);
-    setPreviewCategory(null);
     actions.selectSection(null);
     setSelectedFreeformElementId(null);
   }, [actions]);
@@ -741,9 +760,13 @@ export default function HomepageBuilder({
       if (active && ok) setVerified(ownerKey);
     }).catch(() => {});
     return () => { active = false; };
-  }, [ownerKey, storeId]);
+  }, [ownerKey, storeId, attempt]);
   const eligible = !!ownerKey && verified === ownerKey;
   const brand = eligible ? state.layout.websiteConfig?.urbanKid : undefined;
+
+  useEffect(() => {
+    if (!brand?.products) setShopOpen(false);
+  }, [brand?.products, storeId]);
 
   if (!responsiveState.canEdit) {
     return <BuilderMobileGate onClose={onClose} />;
@@ -758,9 +781,58 @@ export default function HomepageBuilder({
     );
   }
 
+  if (loadFailed) {
+    return (
+      <div className="builder-loading" role="alert">
+        <p>Couldn’t load your homepage. Your saved layout hasn’t been changed.</p>
+        <button type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button>
+        {onClose && <button type="button" onClick={onClose}>Close editor</button>}
+      </div>
+    );
+  }
+
+  const cataloguePreview = !previewProduct && !previewCategory ? null : <>
+  {previewProduct ? (
+    <BuilderProductPageOverlay
+      product={previewProduct}
+      template={
+        state.layout.websiteConfig?.templates.product ||
+        createDefaultWebsiteModeConfig().templates.product
+      }
+      theme={state.layout.theme}
+      siteSettings={state.layout.websiteConfig?.siteSettings}
+      currencySymbol={currencySymbol}
+      catalogue={previewCatalogue}
+      viewport={viewport}
+      selectedSectionId={state.selectedSectionId}
+      onSelectSection={handleOverlaySelectSection}
+      onClose={() => setPreviewProduct(null)}
+      onProductPreview={handleProductPreview}
+      onCategoryPreview={handleCategoryPreview}
+    />
+  ) : null}
+  {previewCategory ? (
+   <div style={{display:previewProduct?"none":"contents"}}>
+    <BuilderCategoryPageOverlay
+      category={previewCategory}
+      layout={state.layout}
+      theme={state.layout.theme}
+      siteSettings={state.layout.websiteConfig?.siteSettings}
+      viewport={viewport}
+      selectedSectionId={state.selectedSectionId}
+      onSelectSection={handleOverlaySelectSection}
+      onClose={() => setPreviewCategory(null)}
+      onProductPreview={handleProductPreview}
+      onCategoryPreview={handleCategoryPreview}
+    />
+   </div>
+  ) : null}</>;
+
   return (
+    <CoverContext.Provider value={covers.covers}>
     <BuilderMediaProvider storeId={storeId} layout={state.layout}>
-    <BuilderCatalogueProvider
+    <BuilderCatalogueProvider onCoverIds={setCoverIds}
+      storefrontPreview={!brand}
       storeId={storeId}
       storeSlug={storeSlug}
       sellerUserId={sellerUserId}
@@ -792,7 +864,10 @@ export default function HomepageBuilder({
         onSave={() => void handleSave()}
         onPublish={() => void handlePublish()}
         onViewLive={handleViewLive}
-        onPreview={() => setShowPreview(!showPreview)}
+        onPreview={() => {
+          if (brand) setShopOpen(false);
+          setShowPreview(!showPreview);
+        }}
         showPreview={showPreview}
         canUndo={state.history.length > 0}
         canRedo={state.future.length > 0}
@@ -807,27 +882,29 @@ export default function HomepageBuilder({
         </div>
       )}
 
-      {brand && !showPreview && (
-        <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:14, background:'#ffedf1', padding:'10px 18px', color:'#322337', fontSize:14 }}>
-          <button type="button" disabled={isPublishing} onClick={() => {
-            if (!window.confirm('Return to the previous layout and remove Blush edits from this draft?')) return;
-            updateWebsiteConfig({ urbanKid: undefined });
-            handleSidebarTabChange('templates');
-          }}>← Theme Hub</button>
-          <strong>urbanKID · Blush</strong>
-            <label><input type="checkbox" checked={brand.products === true} disabled={isPublishing}
-              onChange={e => updateWebsiteConfig({ urbanKid: { ...brand, products: e.target.checked } })} /> Show CatShare products</label>
-            <small>{brand.products === true ? 'Publishing opens the live catalogue from Collections. Preview shows categories only.' : 'Brand pages only. Products and checkout are hidden.'}</small>
-        </div>
-      )}
       {brand ? (
-        <BrandEditor storeId={storeId} preview={showPreview} edits={brand.edits || {}}
+        <BrandEditor layout={buildDraftLayout()} key={storeId} storeId={storeId} preview={showPreview}
+          viewport={viewport} publishing={isPublishing}
+          onProductsChange={products => updateWebsiteConfig({urbanKid:{...brand,products}})}
+          onExitTheme={()=>{
+            setShopOpen(false);
+            setPreviewProduct(null); setPreviewCategory(null);
+            updateWebsiteConfig({urbanKid:undefined});
+            handleSidebarTabChange('templates');
+          }}
+          storeSlug={storeSlug} shopOpen={brand.products && shopOpen}
+          onCloseShop={() => setShopOpen(false)}
+          onShop={brand.products ? () => setShopOpen(true) : undefined} edits={brand.edits || {}}
           width={viewport === 'mobile' ? '390px' : viewport === 'tablet' ? '768px' : '100%'}
           onChange={edits => updateWebsiteConfig({ urbanKid: { ...brand, edits } })} />
       ) : showPreview ? (
         <div className={`sites-editor-body ${viewportClassName}`}>
           <main className={`sites-canvas-area ${viewportClassName}`}>
-            <PreviewPane layout={state.layout} />
+            <div style={{width:'100%',display:cataloguePreview?'none':'contents'}}>
+              <PreviewPane layout={buildDraftLayout()} initialPage={editingPageId}
+                onProductPreview={handleProductPreview} onShop={category=>handleCategoryPreview(category||{id:'all',label:'All products'})} />
+            </div>
+            {cataloguePreview}
           </main>
         </div>
       ) : (
@@ -839,38 +916,7 @@ export default function HomepageBuilder({
         >
           <div className={`sites-editor-body ${viewportClassName}${showThemeHub ? ' sites-editor-body--theme-hub' : ''}`}>
             <main className={`sites-canvas-area ${viewportClassName}${showThemeHub ? ' sites-canvas-area--theme-hub' : ''}`}>
-              {previewProduct ? (
-                <BuilderProductPageOverlay
-                  product={previewProduct}
-                  template={
-                    state.layout.websiteConfig?.templates.product ||
-                    createDefaultWebsiteModeConfig().templates.product
-                  }
-                  theme={state.layout.theme}
-                  siteSettings={state.layout.websiteConfig?.siteSettings}
-                  currencySymbol={currencySymbol}
-                  catalogue={previewCatalogue}
-                  viewport={viewport}
-                  selectedSectionId={state.selectedSectionId}
-                  onSelectSection={handleOverlaySelectSection}
-                  onClose={() => setPreviewProduct(null)}
-                  onProductPreview={handleProductPreview}
-                  onCategoryPreview={handleCategoryPreview}
-                />
-              ) : previewCategory ? (
-                <BuilderCategoryPageOverlay
-                  category={previewCategory}
-                  layout={state.layout}
-                  theme={state.layout.theme}
-                  siteSettings={state.layout.websiteConfig?.siteSettings}
-                  viewport={viewport}
-                  selectedSectionId={state.selectedSectionId}
-                  onSelectSection={handleOverlaySelectSection}
-                  onClose={() => setPreviewCategory(null)}
-                  onProductPreview={handleProductPreview}
-                  onCategoryPreview={handleCategoryPreview}
-                />
-              ) : (
+              {cataloguePreview || (
                 <div className={`sites-page-frame viewport-${viewport}${showThemeHub ? ' sites-page-frame--theme-hub' : ''}`}>
                   <GridCanvas
                     layout={state.layout}
@@ -909,7 +955,7 @@ export default function HomepageBuilder({
               onTabChange={handleSidebarTabChange}
               themeHubMode={showThemeHub}
               previewProduct={previewProduct}
-              previewCategory={previewCategory}
+              previewCategory={previewProduct?null:previewCategory}
               onCloseProductPreview={() => setPreviewProduct(null)}
               onCloseCategoryPreview={() => setPreviewCategory(null)}
               onOpenShopCatalog={handleOpenShopCatalog}
@@ -953,6 +999,7 @@ export default function HomepageBuilder({
     </div>
     </BuilderCatalogueProvider>
     </BuilderMediaProvider>
+    </CoverContext.Provider>
   );
 }
 
@@ -1019,7 +1066,7 @@ function applyRestoredLayout(
 ) {
   const normalized = normalizeHomepageLayoutForWebsiteMode(snapshot);
   const sellerConfig = sellerSnapshot.websiteConfig || createDefaultWebsiteModeConfig();
-  const baseWebsiteConfig = normalized.websiteConfig || createDefaultWebsiteModeConfig();
+  const baseWebsiteConfig = organizePageMenus(normalized.websiteConfig || createDefaultWebsiteModeConfig());
   const websiteConfig: WebsiteModeConfig = {
     ...baseWebsiteConfig,
     siteSettings: mergeThemeSiteSettingsWithSeller(
@@ -1060,22 +1107,12 @@ function applyBuiltWebsiteConfig(
       theme: siteTheme ? { ...siteTheme } : page.layout.theme,
     },
   }));
-  const customNavItems = customPages.map((page) => ({
-    id: uuid(),
-    label: page.title,
-    href: `/${page.slug}`,
-  }));
   const cookedWithPages = (built.pages.custom?.length ?? 0) > 0;
   const sellerSiteSettings = withSnapshot.siteSettings;
   const mergedSiteSettings = mergeThemeSiteSettingsWithSeller(built.siteSettings, sellerSiteSettings);
-  const sellerNav =
-    !cookedWithPages && sellerSiteSettings.navItems?.length > 0
-      ? sellerSiteSettings.navItems
-      : built.siteSettings.navItems;
-  const seenNavHrefs = new Set(sellerNav.map((item) => item.href));
-  const navItems = cookedWithPages
-    ? built.siteSettings.navItems
-    : [...sellerNav, ...customNavItems.filter((item) => !seenNavHrefs.has(item.href))];
+  // Page existence does not imply header placement. Keep both seller menus when reusing pages.
+  const preserveMenus=!cookedWithPages && customPages.length>0;
+  const footerVariant=built.siteSettings.footerVariant || 'classic';
   const mergedConfig: WebsiteModeConfig = {
     ...built,
     ...(options?.activeTemplateId ? { activeTemplateId: options.activeTemplateId } : {}),
@@ -1087,7 +1124,16 @@ function applyBuiltWebsiteConfig(
             navItems: built.siteSettings.navItems,
             footerColumns: built.siteSettings.footerColumns,
           }
-        : { navItems }),
+        : {
+            navItems: preserveMenus ? sellerSiteSettings.navItems : sellerSiteSettings.navItems?.length ?
+              sellerSiteSettings.navItems : built.siteSettings.navItems,
+            pageMenusOrganized:sellerSiteSettings.pageMenusOrganized,
+            headerShowCart:sellerSiteSettings.headerShowCart ?? built.siteSettings.headerShowCart,
+            ...(preserveMenus && sellerSiteSettings.footerColumns?.length ? {
+              footerColumns:sellerSiteSettings.footerColumns,
+              footerVariant:footerShowsLinkColumns(footerVariant) ? footerVariant : 'clean' as const,
+            } : {}),
+          }),
     },
     pages: {
       home: built.pages.home,

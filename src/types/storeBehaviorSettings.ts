@@ -9,6 +9,7 @@ export type ProductImageRatio = 'square' | 'portrait' | 'landscape';
 
 export interface StoreBehaviorSettings {
   version: 1;
+  showOutOfStock?: boolean;
   productsToShow: ProductsToShow;
   defaultSorting: DefaultSorting;
   productImageRatio: ProductImageRatio;
@@ -29,6 +30,7 @@ export interface StoreBehaviorSettings {
 
 export const DEFAULT_BEHAVIOR_SETTINGS: StoreBehaviorSettings = {
   version: 1,
+  showOutOfStock: false,
   productsToShow: 'all',
   defaultSorting: 'newest',
   productImageRatio: 'square',
@@ -81,6 +83,7 @@ export function normalizeBehaviorSettings(raw: unknown): StoreBehaviorSettings {
 
   return {
     version: 1,
+    showOutOfStock: bool(source.showOutOfStock, false),
     productsToShow: productsToShow(source.productsToShow),
     defaultSorting: defaultSorting(source.defaultSorting),
     productImageRatio: imageRatio(source.productImageRatio),
@@ -110,6 +113,7 @@ export function normalizeBehaviorSettings(raw: unknown): StoreBehaviorSettings {
 }
 
 export function behaviorFromStoreSettingsState(state: {
+  showOutOfStock?: boolean;
   productsToShow: ProductsToShow;
   defaultSorting: DefaultSorting;
   productImageRatio: ProductImageRatio;

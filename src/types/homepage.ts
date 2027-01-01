@@ -165,6 +165,7 @@ export interface CategoryShowcaseSection {
   };
   content: {
     categoryIds: string[];
+    variantShowcase?: import('../variants/showcase').Facet;
     /** Per-category image overrides, keyed by derived category id. */
     categoryImages?: Record<string, string>;
     /** Manually added category tiles that aren't derived from products. */
@@ -507,6 +508,7 @@ export type HomepageSection =
   | FreeformSection;
 
 export interface ThemeSettings {
+  studio?: Record<string,string>;
   primaryColor?: string;
   secondaryColor?: string;
   backgroundColor?: string;
@@ -580,13 +582,13 @@ export interface WebsiteSeoSettings {
 }
 
 /** Visual style of the global storefront footer. */
-export type WebsiteFooterVariant = 'classic' | 'aurora' | 'pulse' | 'clean';
+export type WebsiteFooterVariant = 'boutique' | 'market' | 'atelier' | 'journal' | 'signature' | 'classic' | 'aurora' | 'pulse' | 'clean';
 
 /** Boxed card vs edge-to-edge footer on the page. */
 export type WebsiteFooterWidth = 'boxed' | 'full';
 
 /** Header layout on the storefront (classic bar, centered, floating, immersive, orderform hero). */
-export type WebsiteHeaderVariant = 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
+export type WebsiteHeaderVariant = 'boutique' | 'market' | 'atelier' | 'journal' | 'signature' | 'classic' | 'centered' | 'floating' | 'immersive' | 'orderform';
 
 export type SiteAnnouncementRotation = 'fade' | 'slide-up' | 'slide-down' | 'slide-left' | 'none';
 
@@ -607,6 +609,10 @@ export interface WebsiteSiteSettings {
   navItems: WebsiteNavItem[];
   /** Header layout — classic, centered, floating, immersive, or orderform store hero. */
   headerVariant?: WebsiteHeaderVariant;
+  headerShowCart?: boolean;
+  pageMenusOrganized?: boolean;
+  signatureShopLabel?: string;
+  signatureShopHref?: string;
   headerBg?: string;
   headerTextColor?: string;
   /** Classic bar: show bottom border at rest (hidden when pinned if off). */
@@ -715,24 +721,10 @@ export interface WebsiteProductTemplate {
 }
 
 /** Selected storefront template — applies site-wide (home, shop, checkout, custom pages). */
-export type WebsiteActiveTemplateId =
-  | 'aurora-boutique'
-  | 'pulse-tech'
-  | 'clean-market'
-  | 'studio-commerce'
-  | 'default-store'
-  | 'fashion-wardrobe'
-  | 'fashion-boutique-list'
-  | 'fashion-linen'
-  | 'fashion-runway'
-  | 'fashion-maharani'
-  | 'jewel-tray'
-  | 'jewel-counter'
-  | 'jewel-pearl'
-  | 'jewel-apex'
-  | 'jewel-royal';
+export type WebsiteActiveTemplateId = import('../config/websiteTemplateIds').WebsiteTemplateId;
 
 export interface WebsiteModeConfig {
+  categoryCovers?: Record<string,string>;
   /** Store-specific overlay. Preserve the regular editor layout when switching back. */
   urbanKid?: { products: boolean; edits?: Record<string, string> };
   siteSettings: WebsiteSiteSettings;

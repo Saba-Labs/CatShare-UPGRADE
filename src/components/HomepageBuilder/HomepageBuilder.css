@@ -2795,7 +2795,8 @@
   width: 100%;
   position: relative;
   cursor: default;
-  touch-action: none;
+  /* Only the drag grip and resize handles own gestures. Allow scrolling over content. */
+  touch-action: auto;
 }
 
 .sites-block-row:active {

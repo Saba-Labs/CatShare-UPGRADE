@@ -1,3 +1,7 @@
+import { protectedSave } from './recovery';
+import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
+import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
+import { SUPABASE_PROFILE_FETCH_TIMEOUT_MS } from '../config/offlineBuilder';
 /**
  * Supabase Sync Service
  * Handles all data synchronization between local state and Supabase
@@ -48,6 +52,10 @@ export async function syncProducts(
       return { success: false, error: 'Invalid input: userId or products array missing' };
     }
 
+    if (deltaEnabled) {
+      await saveChanges(userId, products, [], syncOptions?.fullListForPosition ?? products, syncOptions?.skipImageUrlAssertion);
+      return {success:true,data:products};
+    }
     const catalogues = getAllCatalogues();
     const cleanedProducts = products.map(p => {
       // Snapshot catalogueData before syncTopLevelFieldsIntoCatalogueData overwrites enabled flags
@@ -209,6 +217,10 @@ export async function syncDeletedProducts(
       return { success: false, error: 'Invalid input: userId or deletedProducts array missing' };
     }
 
+    if (deltaEnabled) {
+      await saveChanges(userId, [], deletedProducts);
+      return {success:true,data:deletedProducts};
+    }
     const delCat = getAllCatalogues();
     const upsertData = deletedProducts.map(product => {
       const reconciled = syncTopLevelFieldsIntoCatalogueData(
@@ -343,6 +355,10 @@ export async function syncCategories(
     // Strict/replace semantics:
     // categories are "catalogue metadata" that should match the offline snapshot exactly.
     // So we delete existing categories for the user first.
+    if (deltaEnabled) {
+      await protectedSave(userId,{categories},()=>catalogue(userId).definitions('categories', categories, sendChanges));
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('categories')
       .delete()
@@ -396,6 +412,10 @@ export async function syncCataloguesDefinition(
       return { success: false, error: 'Invalid input: userId or cataloguesDefinition missing' };
     }
 
+    if (deltaEnabled) {
+      await protectedSave(userId,{cataloguesDefinition},()=>catalogue(userId).definitions('catalogues', cataloguesDefinition, sendChanges));
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('catalogues_definition')
       .delete()
@@ -441,6 +461,10 @@ export async function syncFieldsDefinition(
       return { success: false, error: 'Invalid input: userId or fieldsDefinition missing' };
     }
 
+    if (deltaEnabled) {
+      await protectedSave(userId,{fieldsDefinition},()=>catalogue(userId).definitions('fields', fieldsDefinition, sendChanges));
+      return {success:true,data:[]};
+    }
     const { error: deleteError } = await getSupabaseClient()
       .from('fields_definition')
       .delete()
@@ -509,7 +533,7 @@ export async function syncUserSettings(
 
     const { data: existingRow, error: fetchErr } = await getSupabaseClient()
       .from('user_settings')
-      .select('id, data')
+      .select('id, data, updated_at')
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -528,11 +552,12 @@ export async function syncUserSettings(
         payload.data = mergeUserSettingsData(existingRow.data, settings.data);
       }
 
-      const { data, error } = await getSupabaseClient()
-        .from('user_settings')
-        .update(payload as any)
-        .eq('user_id', userId)
-        .select();
+      const update = getSupabaseClient().from('user_settings').update(payload as any)
+        .eq('user_id', userId).eq('id', existingRow.id);
+      if (existingRow.updated_at) update.eq('updated_at',existingRow.updated_at);
+      else update.is('updated_at',null);
+      const { data, error } = await update.select();
+      if (!error && !data?.length) return {success:false,error:'Settings changed on another device. Refresh before saving.'};
 
       if (error) {
         const errorMsg = error.message || JSON.stringify(error) || 'Unknown error';
@@ -576,7 +601,13 @@ export async function syncUserSettings(
 /**
  * Fetch all user data from Supabase
  */
-export async function fetchAllUserData(userId: string): Promise<SyncResult> {
+export function fetchAllUserData(userId: string, startup = false): Promise<SyncResult> {
+  if (startup) return startupSnapshot(userId, signal => readUserData(userId, signal), SUPABASE_PROFILE_FETCH_TIMEOUT_MS);
+  resetStartupSnapshot();
+  return readUserData(userId);
+}
+
+async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncResult> {
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -584,6 +615,11 @@ export async function fetchAllUserData(userId: string): Promise<SyncResult> {
 
     const client = getSupabaseClient();
 
+    const query = (table: string) => {
+      const builder = client.from(table).select('*').eq('user_id', userId);
+      if (signal) builder.abortSignal(signal);
+      return builder;
+    };
     const settle = async <T,>(label: string, request: Promise<T>): Promise<T | null> => {
       try {
         return await request;
@@ -600,14 +636,20 @@ export async function fetchAllUserData(userId: string): Promise<SyncResult> {
       cataloguesDefResult,
       fieldsDefResult,
       settingsResult,
-    ] = await Promise.all([
-      settle('products fetch', (client.from('products').select('*').eq('user_id', userId).order('position', { ascending: true })) as unknown as Promise<any>),
-      settle('deleted products fetch', (client.from('deleted_products').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('categories fetch', (client.from('categories').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('catalogues definition fetch', (client.from('catalogues_definition').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('fields definition fetch', (client.from('fields_definition').select('*').eq('user_id', userId)) as unknown as Promise<any>),
-      settle('user settings fetch', (client.from('user_settings').select('*').eq('user_id', userId).maybeSingle()) as unknown as Promise<any>),
+    ] = deltaEnabled ? await snapshot(userId, signal) : await Promise.all([
+      settle('products fetch', (query('products').order('position', { ascending: true })) as unknown as Promise<any>),
+      settle('deleted products fetch', (query('deleted_products')) as unknown as Promise<any>),
+      settle('categories fetch', (query('categories')) as unknown as Promise<any>),
+      settle('catalogues definition fetch', (query('catalogues_definition')) as unknown as Promise<any>),
+      settle('fields definition fetch', (query('fields_definition')) as unknown as Promise<any>),
+      settle('user settings fetch', (query('user_settings').maybeSingle()) as unknown as Promise<any>),
     ]);
+
+    // A partial startup snapshot must never wipe previously cached products or settings.
+    if (signal?.aborted || [productsResult, deletedProductsResult, categoriesResult,
+      cataloguesDefResult, fieldsDefResult, settingsResult].some(row => !row || row.error)) {
+      return { success: false, error: 'Incomplete cloud data. Please retry.' };
+    }
 
     const products = productsResult?.data;
     const deletedProducts = deletedProductsResult?.data;
@@ -714,6 +756,7 @@ export async function fetchAllUserData(userId: string): Promise<SyncResult> {
         syncTopLevelFieldsIntoCatalogueData(p as ProductWithCatalogueData, reconcileCatalogues)
       );
 
+    if (deltaEnabled) catalogue(userId).mark(activeProducts, deletedProductsList);
     const userData = {
       products: activeProducts,
       deletedProducts: deletedProductsList,

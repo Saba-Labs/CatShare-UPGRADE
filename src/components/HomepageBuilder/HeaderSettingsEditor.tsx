@@ -77,6 +77,21 @@ export default function HeaderSettingsEditor({
         />
       </div>
 
+      <small className="panel-hint">{HEADER_VARIANT_OPTIONS.find(o => o.id === variant)?.description}</small>
+      {['signature','boutique','market'].includes(variant) && <div className="sidebar-field">
+        <label className="panel-label">Shop shortcut
+          <input className="panel-input" placeholder="Leave empty to hide" maxLength={28}
+            value={siteSettings.signatureShopLabel ?? 'Shop all'}
+            onChange={e => patch({signatureShopLabel:e.target.value})} />
+        </label>
+        <StoreLinkPicker websiteConfig={websiteConfig} value={siteSettings.signatureShopHref || '/collections/all'}
+          onChange={href => patch({signatureShopHref:sanitizeHref(href)})} />
+      </div>}
+      <label className="sidebar-field sidebar-field--inline">
+        <input type="checkbox" checked={!!siteSettings.headerShowCart}
+          onChange={event=>patch({headerShowCart:event.target.checked})}/>
+        Show cart beside search
+      </label>
       <HeaderLayoutOptions variant={variant} siteSettings={siteSettings} onPatch={patch} />
 
       <div className="sidebar-panel-divider" />
@@ -316,12 +331,12 @@ function HeaderLayoutOptions({
     );
   }
 
-  if (variant === 'centered') {
+  if (['centered','signature','market','journal','atelier'].includes(variant)) {
     return (
       <>
         <div className="sidebar-panel-divider" />
         <SidebarPanelHeading
-          title="Centered bar options"
+          title="Brand layout"
           hint="Showcase your logo at the center — adjust size and how the store name appears."
         />
         <div className="sidebar-field">

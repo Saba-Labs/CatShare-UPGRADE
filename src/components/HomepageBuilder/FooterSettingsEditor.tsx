@@ -57,6 +57,7 @@ export default function FooterSettingsEditor({
     const preset = footerPresetForVariant(next);
     patch({
       footerVariant: next,
+      ...(['signature','boutique','market','atelier','journal'].includes(next) ? { footerWidth: 'full' as const } : {}),
       footerShowOpenBadge: preset.footerShowOpenBadge,
       footerOpenBadgeLabel: preset.footerOpenBadgeLabel,
       footerShowLocation: preset.footerShowLocation,
@@ -81,6 +82,7 @@ export default function FooterSettingsEditor({
         />
       </div>
 
+      <small className="panel-hint">{FOOTER_VARIANT_OPTIONS.find(o => o.id === variant)?.description}</small>
       <div className="sidebar-field">
         <PanelFieldLabel
           label="Footer width"

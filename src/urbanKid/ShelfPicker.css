@@ -1,0 +1,28 @@
+dialog.blush-picker{box-sizing:border-box;width:min(820px,94vw);height:min(610px,90dvh);max-height:94dvh;margin:auto;padding:0;border:0;border-radius:16px;overflow:hidden;background:white;color:#202124;box-shadow:0 20px 68px #13234a38;font:14px/1.4 system-ui,sans-serif}
+.blush-picker[open]{display:flex;flex-direction:column}
+.blush-picker::backdrop{background:#19233b66}
+.blush-picker :is(header,footer){display:flex;align-items:center;gap:8px;padding:14px 20px;background:white;position:static}
+.blush-picker header{justify-content:space-between;border-bottom:1px solid #e5e8ee}
+.blush-picker h2{margin:0;font:600 19px/1.3 system-ui,sans-serif}
+.blush-picker footer{border-top:1px solid #e5e8ee;flex-wrap:wrap}
+.blush-picker button{display:flex;align-items:center;justify-content:center;background:transparent;color:inherit;border:none;font:inherit;cursor:pointer;border-radius:8px;padding:8px}
+.blush-picker button:hover{background:#edf3ff}
+.blush-picker button:disabled{opacity:.4;cursor:default}
+.blush-picker button:focus-visible{outline:2px solid #1a73e8;outline-offset:-2px}
+.blush-picker footer button:first-child{margin-right:auto;color:#1967d2}
+.blush-picker button.bp-apply{background:#1967d2;color:white;padding:10px 16px}
+.bp-columns{flex:1;min-height:0;display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:minmax(0,1fr)}
+.blush-picker section{display:flex;flex-direction:column;min-width:0;min-height:0;padding:18px 16px 8px;gap:10px}
+.blush-picker section+section{background:#f6f8fc}
+.blush-picker p,.blush-picker small{display:block;color:#586479;margin:0;font-size:13px}
+.blush-picker input{border:1px solid #cbd1dd;border-radius:9px;width:100%;box-sizing:border-box;font:inherit;padding:10px}
+.bp-scroll{overflow:auto;overscroll-behavior:contain;min-height:0}
+.blush-picker .bp-product,.bp-line{display:flex;align-items:center;width:100%;box-sizing:border-box;gap:10px;text-align:left;justify-content:flex-start;margin-bottom:4px}
+.bp-product[aria-pressed=true]{background:#e9f1ff;color:#135fbd}
+.bp-product img,.bp-image{width:48px;height:48px;object-fit:contain;background:#f6edee;border-radius:7px;display:grid;place-items:center;flex-shrink:0}
+.bp-product b{margin-left:auto;font-size:18px}
+.bp-product span,.bp-line span{overflow-wrap:anywhere}
+.bp-line{gap:0;padding:6px 3px 6px 9px;background:white;border-radius:8px}
+.bp-line span{flex:1;min-width:0}
+.blush-picker svg{width:17px;height:17px;display:block}
+@media(max-width:620px){.bp-columns{grid-template-columns:100%;grid-template-rows:55% 45%}.blush-picker section{padding:10px;gap:5px}.blush-picker footer{padding:8px;gap:3px;font-size:12px}}

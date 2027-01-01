@@ -1,3 +1,5 @@
+import {ShopCard,useShopDesign} from './ShopDesign';
+import { useItemStock } from '../Storefront/StoreStock';
 import { type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { getCatalogueData, type ProductWithCatalogueData } from '../../config/catalogueProductUtils';
@@ -31,8 +33,11 @@ export default function WebsiteProductCard({
   onBuilderProductClick,
 }: WebsiteProductCardProps) {
   const { productPath, store } = useWebsiteStore();
+  const sold = useItemStock(product.id)?.available() === false;
   const img = getWebsiteProductImageUrl(product);
   const orderBridge = useWebsiteOrderBridge();
+  const design=useShopDesign();
+  if(design)return <ShopCard {...{design,product,showPrice,showSubtitle,builderPreview,onBuilderProductClick}}/>;
   const catalogue = orderBridge?.catalogue ?? null;
   const { price, listPrice, showOffer } = getStorefrontPriceAndUnit(
     getCatalogueData(product, store.catalogueId),
@@ -75,6 +80,13 @@ export default function WebsiteProductCard({
   );
 
   const renderBody = () => {
+    if (sold) return (
+      <div className="website-product-card-body">
+        <p className="website-product-card-title">{product.name}</p>
+        {showSubtitle && product.subtitle && <p className="website-product-card-subtitle">{product.subtitle}</p>}
+        {priceLabel}<strong style={{display:'block'}}>Sold out</strong>
+      </div>
+    );
     if (resolvedStyle === 'minimal') {
       return (
         <div className="website-product-card-body website-product-card-body--minimal">
@@ -200,7 +212,7 @@ export default function WebsiteProductCard({
       </>
     );
 
-  if (resolvedStyle === 'flip-shop') {
+  if (!sold && resolvedStyle === 'flip-shop') {
     return (
       <div className={className}>
         <ProductCardFlipShop

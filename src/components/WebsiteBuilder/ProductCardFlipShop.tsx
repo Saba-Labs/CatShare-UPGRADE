@@ -1,3 +1,4 @@
+import { useItemStock } from '../Storefront/StoreStock';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProductWithCatalogueData } from '../../config/catalogueProductUtils';
@@ -82,6 +83,7 @@ export default function ProductCardFlipShop({
     window.location.assign(productHref);
   };
 
+  const unavailable = useItemStock(product.id)?.available(selections) === false;
   const imageLink = builderPreview ? (
     <button
       type="button"
@@ -147,13 +149,13 @@ export default function ProductCardFlipShop({
                   -
                 </button>
                 <span className="website-qty-val">{quantity}</span>
-                <button type="button" className="website-qty-btn" onClick={() => handleQty(step)}>
+                <button type="button" className="website-qty-btn" disabled={unavailable} onClick={() => handleQty(step)}>
                   +
                 </button>
               </div>
             </div>
 
-            <button type="button" className="website-product-card-flip__place" onClick={handlePlaceOrder}>
+            <button type="button" className="website-product-card-flip__place" disabled={unavailable} onClick={handlePlaceOrder}>
               Place order
             </button>
           </div>

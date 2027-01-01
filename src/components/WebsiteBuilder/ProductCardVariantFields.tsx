@@ -1,9 +1,11 @@
+import { useItemStock } from '../Storefront/StoreStock';
 import { useMemo, useState, type MouseEvent } from 'react';
 import type { ProductWithCatalogueData } from '../../config/catalogueProductUtils';
 import { getProductVariantGroups } from '../../utils/productVariants';
 import { useWebsiteOrderBridge } from './WebsiteOrderBridge';
 
 export function useProductCardVariants(product: ProductWithCatalogueData) {
+  const stock = useItemStock(product.id);
   const orderBridge = useWebsiteOrderBridge();
   const variantGroups = useMemo(() => getProductVariantGroups(product), [product]);
   const bridgeSelection = orderBridge?.getVariantSelection(product.id) ?? {};
@@ -11,13 +13,15 @@ export function useProductCardVariants(product: ProductWithCatalogueData) {
   const [selections, setSelections] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     for (const group of variantGroups) {
-      initial[group.id] = bridgeSelection[group.id] || group.options[0] || '';
+      const preferred = bridgeSelection[group.id] || group.options[0] || '';
+      initial[group.id] = stock && !stock.available({...initial, [group.id]:preferred})
+        ? group.options.find(value => stock.available({...initial, [group.id]:value})) || '' : preferred;
     }
     return initial;
   });
 
   const selectOption = (groupId: string, option: string) => {
-    setSelections((prev) => ({ ...prev, [groupId]: option }));
+    setSelections(prev => stock ? stock.choose(prev, groupId, option) ?? prev : { ...prev, [groupId]: option });
     orderBridge?.setVariantSelection(product.id, groupId, option);
   };
 
@@ -51,6 +55,7 @@ export function ProductCardVariantFields({
     e.stopPropagation();
   };
 
+  const stock = useItemStock(product.id);
   if (variantGroups.length === 0) return null;
 
   return (
@@ -64,6 +69,7 @@ export function ProductCardVariantFields({
                 key={option}
                 type="button"
                 role="option"
+                disabled={!!stock && !stock.choose(selections,group.id,option)}
                 aria-selected={selections[group.id] === option}
                 className={`website-product-card-variant-pill${
                   selections[group.id] === option ? ' is-selected' : ''

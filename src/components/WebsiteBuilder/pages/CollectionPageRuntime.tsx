@@ -1,4 +1,8 @@
-import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import ShopCollection from '../ShopCollection';
+import {useShopDesign,type Design} from '../ShopDesign';
+import {VariantContext,VariantFilters} from '../../../variants/ShopByVariant';
+import { useStockOrder, useItemStock } from '../../Storefront/StoreStock';
+import { useContext,useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   getCatalogueData,
@@ -21,7 +25,7 @@ import {
 } from '../../../utils/websiteStorefront';
 import { ProductImagePlaceholder } from '../../Storefront/StorefrontIcons';
 import { getStorefrontPriceAndUnit, unitLabel } from '../../Storefront/storefrontOrderHelpers';
-import { getProductVariantGroups } from '../../../utils/productVariants';
+import { getVariantCombinationData,getVariantPrimaryImageUrl,getProductVariantGroups } from '../../../utils/productVariants';
 import { useWebsiteOrderBridge } from '../WebsiteOrderBridge';
 import ProductCardVariantPicker from '../ProductCardVariantPicker';
 import ProductCardFlipShop from '../ProductCardFlipShop';
@@ -35,6 +39,7 @@ import {
 import '../website-runtime.css';
 
 interface CollectionPageRuntimeProps {
+  standalone?:boolean;designOverride?:Design;
   products: ProductWithCatalogueData[];
   productsLoading?: boolean;
   columns?: number;
@@ -61,7 +66,7 @@ interface CollectionPageRuntimeProps {
 
 export default function CollectionPageRuntime({
   products,
-  productsLoading = false,
+  productsLoading = false,standalone=false,designOverride,
   columns = 4,
   cardsStyle = 'boxed',
   embedded = false,
@@ -79,6 +84,8 @@ export default function CollectionPageRuntime({
   previewCategoryId,
   onPreviewCategoryChange,
 }: CollectionPageRuntimeProps) {
+  const design=useShopDesign(designOverride);
+  if(design&&standalone&&!builderPreview)embedded=false;
   const { productPath, store } = useWebsiteStore();
   const orderBridge = useWebsiteOrderBridge();
   const location = useLocation();
@@ -118,12 +125,15 @@ export default function CollectionPageRuntime({
     );
   }, [products, selectedCategoryIds]);
 
+  // Keep a selected category even when its intersection with the variant is empty.
+  const variantContext=useContext(VariantContext);
+  const categorySource=!embedded&&variantContext?.choices.size?variantContext.products:scopedProducts;
   const availableCategories = useMemo(() => {
-    const all = Array.from(new Set(scopedProducts.flatMap((product) => normalizeProductCategories(product.category))));
+    const all = Array.from(new Set(categorySource.flatMap((product) => normalizeProductCategories(product.category))));
     return selectedCategoryIds.size === 0
       ? all
       : all.filter((category) => selectedCategoryIds.has(category.toLowerCase()));
-  }, [scopedProducts, selectedCategoryIds]);
+  }, [categorySource, selectedCategoryIds]);
 
   const selectedCategory = useMemo(() => {
     const resolved = resolveStoreCategoryParam(categoryParam, availableCategories);
@@ -160,7 +170,7 @@ export default function CollectionPageRuntime({
       : categoryFiltered;
   }, [scopedProducts, selectedCategory, searchQuery]);
 
-  const sortedProducts = useMemo(() => {
+  const sortedProducts = useStockOrder(useMemo(() => {
     if (sortBy === 'default') {
       return sortStorefrontProducts(
         filteredProducts,
@@ -171,7 +181,7 @@ export default function CollectionPageRuntime({
     }
     const catalogue = orderBridge?.catalogue ?? null;
     const withPrice = (product: ProductWithCatalogueData) =>
-      getStorefrontPriceAndUnit(getCatalogueData(product, store.catalogueId), catalogue, product).price;
+      getStorefrontPriceAndUnit(getCatalogueData(product, store.catalogueId), catalogue, product,orderBridge?.getVariantSelection(product.id)).price;
     const next = [...filteredProducts];
     next.sort((a, b) => {
       if (sortBy === 'price-low') return withPrice(a) - withPrice(b);
@@ -183,12 +193,12 @@ export default function CollectionPageRuntime({
     return next;
   }, [
     filteredProducts,
-    orderBridge?.catalogue,
+    orderBridge,
     sortBy,
     store.catalogueId,
     embedded,
     defaultSorting,
-  ]);
+  ]));
 
   const categoryLabel = useMemo(() => {
     if (!selectedCategory || selectedCategory === 'all') return null;
@@ -214,6 +224,13 @@ export default function CollectionPageRuntime({
 
   const isWaitingForProducts = productsLoading && sortedProducts.length === 0;
 
+  if(design)return <ShopCollection design={design} rows={sortedProducts}
+    title={standalone&&!searchQuery?String(categoryLabel||'All products'):pageTitle}
+    category={selectedCategory} categories={showCategoryFilters?availableCategories:[]}
+    choose={setCategoryFilter} sort={sortBy} onSort={s=>setSortBy(s as typeof sortBy)}
+    showSort={showSort} showPrice={showPrice} showAvailability={showAvailability}
+    loading={isWaitingForProducts} preview={builderPreview} onProduct={onBuilderProductClick}
+    query={searchQuery} standalone={standalone}/>;
   return (
     <main
       className={`website-section-products website-section-products--order-form${embedded ? ' website-section-products--embedded' : ''}`}
@@ -226,6 +243,7 @@ export default function CollectionPageRuntime({
             <h1>{pageTitle}</h1>
           )
         ) : null}
+        {!embedded&&<VariantFilters/>}
         {isWaitingForProducts ? null : (
         <div className="website-of-toolbar">
           <div className="website-of-count">
@@ -343,12 +361,15 @@ function CollectionProductCard({
 }) {
   const { store } = useWebsiteStore();
   const navigate = useNavigate();
-  const img = getWebsiteProductImageUrl(product);
+  const picked=useWebsiteOrderBridge()?.getVariantSelection(product.id);
+  const details=picked&&Object.keys(picked).length?getVariantCombinationData(product,picked,store.catalogueId):undefined;
+  const img = getVariantPrimaryImageUrl(product,details)||getWebsiteProductImageUrl(product);
   const catData = getCatalogueData(product, store.catalogueId);
-  const { price, priceUnit } = getStorefrontPriceAndUnit(catData, catalogue, product);
+  const { price, priceUnit } = getStorefrontPriceAndUnit(catData, catalogue, product,picked);
   const clampedStep = normalizeOrderQuantityStep(quantityStep);
   const variantGroups = getProductVariantGroups(product);
-  const inStock = isProductInStockForCatalogue(product, store.catalogueId, catalogue ?? undefined);
+  const stock = useItemStock(product.id);
+  const inStock = stock?.available() ?? isProductInStockForCatalogue(product, store.catalogueId, catalogue ?? undefined);
   const resolvedStyle = normalizeProductCardStyle(cardsStyle);
   const isBoutique = resolvedStyle === 'boutique';
   const isQuickShop = resolvedStyle === 'quick-shop';
@@ -467,7 +488,7 @@ function CollectionProductCard({
           ) : null}
         </>
       )}
-      {!listView && isBoutique ? (
+      {stock && !inStock ? null : !listView && isBoutique ? (
         <ProductNav className="website-product-card-cta-wrap">
           <span className="website-product-card-cta website-product-card-cta--boutique">View product</span>
         </ProductNav>
@@ -501,13 +522,13 @@ function CollectionProductCard({
       ) : (
         <ProductImagePlaceholder size={40} className="website-product-card-ph" />
       )}
-      {showAvailability && !inStock ? (
+      {(stock || showAvailability) && !inStock ? (
         <span className="website-product-card-oos">Out of stock</span>
       ) : null}
     </div>
   );
 
-  if (!listView && isFlipShop) {
+  if (!listView && isFlipShop && inStock) {
     return (
       <article
         className={`website-product-card website-product-card-flip-shop website-product-card-grid${
@@ -552,7 +573,7 @@ function CollectionProductCard({
 
   const handleCatalogAdd = openProductPage;
 
-  const catalogUnavailable = showAvailability && !inStock;
+  const catalogUnavailable = (stock || showAvailability) && !inStock;
 
   if (!listView && isCatalog) {
     return (
@@ -621,7 +642,7 @@ function CollectionProductCard({
         ) : (
           <ProductImagePlaceholder size={40} className="website-product-card-ph" />
         )}
-        {showAvailability && !inStock ? (
+        {(stock || showAvailability) && !inStock ? (
           <span className="website-product-card-oos">Out of stock</span>
         ) : null}
       </div>
@@ -643,7 +664,7 @@ function CollectionProductCard({
               ) : (
                 <ProductImagePlaceholder size={40} className="website-product-card-ph" />
               )}
-              {showAvailability && !inStock ? (
+              {(stock || showAvailability) && !inStock ? (
                 <span className="website-product-card-oos">Out of stock</span>
               ) : null}
             </div>

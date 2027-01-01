@@ -1,12 +1,17 @@
+import { createPortal } from 'react-dom';
+import { Hangers } from './Clothesline';
+import { hangerTiles,type categorySection } from './hangers';
 import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { brandPages } from './policy';
 
-interface Props {
+export interface SiteProps {
+  showcase?:ReturnType<typeof categorySection>;
   edits?: Edits;
   onBind?: (binding: Binding) => void;
   onPage?: (page: string) => void;
+  onShop?: () => void;
   storeId?: string;
   localPage?: (name: string) => string;
   page?: string;
@@ -17,12 +22,18 @@ interface Props {
 
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
-export default function BrandSite({ storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: Props) {
+export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: SiteProps) {
+  const [rail,setRail]=useState<HTMLElement>();
+  const tiles=hangerTiles(showcase,edits||{});
   const [sample, setSample] = useState('');
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
   const [retry, setRetry] = useState(0);
-  const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
+  const loaded = useRef<{ key: string; promise: Promise<(name: string, liveBrand?: boolean) => string> } | null>(null);
+  const shopPreview = useRef(onShop);
+  shopPreview.current = onShop;
+  const pageAction=useRef(onPage);
+  pageAction.current=onPage;
   const frame = useRef<HTMLIFrameElement>(null);
   const jump = useRef(false);
   const current = preview && !onPage ? sample : page;
@@ -49,7 +60,10 @@ export default function BrandSite({ storeId, edits, onBind, onPage, localPage, p
       loaded.current = { key, promise: import('./access').then(m => m.loadBlush(storeId, preview)) };
     }
     loaded.current.promise.then(render => {
-      if (!controller.signal.aborted) setHtml(render(name));
+      const liveBrand = !preview && window.location.origin === 'https://www.urbankid.in'
+        && !!document.querySelector('meta[name="store-base"][content="https://www.urbankid.in/"]')
+        && !!document.getElementById('storefront-jsonld');
+      if (!controller.signal.aborted) setHtml(render(name, liveBrand));
     })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
@@ -70,8 +84,32 @@ export default function BrandSite({ storeId, edits, onBind, onPage, localPage, p
     if (!doc || !doc.querySelector('main')) return;
     binding.current = bindContent(doc, current);
     binding.current.apply(edits || {});
+    if(storeId && !showProducts){
+      const line=doc.querySelector<HTMLElement>('#categories .clothesline');
+      if(line){
+        line.previousElementSibling?.remove();
+        line.replaceChildren();line.className='bs-rail';setRail(line);
+      } else setRail(undefined);
+    }
     onBind?.(binding.current);
-    if (!preview) document.title = doc.title;
+    if (!preview) {
+      const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
+      if (!marker || marker.dataset.route!==current) {
+        document.title=doc.title;
+        if (marker) {
+          const canonical=marker.content+current;
+          const description=doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
+          document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical);
+          for (const field of ['description','og:description','twitter:description','og:title','twitter:title','og:url','og:type']) {
+            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?doc.title:description;
+            document.querySelector('meta[name="'+field+'"],meta[property="'+field+'"]')?.setAttribute('content',content);
+          }
+          const json=document.getElementById('storefront-jsonld');
+          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:doc.title,url:canonical,description});
+          marker.dataset.route=current;
+        }
+      }
+    }
     if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
     for (const a of doc.querySelectorAll('a[href]')) {
       const path = a.getAttribute('href') || '';
@@ -92,13 +130,17 @@ export default function BrandSite({ storeId, edits, onBind, onPage, localPage, p
       const shop = path === '/collections/all';
       const categories = shop && (!showProducts || preview);
       const url = prefix + (categories ? '/#categories' : path);
-      a.setAttribute('href', url);
-      a.setAttribute('target', '_top');
+      a.setAttribute('href', preview ? '#' : url);
+      a.setAttribute('target', preview ? '_self' : '_top');
       a.addEventListener('click', event => {
         event.preventDefault();
+        if (shop && shopPreview.current) {
+          shopPreview.current();
+          return;
+        }
         if (!preview) navigate(url);
         const next = categories ? '' : path.replace(/^\/|\/$/g, '');
-        if (preview) (onPage || setSample)(next);
+        if (preview) (pageAction.current || setSample)(next);
         if (categories && preview && next !== current) {
           jump.current = true;
         }
@@ -118,7 +160,12 @@ export default function BrandSite({ storeId, edits, onBind, onPage, localPage, p
     Unable to load urbanKID. <button type="button" onClick={() => { loaded.current = null; setRetry(n => n + 1); }}>Try again</button>
   </div>;
   if (!html) return <div role="status" style={{ padding: 32 }}>Loading urbanKID…</div>;
-  return <iframe ref={frame} title="urbanKID" srcDoc={html} onLoad={ready}
+  return <>
+    {rail&&tiles.length>0&&createPortal(<Hangers tiles={tiles} host={rail} select={()=>{
+      if(preview)(onPage||setSample)('business-enquiry');
+      else navigate(prefix+'/business-enquiry/');
+    }}/>,rail)}
+    <iframe ref={frame} title="urbanKID" srcDoc={storeId ? html.replace("img-src data: 'self'", "img-src data: blob: https: 'self'") : html} onLoad={ready}
     style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
-      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} />;
+      ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} /></>;
 }

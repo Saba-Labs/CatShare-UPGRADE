@@ -8,9 +8,11 @@ import { getWebsiteProductImageUrl } from '../../utils/websiteStorefront';
 import { useWebsiteStoreOptional } from '../WebsiteBuilder/WebsiteStoreContext';
 import { ProductImagePlaceholder } from './StorefrontIcons';
 import './storefront-header-search.css';
+import HeaderCart from './HeaderCart';
 
 interface StorefrontHeaderSearchProps {
   preview?: boolean;
+  showCart?: boolean;
   className?: string;
   onProductPreview?: (product: ProductWithCatalogueData) => void;
   onCategoryPreview?: (category: { id: string; label: string }) => void;
@@ -39,6 +41,7 @@ function CloseIcon({ className = '' }: { className?: string }) {
 
 export default function StorefrontHeaderSearch({
   preview = false,
+  showCart = false,
   className = '',
   onProductPreview,
   onCategoryPreview,
@@ -365,6 +368,7 @@ export default function StorefrontHeaderSearch({
         </button>
       )}
 
+      {showCart && !expanded && <HeaderCart preview={preview}/>}
       {expanded ? (
         isNavInline ? (
           <div className="storefront-header-search__panel">

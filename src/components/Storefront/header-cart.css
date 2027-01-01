@@ -1,0 +1,24 @@
+.storefront-header-search:has(.cs-cart-button) {gap:6px;white-space:nowrap}
+.cs-cart-button {position:relative;margin-inline-start:3px}
+.cs-cart-button span {position:absolute;right:-4px;top:-5px;min-width:18px;border-radius:16px;background:var(--site-primary,#292329);color:white;padding:0 4px;font:600 11px/18px system-ui}
+@media(max-width:767px){
+  .storefront-site-header .storefront-site-header__bar:has(.cs-cart-button) {grid-template-columns:40px minmax(0,1fr) 90px!important}
+}
+.sites-page-frame:is(.viewport-mobile,.viewport-tablet) .storefront-site-header__bar:has(.cs-cart-button) {grid-template-columns:40px minmax(0,1fr) 90px!important}
+.cs-frame-market:not(.is-scrolled):has(.cs-cart-button) .cs-shop-link {margin-right:100px}
+.cs-frame-atelier.is-scrolled:has(.cs-cart-button) .storefront-site-header__bar {grid-template-columns:72px minmax(0,1fr) 90px}
+dialog.cs-bag-panel {margin:0 0 0 auto;padding:0;width:min(100%,420px);height:100dvh;max-height:100dvh;max-width:100%;border:0;color:#292329;background:white;font:15px/1.45 system-ui;overscroll-behavior:contain}
+.cs-bag-panel::backdrop {background:#21192266}
+.cs-bag-panel>div {padding:24px;min-height:100%}
+.cs-bag-panel :is(header,article,p,.cs-bag-qty) {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cs-bag-panel header {font-size:22px}
+.cs-bag-panel article {border-bottom:1px solid #eee;padding:18px 0}
+.cs-bag-panel article div {flex:1;overflow-wrap:anywhere}
+.cs-bag-panel img {width:64px;height:78px;object-fit:cover;border-radius:8px}
+.cs-bag-panel small {display:block;color:#675963;margin:4px 0 8px}
+.cs-bag-panel button {cursor:pointer;font:inherit;background:none;border:none;min-height:38px;min-width:38px;color:inherit}
+.cs-bag-panel .cs-bag-qty {width:fit-content;border:1px solid #ddd;border-radius:8px}
+.cs-bag-panel p {margin:24px 0}
+.cs-bag-panel .cs-bag-buy,.cs-bag-panel .cs-bag-back {width:100%;padding:14px}
+.cs-bag-panel .cs-bag-buy {background:#292329;color:white;border-radius:8px}
+.cs-bag-panel .cs-bag-buy:disabled {opacity:.5;cursor:default}

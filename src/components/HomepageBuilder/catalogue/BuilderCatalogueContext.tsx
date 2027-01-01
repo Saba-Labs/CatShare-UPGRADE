@@ -1,3 +1,11 @@
+import { CoverContext } from '../../../hooks/useCategoryCovers';
+import { coverFor } from '../../../utils/categoryCovers';
+import { isProductEnabledForCatalogue } from '../../../config/catalogueProductUtils';
+import { StoreStock } from '../../Storefront/StoreStock';
+import { buildStock, listProducts } from '../../../utils/storefrontListing';
+import { buildInventoryAvailabilityMap } from '../../../utils/inventoryAvailability';
+import { fetchBehaviorSettings } from '../../../services/storeBehaviorService';
+import { getStorefrontInventory } from '../../../services/inventoryService';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProductWithCatalogueData } from '../../../config/catalogueProductUtils';
 import type { Catalogue } from '../../../config/catalogueConfig';
@@ -29,6 +37,7 @@ interface BuilderCatalogueContextValue {
 const BuilderCatalogueContext = createContext<BuilderCatalogueContextValue | null>(null);
 
 interface BuilderCatalogueProviderProps {
+  storefrontPreview?: boolean;
   storeId: string;
   storeSlug?: string;
   sellerUserId?: string;
@@ -36,10 +45,12 @@ interface BuilderCatalogueProviderProps {
   catalogueId?: string;
   currencyCode?: string;
   storeWhatsapp?: string | null;
+  onCoverIds?: (ids:string[] | null)=>void;
   children: React.ReactNode;
 }
 
 export function BuilderCatalogueProvider({
+  storefrontPreview = false,
   storeId,
   storeSlug,
   sellerUserId,
@@ -47,7 +58,7 @@ export function BuilderCatalogueProvider({
   catalogueId,
   currencyCode,
   storeWhatsapp,
-  children,
+  onCoverIds, children,
 }: BuilderCatalogueProviderProps) {
   const [products, setProducts] = useState<ProductWithCatalogueData[]>([]);
   const [loading, setLoading] = useState(false);
@@ -117,7 +128,16 @@ export function BuilderCatalogueProvider({
     };
   }, [sellerUserId, reloadKey]);
 
-  const categories = useMemo(() => deriveStoreCategories(products), [products]);
+  const covers = useContext(CoverContext);
+  const categories = useMemo(() => deriveStoreCategories(products).map(c => ({
+    ...c, imageUrl: coverFor(covers,c.id) || c.imageUrl
+  })), [products,covers]);
+  useEffect(() => {
+    if (!onCoverIds) return;
+    if (loading || error || !catalogueId || !products.length) return onCoverIds(null);
+    const enabled = products.filter(p=>isProductEnabledForCatalogue(p,catalogueId));
+    onCoverIds(deriveStoreCategories(enabled).map(c=>c.id));
+  }, [products,loading,error,catalogueId,onCoverIds]);
 
   const value = useMemo<BuilderCatalogueContextValue>(
     () => ({
@@ -135,10 +155,33 @@ export function BuilderCatalogueProvider({
   const previewCatalogue = useMemo(() => {
     if (!catalogues?.length) return null;
     if (catalogueId) {
-      return catalogues.find((c) => c.id === catalogueId) ?? catalogues[0];
+      return catalogues.find((c) => c.id === catalogueId) ?? null;
     }
     return catalogues[0];
   }, [catalogues, catalogueId]);
+
+  // The product picker always keeps the full seller catalogue. The canvas and preview share the storefront listing policy.
+  const [snapshot, setSnapshot] = useState<{
+    key:string;
+    settings:Awaited<ReturnType<typeof fetchBehaviorSettings>>['data'];
+    inventory:Awaited<ReturnType<typeof getStorefrontInventory>>['data'];
+  } | null>(null);
+  const key = storefrontPreview && sellerUserId && catalogueId ? JSON.stringify([storeId,sellerUserId,catalogueId,reloadKey]) : '';
+  useEffect(()=>{
+    if (!key || !catalogueId || !sellerUserId) return;
+    let active=true;
+    Promise.all([fetchBehaviorSettings(sellerUserId),getStorefrontInventory(sellerUserId,catalogueId)])
+      .then(([settings, inventory])=>{
+        if (active) setSnapshot({key,settings:settings.data,inventory:inventory.data});
+      });
+    return ()=>{active=false};
+  },[key,catalogueId,sellerUserId]);
+  const preview = useMemo(()=>{
+    if (!key || snapshot?.key !== key || !catalogueId) return null;
+    const stock = buildStock(products,catalogueId,previewCatalogue,
+      buildInventoryAvailabilityMap(snapshot.inventory.lines),snapshot.inventory.inventoryId);
+    return { stock, rows:listProducts(products,catalogueId,snapshot.settings,stock) };
+  },[key,snapshot,products,catalogueId,previewCatalogue]);
 
   const currencySymbol = useMemo(
     () => getSymbolForCurrencyCode(currencyCode || 'INR'),
@@ -174,11 +217,14 @@ export function BuilderCatalogueProvider({
 
   return (
     <BuilderCatalogueContext.Provider value={value}>
-      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={products}>
+      <StoreStock.Provider value={preview?.stock ?? null}>
+      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={storefrontPreview ? preview?.rows ?? [] : products}
+        productsLoading={loading || (!!key && !preview)}>
         <BuilderProductPreviewBridge currencySymbol={currencySymbol} catalogue={previewCatalogue}>
           {children}
         </BuilderProductPreviewBridge>
       </WebsiteStoreProvider>
+      </StoreStock.Provider>
     </BuilderCatalogueContext.Provider>
   );
 }

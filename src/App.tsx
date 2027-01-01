@@ -1,3 +1,5 @@
+import RecoveryNotice from './components/RecoveryNotice';
+import { deltaEnabled, saveChanges } from './services/catalogueTransport';
 import React, { useEffect, useLayoutEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -55,6 +57,7 @@ const ThemesSettings = lazy(() => import("./pages/ThemesSettings"));
 const WatermarkSettings = lazy(() => import("./pages/WatermarkSettings"));
 const FieldsSettings = lazy(() => import("./pages/FieldsSettings"));
 const CurrencySettings = lazy(() => import("./pages/CurrencySettings"));
+const ManageVariants = lazy(() => import("./variants/ManageVariants"));
 const ManageCategories = lazy(() => import("./ManageCategories"));
 const ProInfo = lazy(() => import("./pages/ProInfo"));
 const ProSubscriptionManage = lazy(() => import("./pages/ProSubscriptionManage"));
@@ -540,7 +543,7 @@ function AppWithBackHandler() {
               setStartupStatusText('Refreshing account snapshot');
               const SNAPSHOT_WAIT_MS = 12000;
               sourceSnapshot = await Promise.race([
-                refreshSupabaseData({ skipLoadingIndicator: true }),
+                refreshSupabaseData({ skipLoadingIndicator: true, startup: true }),
                 new Promise<null>((resolve) => setTimeout(() => resolve(null), SNAPSHOT_WAIT_MS)),
               ]);
             } catch {
@@ -682,7 +685,7 @@ function AppWithBackHandler() {
             setStartupPhase('done');
           }, splashMs);
 
-          void refreshFromCloud()
+          void refreshFromCloud({ startup: true })
             .then(async (cloudData) => {
               setStartupStatusText('Finalizing cloud sync');
               if (cloudData) {
@@ -698,7 +701,7 @@ function AppWithBackHandler() {
               }
               const META_REFRESH_MS = 12000;
               const latest = await Promise.race([
-                refreshSupabaseData({ skipLoadingIndicator: true }),
+                refreshSupabaseData({ skipLoadingIndicator: true, startup: true }),
                 new Promise<null>((resolve) => setTimeout(() => resolve(null), META_REFRESH_MS)),
               ]);
               if (latest?.fieldsDefinition) {
@@ -1039,6 +1042,8 @@ function AppWithBackHandler() {
       return;
     }
 
+    // A complete response can legitimately have no metadata, especially for new sellers.
+    if (deltaEnabled && supabaseData) return;
     // Snapshot had no metadata; retry exactly once per login for this user.
     if (metadataHydrationFetchForUserRef.current === userId) return;
     metadataHydrationFetchForUserRef.current = userId;
@@ -1352,32 +1357,36 @@ function AppWithBackHandler() {
       const mergedProducts = mergeProductsData(localProductsFiltered, remoteProducts, deletedIds);
       const mergedDeleted = mergeProductsData(localDeletedUpdated, remoteDeleted);
 
-      setSyncPhase(74, 'Syncing products to cloud…');
-      {
-        const res = await syncProducts(userId, mergedProducts);
-        if (!res.success) throw new Error(res.error || 'Products sync failed');
-      }
-      setSyncPhase(80, 'Syncing removed items to cloud…');
-      {
-        const res = await syncDeletedProducts(userId, mergedDeleted);
-        if (!res.success) throw new Error(res.error || 'Deleted products sync failed');
-      }
+      if (deltaEnabled) {
+        await saveChanges(userId, mergedProducts, mergedDeleted);
+      } else {
+        setSyncPhase(74, 'Syncing products to cloud…');
+        {
+          const res = await syncProducts(userId, mergedProducts);
+          if (!res.success) throw new Error(res.error || 'Products sync failed');
+        }
+        setSyncPhase(80, 'Syncing removed items to cloud…');
+        {
+          const res = await syncDeletedProducts(userId, mergedDeleted);
+          if (!res.success) throw new Error(res.error || 'Deleted products sync failed');
+        }
 
-      // Cleanup: remove shelved products from products table,
-      // and active products from deleted_products table.
-      const activeIds = new Set(mergedProducts.map((p: any) => String(p.id)));
-      const deletedIdsSet = new Set(mergedDeleted.map((p: any) => String(p.id)));
-      const idsToRemoveFromProducts = mergedDeleted
-        .map((p: any) => String(p.id))
-        .filter((id: string) => !activeIds.has(id));
-      const idsToRemoveFromDeleted = mergedProducts
-        .map((p: any) => String(p.id))
-        .filter((id: string) => !deletedIdsSet.has(id));
-      await Promise.all([
-        removeFromProductsTable(userId, idsToRemoveFromProducts),
-        removeFromDeletedProductsTable(userId, idsToRemoveFromDeleted),
-      ]);
+        // Cleanup: remove shelved products from products table,
+        // and active products from deleted_products table.
+        const activeIds = new Set(mergedProducts.map((p: any) => String(p.id)));
+        const deletedIdsSet = new Set(mergedDeleted.map((p: any) => String(p.id)));
+        const idsToRemoveFromProducts = mergedDeleted
+          .map((p: any) => String(p.id))
+          .filter((id: string) => !activeIds.has(id));
+        const idsToRemoveFromDeleted = mergedProducts
+          .map((p: any) => String(p.id))
+          .filter((id: string) => !deletedIdsSet.has(id));
+        await Promise.all([
+          removeFromProductsTable(userId, idsToRemoveFromProducts),
+          removeFromDeletedProductsTable(userId, idsToRemoveFromDeleted),
+        ]);
 
+      }
       setSyncProgress('Refreshing from cloud...');
       // Fetch fresh snapshot from cloud as the single source of truth.
       // Live per-product lines while native image cache runs (modal subtitle).
@@ -1431,6 +1440,13 @@ function AppWithBackHandler() {
   // ──────────────────────────────────────────────────────
   useEffect(() => {
     if (startupPhase !== 'done' || !user?.uid) return;
+    if (isHomepageEditorPath(window.location.pathname)) return;
+    try {
+      const key = 'cs:cleanup:' + user.uid;
+      const age = Date.now() - Number(sessionStorage.getItem(key));
+      if (age >= 0 && age < 900000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+    } catch { /* session storage disabled */ }
     import('./services/supabaseSync').then(({ processR2CleanupQueue }) => {
       processR2CleanupQueue(user.uid).catch(() => {});
     });
@@ -1651,6 +1667,7 @@ function AppWithBackHandler() {
         setDeletedProducts(cloudData.deletedProducts);
       } catch (e) {
         console.error('❌ sync-to-supabase failed:', e);
+        showToast(e instanceof Error ? e.message : 'Cloud save unconfirmed. Keep this device open.', 'error');
       }
     };
     window.addEventListener('sync-to-supabase', handleSyncToSupabase as any);
@@ -2364,6 +2381,8 @@ if (user?.uid && !authService.isOfflineGuest()) {
 
       <ToastContainer />
       <SyncStatusIndicator />
+      {deltaEnabled && user?.uid && !user.isSessionFallback && !isSellerStorefrontHostActive &&
+        <RecoveryNotice key={user.uid} uid={user.uid} />}
       <OfflineStatusIndicator />
       <ReconnectingStatusIndicator />
 
@@ -2550,6 +2569,7 @@ if (user?.uid && !authService.isOfflineGuest()) {
             }
           />
         </Route>
+        <Route path="/manage-variants" element={<ProtectedRoute><ManageVariants /></ProtectedRoute>} />
         <Route
           path="/create"
           element={

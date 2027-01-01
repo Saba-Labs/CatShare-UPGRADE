@@ -23,7 +23,7 @@ import PaletteInsertItem from './dnd/PaletteInsertItem';
 import PalettePresetItem from './dnd/PalettePresetItem';
 
 interface ComponentPaletteProps {
-  onAddSection: (type: HomepageSectionType) => void;
+  onAddSection: (type: HomepageSectionType, variant?:boolean) => void;
   onAddFreeformElement?: (type: FreeformElementType) => void;
   onAddPreset: (presetId: BlockPresetId) => void;
   siteAnnouncementEnabled?: boolean;
@@ -146,6 +146,7 @@ export default function ComponentPalette({
           </span>
         </div>
         <div className="insert-grid insert-grid--labeled">
+          <button type="button" className="insert-block" onClick={()=>onAddSection('category-showcase',true)}><FiLayers/> Shop by Variant</button>
           {STORE_SECTION_ORDERING.map((type) => (
             <PaletteInsertItem
               key={type}

@@ -1,3 +1,4 @@
+import { useStockOrder } from '../../Storefront/StoreStock';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { ProductWithCatalogueData } from '../../../config/catalogueProductUtils';
@@ -43,7 +44,7 @@ export default function FeaturedProductsSectionView({
   }, [storeCtx, content.productIds, catalogProducts, settings.itemsPerPage]);
 
   const usesCatalogFallback = content.productIds.length === 0 && catalogProducts.length > 0;
-  const visibleProducts = resolvedProducts.slice(0, settings.itemsPerPage);
+  const visibleProducts = useStockOrder(resolvedProducts).slice(0, settings.itemsPerPage);
 
   const renderProductCards = (products: typeof visibleProducts) =>
     products.map((product) => (

@@ -272,7 +272,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
       try {
         type FetchResult = Awaited<ReturnType<typeof fetchSellerCatalogue>>;
         const raced = await Promise.race<FetchResult>([
-          fetchSellerCatalogue(uid),
+          fetchSellerCatalogue(uid, true),
           new Promise<FetchResult>((resolve) =>
             setTimeout(
               () =>
@@ -916,7 +916,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
       syncProductsToCloud(freshProducts, deletedProducts, shelfMoveCloudSyncOptions(freshProducts, [String(id)])).then(cloudData => {
         setProducts(cloudData.products);
         setDeletedProducts(cloudData.deletedProducts);
-      }).catch(err => console.error('Strict sync failed:', err));
+      }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
     }
   };
 
@@ -950,7 +950,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
         syncProductsToCloud(freshProducts, deletedProducts, shelfMoveCloudSyncOptions(freshProducts, [String(id)])).then(cloudData => {
           setProducts(cloudData.products);
           setDeletedProducts(cloudData.deletedProducts);
-        }).catch(err => console.error('Strict sync failed:', err));
+        }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
       }
     } else {
       // Show confirmation
@@ -990,7 +990,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
         syncProductsToCloud(freshProducts, deletedProducts, shelfMoveCloudSyncOptions(freshProducts, [String(id)])).then(cloudData => {
           setProducts(cloudData.products);
           setDeletedProducts(cloudData.deletedProducts);
-        }).catch(err => console.error('Strict sync failed:', err));
+        }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
       }
     } else {
       // Show confirmation with special flag for master toggle
@@ -1018,7 +1018,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
       syncProductsToCloud(freshProducts, deletedProducts, shelfMoveCloudSyncOptions(freshProducts, [String(item.id)])).then(cloudData => {
         setProducts(cloudData.products);
         setDeletedProducts(cloudData.deletedProducts);
-      }).catch(err => console.error('Strict sync failed:', err));
+      }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
     }
   };
 
@@ -1029,6 +1029,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
 
     const duplicate = JSON.parse(JSON.stringify(source));
     duplicate.id = uuidv4();
+    delete duplicate._csVersion;
     duplicate.name = `${source.name || 'Untitled product'} (Copy)`;
     duplicate.updatedAt = new Date().toISOString();
 
@@ -1213,7 +1214,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
         syncProductsToCloud(freshProducts, freshDeleted, shelfMoveCloudSyncOptions(freshProducts)).then(cloudData => {
           setProducts(cloudData.products);
           setDeletedProducts(cloudData.deletedProducts);
-        }).catch(err => console.error('Strict sync failed:', err));
+        }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
       }
 
       // 🧹 Clean up rendered images for this product to save space
@@ -1266,7 +1267,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
         syncProductsToCloud(products, freshDeleted, shelfMoveCloudSyncOptions(products)).then(cloudData => {
           setProducts(cloudData.products);
           setDeletedProducts(cloudData.deletedProducts);
-        }).catch(err => console.error('Strict sync failed:', err));
+        }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
       }
     }
   };
@@ -2088,7 +2089,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
                       syncProductsToCloud(freshProducts, freshDeleted, shelfMoveCloudSyncOptions(freshProducts)).then(cloudData => {
                         setProducts(cloudData.products);
                         setDeletedProducts(cloudData.deletedProducts);
-                      }).catch(err => console.error('Shelf sync failed:', err));
+                      }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
                     }
 
                     // If currently previewing this item, move to next
@@ -2136,7 +2137,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
                     syncProductsToCloud([], freshDeleted, shelfMoveCloudSyncOptions([])).then(cloudData => {
                       setProducts(cloudData.products);
                       setDeletedProducts(cloudData.deletedProducts);
-                    }).catch(err => console.error('Shelf all sync failed:', err));
+                    }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
                   }
 
                   setShowShelfConfirm(false);
@@ -2231,7 +2232,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
                     syncProductsToCloud(freshProducts, deletedProducts, shelfMoveCloudSyncOptions(freshProducts, [String(id)])).then(cloudData => {
                       setProducts(cloudData.products);
                       setDeletedProducts(cloudData.deletedProducts);
-                    }).catch(err => console.error('Strict sync failed:', err));
+                    }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
                   }
 
                   setConfirmToggleStock(null);
@@ -2320,7 +2321,7 @@ export default function CatalogueApp({ products, setProducts, deletedProducts, s
               syncProductsToCloud(freshProducts, freshDeleted, shelfMoveCloudSyncOptions(freshProducts)).then(cloudData => {
                 setProducts(cloudData.products);
                 setDeletedProducts(cloudData.deletedProducts);
-              }).catch(err => console.error('Preview shelf sync failed:', err));
+              }).catch(err => showToast(err?.message || 'Cloud save unconfirmed. Check your catalogue.', 'error'));
             }
 
             // Move to next item in preview

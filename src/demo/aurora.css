@@ -1,0 +1,51 @@
+/* This stylesheet is only bundled with the visitor workspace. */
+.website-runtime-root .banner-section[style*="banner"]{
+  min-height:clamp(430px,46vw,820px)!important;
+  background-position:70% 24%!important;
+}
+.website-runtime-root .banner-section__overlay{
+  background:linear-gradient(90deg,#321520aa,transparent 75%)!important;
+}
+.website-runtime-root .banner-section__content{padding:6vw;max-width:min(56%,840px)}
+.website-runtime-root .banner-section__title{font:400 clamp(48px,6vw,106px)/1 Georgia,serif;letter-spacing:-.045em}
+.website-runtime-root .banner-section__subtitle{max-width:36ch;line-height:1.55}
+.website-runtime-root .cta-section{
+  color:#fffaf2;text-align:center;padding:clamp(32px,4vw,68px) 6vw;
+  background-image:radial-gradient(circle at -2% 110%,transparent 18%,#ffefd323 18.1%,transparent 18.3%,transparent 21%,#ffefd323 21.1%,transparent 21.3%),radial-gradient(circle at 102% -10%,transparent 15%,#ffefd323 15.1%,transparent 15.3%,transparent 18%,#ffefd323 18.1%,transparent 18.3%)!important;
+}
+.website-runtime-root .cta-section :is(h2,p){color:inherit}
+.website-runtime-root .cta-section a{background:#fff9ef!important;color:#52202d!important;border:0!important;padding:13px 25px!important;border-radius:50px!important;font-weight:600}
+.website-runtime-root :is(.cta-section__title,.feature-card-text h3,.testimonials-section__title,.cat-showcase__heading){
+  font:400 clamp(30px,3.6vw,62px)/1.12 Georgia,serif;letter-spacing:-.035em;margin:0 0 20px
+}
+.website-runtime-root .feature-card-content{max-width:1180px;margin:auto;align-items:center;gap:clamp(24px,6vw,92px)}
+.website-runtime-root .feature-card-text p{font-size:clamp(16px,1.3vw,20px);line-height:1.7;max-width:43ch;margin-bottom:24px}
+.website-runtime-root .feature-card-image{overflow:hidden;border-radius:48% 48% 4px 4px;max-width:475px}
+.website-runtime-root .feature-card-image img{width:100%;height:auto;display:block}
+.website-runtime-root .cat-showcase__track{justify-content:center}
+.website-runtime-root .testimonials-section{padding:clamp(36px,6vw,90px) 5vw;text-align:center}
+.website-runtime-root .sd-badge:not(.sd-out){background:#80263c;color:white}
+@media(max-width:700px){
+ .website-runtime-root .banner-section[style*="banner"]{min-height:520px!important;background-position:87% top!important;align-items:flex-end}
+ .website-runtime-root .banner-section__overlay{background:linear-gradient(0deg,#251219df,transparent 72%)!important}
+ .website-runtime-root .banner-section__content{max-width:100%;padding:32px 22px}
+ .website-runtime-root .feature-card-content{display:flex;flex-direction:column;align-items:center}
+ .website-runtime-root .feature-card-image{width:min(86%,355px);flex:auto}
+ .website-runtime-root .feature-card-text{text-align:center}
+ .website-runtime-root .feature-card-text .button-group{justify-content:center}
+ .website-runtime-root .cat-showcase__track{justify-content:safe center}
+}
+@keyframes aurora-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .website-runtime-root .banner-section__content>*{animation:aurora-rise .8s ease-out backwards}
+ .website-runtime-root .banner-section__subtitle{animation-delay:.12s}
+ .website-runtime-root .banner-section__cta{animation-delay:.24s}
+ .website-runtime-root :is(.feature-card-image img,.cta-section a,.cat-showcase__card){transition:transform .5s ease}
+ .website-runtime-root .feature-card-image:hover img{transform:scale(1.045)}
+ .website-runtime-root :is(.cta-section a,.cat-showcase__card):hover{transform:translateY(-4px)}
+ @supports(animation-timeline:view()){
+  .website-runtime-root :is(.feature-card-text,.feature-card-image,.testimonials-section__title,.cta-section__title){
+   animation:aurora-rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%;
+  }
+ }
+}

@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import {directory,inject,sitemap} from '../edge/search.ts';
+registerHooks({resolve(id,ctx,next){
+  if(id.startsWith('.')&&!/\.\w+$/.test(id))return next(id+'.ts',ctx);
+  return next(id,ctx);
+}});
+const {serve,target}=await import('../edge/store.ts');
+const {listing}=await import('../edge/listing.ts');
+const shell=readFileSync('index.html','utf8');
+const s={id:'shop',slug:'sample',website:true,name:'A & B',catalogue:'cat1',currency:'INR',pages:[{slug:'our-story',title:'Story'}]};
+const base='https://sample.catshare.app/';
+test('public store content replaces platform metadata safely',()=>{
+ const x={...s,name:'</script><script>alert(1)</script>',marketing:{metaTitle:'$&<test>'}};
+ const html=inject(shell,base,'',x,directory(x,[]));
+ assert.doesNotMatch(html,/alert\(1\)<\/script>|https:\/\/catshare.app\/|Catalog Maker/);
+ assert.equal(html.match(/rel="canonical"/g).length,1);
+ assert.match(html,/&lt;test&gt;/);
+ assert.match(html,/href="https:\/\/sample.catshare.app\/our-story"/);
+ assert.match(html,/src="\/src\/main.tsx"/);
+});
+test('Blush requires activation and publication, honours product and indexing controls',()=>{
+ const shop={...s,blush:true,copy:{'':['Home','Home'],'parent-guides':['Guides','Guides'],'parent-guides/size':['Sizes','Sizing']}};
+ assert.equal(directory(shop,[]).size,0);
+ shop.host='www.urbankid.in';
+ const pages=directory(shop,[{name:'Private',handle:'test'}]);
+ assert.equal(pages.size,3);
+ assert.doesNotMatch(sitemap(base,pages),/products|collections|our-story/);
+ assert.match(inject(shell,base,'parent-guides/size',shop,pages),/"@type":"Article"/);
+ assert.equal(directory({...shop,seo:{allowIndexing:false}},[]).size,0);
+ assert.match(inject(shell,base,'checkout',shop,pages),/noindex/);
+});
+test('only public catalogue products in stock, no private prices',()=>{
+ const records={products:[{name:'Rose',product_id:'r1',price1:100},{name:'Hidden',product_id:'r2',catalogueData:{cat1:{enabled:false}}},{name:'Sold',product_id:'r3',wholesaleStock:false}]};
+ const items=listing(s,{},{},records,null);
+ assert.deepEqual(items.map(x=>x.handle),['rose--r1']);
+ assert.match(inject(shell,base,'products/rose--r1',s,directory(s,items)),/"price":100/);
+ assert.equal(listing(s,{},{showPrice:false},records,null)[0].price,undefined);
+ assert.equal(listing(s,{},{},records,{inventoryId:'warehouse',lines:[]}).length,0);
+});
+test('host and editor routing',()=>{
+ const route=(url,slug=null)=>target(new URL(url),'catshare.app',slug);
+ assert.equal(route('https://my.catshare.app/store/homepage'),undefined);
+ assert.equal(route('https://my.catshare.app/login'),undefined);
+ assert.equal(route('https://my.catshare.app/store/shop/terms').path,'terms');
+ assert.equal(route(base+'muslin/','sample').path,'muslin');
+});
+test('verified domains and gated stores',async t=>{
+ process.env.VITE_SUPABASE_ANON_KEY='public';
+ const url=new URL('https://shop.example/our-story');
+ const run=()=>serve(target(url,'catshare.app',null),'catshare.app',new Request(url),async()=>new Response(shell,{headers:{'content-type':'text/html'}}));
+ let data=null;
+ t.mock.method(globalThis,'fetch',async u=>Response.json(u.endsWith('get_store_slug_by_hostname')?'sample':data));
+ assert.equal(await run(),undefined);
+ data={...s,host:'other.example'};
+ assert.equal(await run(),undefined);
+ data.host=url.hostname;
+ assert.match(await (await run()).text(),/rel="canonical" href="https:\/\/shop.example\/our-story"/);
+});
+test('brand-only sitemap never requests inventory and checkout is excluded',async t=>{
+ const domain='www.urbankid.in';
+ const shop={...s,id:'55dfa764-bcf8-4a46-bcf3-a2a050ad7b65',blush:true,host:domain,products:false};
+ const copy={'':['Home','Welcome'],muslin:['Muslin','Our cotton']};
+ const api={get_store_slug_by_hostname:s.slug,storefront_search_index:shop,blush_search_copy:copy};
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async u=>{
+   const name=u.split('/').pop();
+   calls.push(name);
+   return Response.json(api[name]);
+ });
+ async function request(path) {
+   const url=new URL('https://'+domain+'/'+path);
+   return serve(target(url,'catshare.app',null),'catshare.app',new Request(url),async()=>new Response(shell,{headers:{'content-type':'text/html'}}));
+ }
+ assert.match(await (await request('robots.txt')).text(),/Sitemap: https:\/\/www.urbankid.in\/sitemap.xml/);
+ const xml=await (await request('sitemap.xml')).text();
+ assert.match(xml,/<loc>https:\/\/www.urbankid.in\/muslin<\/loc>/);
+ assert.doesNotMatch(xml,/products|collections|our-story/);
+ assert.equal((await request('checkout/details')).headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.ok(calls.every(n=>Object.hasOwn(api,n)));
+});

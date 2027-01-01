@@ -34,14 +34,15 @@ export async function openPrivatePackage(file: Blob) {
     if (!content) throw new Error('Incomplete package');
     return content;
   };
-  return (page: string) => {
+  return (page: string, liveBrand = false) => {
     const scripts: string[] = [];
     return read(page + '.txt')
+      .replace('<meta name="robots" content="noindex">', tag => liveBrand ? '' : tag)
       .replace("img-src 'self'", "font-src data:; img-src data: 'self'")
       .replace(/<link rel="stylesheet" href="\/themes\/urbankid\/([\w-]+\.css)">/g,
         (_, name) => '<style>' + read(name) + '</style>')
       .replace(/<script defer src="\/themes\/urbankid\/([\w-]+\.js)"><\/script>/g, (_, name) => {
-        if (name !== 'analytics.js') scripts.push('<script>' + read(name) + '</script>');
+        if (name !== 'analytics.js' || liveBrand) scripts.push('<script>' + read(name) + '</script>');
         return '';
       })
       .replace(/\/themes\/urbankid\/(assets\/[\w./-]+)/g, (_, name) => read(name))

@@ -1,3 +1,4 @@
+import {looks,studioDefaults} from './designStudio';
 import { v4 as uuid } from 'uuid';
 import { createDefaultFooterLinkColumns, footerPresetForVariant } from './footerVariants';
 import { INDUSTRY_WEBSITE_TEMPLATES } from './industryWebsiteTemplates';
@@ -652,7 +653,35 @@ function buildDefaultStore(): WebsiteModeConfig {
   };
 }
 
+const studioTemplates:WebsiteTemplateMeta[]=looks.map((look,i):WebsiteTemplateMeta=>{
+  const {id,name,industry,tagline,title,sub,heading,story,copy,palette}=look;
+  const previewImage='/templates/studio/look'+i+'.webp';
+  const [primaryColor,secondaryColor,backgroundColor,textColor]=palette;
+  return {id,name,industry,tagline,previewImage,palette:[...palette],style:'modern',description:sub,
+    build(){
+      const site=buildAuroraBoutique();
+      const home=site.pages.home;
+      const [banner,category,products,feature,,cta]=home.sections;
+      Object.assign(home.theme,{primaryColor,secondaryColor,backgroundColor,textColor,accentColor:primaryColor,
+        studio:studioDefaults(i),fontFamily:'system-ui, sans-serif',headingFontFamily:i===1?'Arial, sans-serif':'Georgia, serif'});
+      Object.assign(site.siteSettings,{websiteName:name,headerVariant:i===1?'floating':i===2?'centered':'classic',headerBg:backgroundColor,headerTextColor:textColor,announcementBg:textColor,
+        announcementTextColor:backgroundColor,announcementText:sub,footerDescription:copy});
+      Object.assign(site.seo,{metaTitle:name,metaDescription:sub});
+      Object.assign(banner.settings,{backgroundImage:previewImage,backgroundColor:textColor,textAlignment:'left',overlayOpacity:i===0 ? 0.08 : 0.18});
+      Object.assign(banner.content,{title,subtitle:sub,buttonText:'Shop the collection'});
+      Object.assign(category.settings,{title:i===0?'Shop by category':'Collections',columns:4,showCount:false,labelStyle:'below'});
+      Object.assign(products.settings,{title:heading,columns:i===1?3:4,itemsPerPage:i===1?6:8,displayMode:i===2?'carousel':'grid'});
+      Object.assign(feature.content,{imageUrl:previewImage,title:story,description:copy,buttonText:'Explore',buttonLink:'/collections/all'});
+      Object.assign(feature.settings,{layout:i===1?'image-right':'image-left',backgroundColor:secondaryColor,textColor});
+      Object.assign(cta.content,{title:'Find your favourite',description:'',buttonText:'Shop all'});
+      Object.assign(cta.settings,{backgroundColor:textColor,buttonColor:primaryColor});
+      home.sections=(i===1?[banner,products,feature,category,cta]:i===2?[banner,products,category,feature,cta]:[banner,category,products,feature,cta]).map((s,order)=>({...s,order}));
+      return site;
+    }};
+});
+
 export const WEBSITE_TEMPLATES: WebsiteTemplateMeta[] = [
+  ...studioTemplates,
   {
     id: 'studio-commerce',
     name: 'Studio Commerce',

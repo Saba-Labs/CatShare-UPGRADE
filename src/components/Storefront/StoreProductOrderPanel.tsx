@@ -1,3 +1,4 @@
+import { useItemStock } from './StoreStock';
 import ProductImageGallery from '../ProductImageGallery';
 import ProductVariantsDisplay from '../ProductVariantsDisplay';
 import {
@@ -171,6 +172,7 @@ export default function StoreProductOrderPanel({
     sellerFieldsDefinition,
     variantSelection
   );
+  const stock = useItemStock(product.id);
   const groups = getProductVariantGroups(product);
   const variantSummary = formatVariantSelectionSummary(groups, variantSelection);
   const gallery = getStorefrontProductGalleryProps(product, variantData);
@@ -241,7 +243,9 @@ export default function StoreProductOrderPanel({
     }
   };
 
-  const orderSection = showQuantitySelector ? (
+  const orderSection = stock && !stock.available(variantSelection) ? (
+    <p role="status">{stock.available() ? "Choose an available option" : "Sold out"}</p>
+  ) : showQuantitySelector ? (
     <div className="sv-drawer-qty-section sv-order-qty-card">
       <div className="sv-drawer-qty-header">
         <span className="sv-drawer-qty-label">Quantity</span>
@@ -326,6 +330,7 @@ export default function StoreProductOrderPanel({
           mode="select"
           selection={variantSelection}
           error={variantError}
+          isOptionAvailable={stock ? (id, option) => !!stock.choose(variantSelection, id, option) : undefined}
           onSelect={onVariantSelect}
         />
       ) : null}

@@ -68,6 +68,21 @@ export type FooterLayoutMode = 'info-cards' | 'link-columns' | 'centered' | 'spl
 
 export const FOOTER_VARIANT_OPTIONS: Array<{ id: WebsiteFooterVariant; label: string; description: string }> = [
   {
+    id: 'boutique', label: 'Boutique', description: 'Centred brand and horizontal links',
+  },
+  {
+    id: 'market', label: 'Market Hall', description: 'Directory with a highlighted shopping panel',
+  },
+  {
+    id: 'atelier', label: 'Atelier', description: 'Oversized wordmark below your links',
+  },
+  {
+    id: 'journal', label: 'The Journal', description: 'Story and navigation in two columns',
+  },
+  {
+    id: 'signature', label: 'Brand Signature', description: 'Brand story, social links, grouped menus and a copyright line',
+  },
+  {
     id: 'classic',
     label: 'Classic bar',
     description: 'Store name on top, then Location / Contact / Store info in cards',
@@ -91,6 +106,11 @@ export const FOOTER_VARIANT_OPTIONS: Array<{ id: WebsiteFooterVariant; label: st
 
 export function footerLayoutForVariant(variant: WebsiteFooterVariant): FooterLayoutMode {
   switch (variant) {
+    case 'boutique':
+    case 'market':
+    case 'atelier':
+    case 'journal':
+    case 'signature':
     case 'clean':
       return 'link-columns';
     case 'aurora':
@@ -167,6 +187,8 @@ export function footerPresetForVariant(variant: WebsiteFooterVariant): Partial<W
 /** Optional color starting points when user taps “Reset to style defaults”. */
 export function footerColorPresetForVariant(variant: WebsiteFooterVariant): Partial<WebsiteSiteSettings> {
   switch (variant) {
+    case 'signature':
+      return { footerBg: '#182b2b', footerTextColor: '#fffaf0', footerAccentColor: '#f3d4a2', footerAccentBg: '#253f40', footerBorderColor: '#425654', footerColBg: '#253f40' };
     case 'aurora':
       return {
         footerBg: '#3b3026',

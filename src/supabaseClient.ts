@@ -1,3 +1,4 @@
+import { resetStartupSnapshot } from './services/startupSnapshot';
 /**
  * Single Supabase browser client. Session JWT is sent automatically on requests
  * so RLS policies using auth.uid() work when user_id matches auth.users(id).
@@ -46,6 +47,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 let rlsUserIdForRequestHeaders: string | null = null;
 
 export function setSupabaseRlsUserId(userId: string | null | undefined): void {
+  if (rlsUserIdForRequestHeaders !== (userId || null)) resetStartupSnapshot();
   rlsUserIdForRequestHeaders = userId || null;
 }
 
@@ -58,41 +60,37 @@ const supabaseFetch: typeof fetch = (input, init) => {
   // Spread init but exclude headers, then add our merged headers
   const { headers: _, ...restInit } = init || {};
 
-  // Log fetch requests for debugging
-  if (typeof input === 'string' && input.includes('store_homepage_configs')) {
-    console.log('[supabaseFetch]', input, 'headers:', Object.fromEntries(headers));
-  }
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const method = (init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
+  const mutation = /\/rest\/v1\/(products|deleted_products|categories|catalogues_definition|fields_definition|user_settings|rpc)(?:[/?]|$)/.test(url)
+    && !url.includes('/rpc/catshare_blush_theme') && !url.includes('/rpc/cs_snapshot_v1') && method !== 'GET' && method !== 'HEAD';
+  if (mutation) resetStartupSnapshot();
 
   /** Avoid stale browser HTTP cache on PostgREST/RPC (important for public storefront). */
-  return fetch(input, { ...restInit, headers, cache: 'no-store' }).catch(err => {
+  return fetch(input, { ...restInit, headers, cache: 'no-store' }).finally(() => {
+    if (mutation) resetStartupSnapshot();
+  }).catch(err => {
     console.error('[supabaseFetch] Error:', err, 'URL:', input);
     throw err;
   });
 };
 
+const localDesign = typeof location !== 'undefined' && location.pathname === '/blush-preview.html';
 export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
   supabaseAnonKey || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder',
   {
     auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+      persistSession: !localDesign,
+      autoRefreshToken: !localDesign,
+      detectSessionInUrl: !localDesign,
+      storage: !localDesign && typeof window !== 'undefined' ? window.localStorage : undefined,
     },
     global: {
       fetch: supabaseFetch,
     },
   }
 );
-
-// Test Supabase connectivity on init
-if (supabaseUrl) {
-  fetch(supabaseUrl, { method: 'HEAD', mode: 'no-cors' }).then(
-    () => console.log('[Supabase] Connectivity test passed'),
-    (err) => console.log('[Supabase] Connectivity test failed:', err.message)
-  );
-}
 
 /** Use this everywhere we previously called getSupabaseClient() — one client, session attached. */
 export function getSupabaseClient(): SupabaseClient {

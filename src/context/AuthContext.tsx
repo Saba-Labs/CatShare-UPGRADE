@@ -1,3 +1,5 @@
+import { clearCatalogue } from '../services/catalogueTransport';
+import { resetStartupSnapshot } from '../services/startupSnapshot';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import {
@@ -85,7 +87,7 @@ interface AuthContextType {
   supabaseData: SupabaseUserData | null;
   supabaseDataLoading: boolean;
   /** Refetch cloud snapshot (e.g. after saving Account / business details). Returns the fetched row or null. */
-  refreshSupabaseData: (opts?: { skipLoadingIndicator?: boolean }) => Promise<SupabaseUserData | null>;
+  refreshSupabaseData: (opts?: { skipLoadingIndicator?: boolean; startup?: boolean }) => Promise<SupabaseUserData | null>;
   logout: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   clearError: () => void;
@@ -131,7 +133,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
   const clearFallbackRecoveryTimers = useCallback(() => {
     if (fallbackRecoveryIntervalRef.current !== null) {
-      window.clearInterval(fallbackRecoveryIntervalRef.current);
+      window.clearTimeout(fallbackRecoveryIntervalRef.current);
       fallbackRecoveryIntervalRef.current = null;
     }
   }, []);
@@ -153,7 +155,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       /* ignore */
     }
   }, []);
-  const refreshSupabaseData = useCallback(async (opts?: { skipLoadingIndicator?: boolean }): Promise<SupabaseUserData | null> => {
+  const refreshSupabaseData = useCallback(async (opts?: { skipLoadingIndicator?: boolean; startup?: boolean }): Promise<SupabaseUserData | null> => {
     if (authService.isOfflineGuest()) return null;
     if (isOfflineBuilderMode()) return null;
 
@@ -172,7 +174,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (!uid) return null;
 
       const result = await Promise.race([
-        fetchAllUserData(uid),
+        fetchAllUserData(uid, opts?.startup),
         new Promise<{ success: false; error: string }>((resolve) =>
           setTimeout(
             () => resolve({ success: false, error: 'Profile fetch timed out' }),
@@ -261,7 +263,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             return;
           }
           const result = await Promise.race([
-            fetchAllUserData(uid),
+            fetchAllUserData(uid, true),
             new Promise<{ success: false; error: string }>((resolve) =>
               setTimeout(
                 () => resolve({ success: false, error: 'Profile fetch timed out' }),
@@ -269,7 +271,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               )
             ),
           ]);
-          if (cancelled) return;
+          if (cancelled || (userRef.current && userRef.current.uid !== uid)) return;
 
           if (result.success && result.data) {
             const snapshot = result.data as SupabaseUserData;
@@ -283,7 +285,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             void confirmSessionAfterSuccessfulCloudFetch(uid);
           } else {
             console.warn('⚠️ Failed to fetch Supabase data:', result.error);
-            setSupabaseData(defaultSupabaseData);
+            setSupabaseData(prev => userRef.current?.uid === uid ? prev ?? defaultSupabaseData : prev);
           }
         } catch (err) {
           if (!cancelled) {
@@ -291,7 +293,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             try {
               const { data: { session: latest } } = await getSessionWithTimeout();
               if (latest?.user?.id === uid) {
-                setSupabaseData(defaultSupabaseData);
+                setSupabaseData(prev => userRef.current?.uid === uid ? prev ?? defaultSupabaseData : prev);
               }
             } catch (sessionErr) {
               console.warn(
@@ -358,6 +360,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       sessionConfirmedRef.current || (userRef.current != null && userRef.current.isSessionFallback !== true);
 
     const clearSignedOutState = () => {
+      clearCatalogue();
+      resetStartupSnapshot();
       setUser(null);
       clearAuthUserIdsFromStorage();
       setSupabaseRlsUserId(null);
@@ -376,7 +380,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       });
     };
 
-    const attemptSessionRecovery = async (expectedUid?: string) => {
+    const recoverOnce = async (expectedUid?: string) => {
       if (cancelled || authService.isOfflineGuest()) return;
       if (!isBrowserOnline()) return;
       if (hasLiveSession()) return;
@@ -390,7 +394,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
 
       const { session, authInvalid } = await recoverSupabaseSession();
-      if (cancelled) return;
+      if (cancelled || hasLiveSession() || intentionalLogoutRef.current) return;
 
       if (session?.user) {
         applySignedInSession(session.user);
@@ -403,15 +407,34 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     };
 
+    // Focus, online and timer events must not stack slow recovery calls.
+    let recovering: Promise<void> | undefined;
+    const attemptSessionRecovery = (expectedUid?: string) => {
+      if (!recovering) {
+        recovering = recoverOnce(expectedUid).catch(() => {
+          // Keep local data while the server is unavailable.
+        }).finally(() => { recovering = undefined; });
+      }
+      return recovering;
+    };
+
     const startFallbackRecoveryMonitor = (cachedUid: string) => {
       clearFallbackRecoveryTimers();
       if (!isBrowserOnline()) return;
 
+      let delay = SESSION_RECOVERY_INTERVAL_MS;
+      const schedule = () => {
+        if (cancelled || hasLiveSession()) return;
+        const id = window.setTimeout(async () => {
+          await attemptSessionRecovery(cachedUid);
+          if (fallbackRecoveryIntervalRef.current !== id) return;
+          delay = Math.min(delay * 2, 60000);
+          schedule();
+        }, delay);
+        fallbackRecoveryIntervalRef.current = id;
+      };
       void attemptSessionRecovery(cachedUid);
-
-      fallbackRecoveryIntervalRef.current = window.setInterval(() => {
-        void attemptSessionRecovery(cachedUid);
-      }, SESSION_RECOVERY_INTERVAL_MS);
+      schedule();
     };
 
     /**
@@ -650,6 +673,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         applySignedInSession(session.user);
         setLoading(false);
         // Avoid duplicate full sync on TOKEN_REFRESHED; do load when coming out of fallback.
+        if (event === 'USER_UPDATED' || wasFallback) resetStartupSnapshot();
         if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION' || wasFallback) {
           void loadUserData(session.user.id);
         }
