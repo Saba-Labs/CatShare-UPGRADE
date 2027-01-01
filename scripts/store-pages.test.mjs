@@ -101,3 +101,36 @@ test('saved text pages open in the new layout without regenerating seller wordin
   privacy.layout.sections.push({type:'image',id:'custom'});
   assert.equal(upgradeSavedEssentials(source).pages.custom.find(p=>p.id==='privacy'),privacy);
 });
+
+const {organizePageMenus}=await import('../src/components/HomepageBuilder/pageStudio.ts');
+test('editor repairs saved theme headers without rebuilding pages or changing published input',()=>{
+  const saved=essentialsKit(config,{...request,footer:false});
+  const custom=saved.pages.custom;
+  const pages=['Our story','Buying guide'].map(title=>({title,slug:title.toLowerCase().replace(' ','-'),layout:{sections:[]}}));
+  custom.unshift(...pages);
+  saved.siteSettings={...saved.siteSettings,navItems:[{label:'Home',href:'/'},
+    ...custom.map(p=>({id:p.slug,label:p.title,href:'/'+p.slug}))]};
+  const before=structuredClone(saved);
+  const result=organizePageMenus(saved);
+  assert.deepEqual(saved,before);
+  assert.equal(result.pages,saved.pages);
+  assert.deepEqual(result.siteSettings.navItems.map(i=>i.label),['Home','Shop all','Our story']);
+  assert.equal(result.siteSettings.headerShowCart,true);
+  assert.equal(result.siteSettings.footerVariant,'clean');
+  const footer=result.siteSettings.footerColumns.flatMap(c=>c.links);
+  for(const p of custom.slice(1))assert.equal(footer.filter(l=>l.href==='/'+p.slug).length,1);
+  result.siteSettings.navItems.push(...before.siteSettings.navItems.slice(-3));
+  assert.equal(organizePageMenus(result),result);
+  const blush={...saved,urbanKid:{products:true}};
+  assert.equal(organizePageMenus(blush),blush);
+});
+test('manual organisation respects existing shop links, nested pages and cart preference',()=>{
+  const site=essentialsKit(config,request);
+  const shop={label:'Shop',href:'/collections/all',children:[{label:'Help',href:'/write-us'},{label:'Sale',href:'/sale'}]};
+  site.siteSettings={...site.siteSettings,navItems:[shop],headerShowCart:false};
+  assert.equal(organizePageMenus(site),site);
+  const next=organizePageMenus(site,true).siteSettings;
+  assert.deepEqual(next.navItems,[{...shop,children:[shop.children[1]]}]);
+  assert.equal(next.headerShowCart,false);
+  assert.deepEqual(next.footerColumns,site.siteSettings.footerColumns);
+});

@@ -1,6 +1,6 @@
 import {footerShowsLinkColumns} from '../../config/footerVariants';
 import {isStorePage, linkStorePage} from './storePages';
-import {upgradeSavedEssentials, brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
+import {organizePageMenus, upgradeSavedEssentials, brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
 import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
@@ -151,7 +151,7 @@ export default function HomepageBuilder({
         const existingConfig = saved ?? await createHomepageConfig(storeId, createEmptyHomepageLayout());
         if (!active) return;
         const normalizedLayout = normalizeHomepageLayoutForWebsiteMode(existingConfig.layout);
-        const websiteConfig = upgradeSavedEssentials(normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig());
+        const websiteConfig = organizePageMenus(upgradeSavedEssentials(normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig()));
         const hydratedLayout = {
           ...normalizedLayout,
           websiteConfig: {
@@ -428,11 +428,13 @@ export default function HomepageBuilder({
     const id=uuid();
     const blocks=request.kind==='copy' ? structuredClone(state.layout.sections).map(s=>({...s,id:uuid()})) : sections;
     const page={id,slug,title:request.title,layout:{theme,sections:blocks}};
+    const site:WebsiteModeConfig['siteSettings']=request.footer && !footerShowsLinkColumns(current.siteSettings.footerVariant || 'classic')
+      ? {...current.siteSettings,footerVariant:'clean'} : current.siteSettings;
     const withLinks=request.footer && isStorePage(request.kind)
-      ? linkStorePage(current.siteSettings,request.kind,page.title,slug,uuid) : current.siteSettings;
+      ? linkStorePage(site,request.kind,page.title,slug,uuid) : site;
     const config=syncSiteThemeAcrossPages({...current,
       pages:{...current.pages,custom:[...(current.pages.custom || []),page]},
-      siteSettings:placePage(withLinks,page.title,slug,request.header,request.footer),
+      siteSettings:{...placePage(withLinks,page.title,slug,request.header,request.footer),pageMenusOrganized:true},
     });
     actions.switchEditingPage({websiteConfig:config,theme,sections:blocks});
     actions.selectSection(null);
@@ -1064,7 +1066,7 @@ function applyRestoredLayout(
 ) {
   const normalized = normalizeHomepageLayoutForWebsiteMode(snapshot);
   const sellerConfig = sellerSnapshot.websiteConfig || createDefaultWebsiteModeConfig();
-  const baseWebsiteConfig = normalized.websiteConfig || createDefaultWebsiteModeConfig();
+  const baseWebsiteConfig = organizePageMenus(normalized.websiteConfig || createDefaultWebsiteModeConfig());
   const websiteConfig: WebsiteModeConfig = {
     ...baseWebsiteConfig,
     siteSettings: mergeThemeSiteSettingsWithSeller(
@@ -1125,6 +1127,7 @@ function applyBuiltWebsiteConfig(
         : {
             navItems: preserveMenus ? sellerSiteSettings.navItems : sellerSiteSettings.navItems?.length ?
               sellerSiteSettings.navItems : built.siteSettings.navItems,
+            pageMenusOrganized:sellerSiteSettings.pageMenusOrganized,
             headerShowCart:sellerSiteSettings.headerShowCart ?? built.siteSettings.headerShowCart,
             ...(preserveMenus && sellerSiteSettings.footerColumns?.length ? {
               footerColumns:sellerSiteSettings.footerColumns,

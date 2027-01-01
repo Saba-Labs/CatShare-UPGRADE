@@ -610,6 +610,7 @@ export interface WebsiteSiteSettings {
   /** Header layout — classic, centered, floating, immersive, or orderform store hero. */
   headerVariant?: WebsiteHeaderVariant;
   headerShowCart?: boolean;
+  pageMenusOrganized?: boolean;
   signatureShopLabel?: string;
   signatureShopHref?: string;
   headerBg?: string;

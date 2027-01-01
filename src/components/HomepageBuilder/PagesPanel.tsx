@@ -1,6 +1,6 @@
 import {isStorePage, matchesPage, publicContact, storeKinds, storePages, type StorePage} from './storePages';
 import {useState} from 'react';
-import {pageTypes,placePage,uniquePath,type PageRequest} from './pageStudio';
+import {organizePageMenus,pageTypes,placePage,uniquePath,type PageRequest} from './pageStudio';
 import {footerShowsLinkColumns} from '../../config/footerVariants';
 import './pageStudio.css';
 import { WebsiteModeConfig } from '../../types/homepage';
@@ -57,7 +57,7 @@ export default function PagesPanel({
   const target=targets.find(t=>t.href===destination);
   const canFooter=footerShowsLinkColumns(site.footerVariant || 'classic');
   const changePlacement=(top:boolean,bottom:boolean)=>{
-    if(active)onUpdateWebsiteConfig({siteSettings:placePage(site,active.title,active.slug,top,bottom)});
+    if(active)onUpdateWebsiteConfig({siteSettings:{...placePage(bottom && !canFooter?{...site,footerVariant:'clean'}:site,active.title,active.slug,top,bottom),pageMenusOrganized:true}});
   };
   return (
     <div className="sidebar-panel">
@@ -73,6 +73,11 @@ export default function PagesPanel({
       >
         <div className="cs-pages">
           <button type="button" className="cs-page-action" onClick={()=>setCreating(!creating)}>{creating?'Cancel':'+ Create page'}</button>
+          {!creating && <details className="cs-page-card">
+            <summary style={{cursor:"pointer",fontWeight:600}}>Menu placement</summary>
+            <small>Keep shopping links in the header. Move help, guides and policies to the footer.</small>
+            <button type="button" className="cs-page-action" onClick={()=>onUpdateWebsiteConfig({siteSettings:organizePageMenus(websiteConfig,true).siteSettings})}>Organise menus</button>
+          </details>}
           {!creating && <details className="cs-page-card">
             <summary style={{cursor:'pointer',fontWeight:600}}>Store essentials</summary>
             <div className="cs-pages">
@@ -103,7 +108,8 @@ export default function PagesPanel({
           {creating && <div className="cs-page-card">
             <label>Start with<select value={kind} onChange={e=>{
               const next=e.target.value as typeof kind;
-              setHeader(!isStorePage(next));setFooter(isStorePage(next) && canFooter);
+              const below=isStorePage(next)||['guide','care','partners','shipping','lookbook'].includes(next);
+              setHeader(!below);setFooter(below);
               setKind(next);setSlug('');setTitle(next==='copy'?(active?.title || 'Home')+' copy':next==='blank'?'':pageTypes[next]);
             }}>
               {Object.entries(pageTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
@@ -114,10 +120,10 @@ export default function PagesPanel({
             <label>Web address<input placeholder={path} value={slug} maxLength={80} onChange={e=>setSlug(e.target.value)} /></label>
             <small>/{path}</small>
             <label><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/> Header menu</label>
-            <label><input type="checkbox" disabled={!canFooter} checked={canFooter && footer} onChange={e=>setFooter(e.target.checked)}/> Footer links</label>
-            {!canFooter && <small>Choose a footer with link columns to include pages.</small>}
+            <label><input type="checkbox" checked={footer} onChange={e=>setFooter(e.target.checked)}/> Footer links</label>
+            {!canFooter && <small>Selecting footer links switches Classic to the Clean footer.</small>}
             <button type="button" className="cs-page-action" disabled={!title.trim() || (isStorePage(kind) && !support)} onClick={()=>{
-              onAddPage({kind,support,title:title.trim(),slug:path,header,footer:footer && canFooter});
+              onAddPage({kind,support,title:title.trim(),slug:path,header,footer});
               setCreating(false);setHeader(true);setFooter(false);setSlug('');setKind('story');setTitle(pageTypes.story);setDestination('');
             }}>Create & edit</button>
           </div>}
@@ -204,8 +210,8 @@ export default function PagesPanel({
             <strong>{active?.title || 'Home'}</strong><small>{here}</small>
             {active && <>
               <label><input type="checkbox" checked={inMenu} onChange={e=>changePlacement(e.target.checked,inFooter)}/> Header menu</label>
-              <label><input type="checkbox" disabled={!canFooter} checked={inFooter} onChange={e=>changePlacement(inMenu,e.target.checked)}/> Footer links</label>
-              {!canFooter && <small>Classic footer hides page links.</small>}
+              <label><input type="checkbox" checked={inFooter} onChange={e=>changePlacement(inMenu,e.target.checked)}/> Footer links</label>
+              {!canFooter && <small>Selecting footer links switches Classic to the Clean footer.</small>}
             </>}
             {targets.length>0 && <>
               <label>Link this page to<select value={target?.href || ''} onChange={e=>setDestination(e.target.value)}>

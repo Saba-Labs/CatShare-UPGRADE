@@ -129,7 +129,7 @@ export function brandKit(config: WebsiteModeConfig): WebsiteModeConfig {
       custom.push(page);
     }
     const buttonLink='/'+page.slug;
-    site=placePage(site,title,page.slug,true,true);
+    site=placePage(site,title,page.slug,kind==='story',true);
     if(home.sections.some(s=>s.content && 'buttonLink' in s.content && s.content.buttonLink===buttonLink)) continue;
     if(kind==='partners'){
       add('cta',{title:'For retailers and resellers',description:'',buttonText:title,buttonLink},
@@ -229,4 +229,44 @@ export function upgradeSavedEssentials(config:WebsiteModeConfig):WebsiteModeConf
     return {...page,layout:{...page.layout,sections:[section]}};
   });
   return {...config,pages:{...config.pages,custom}};
+}
+
+// Older theme switches copied all custom pages into the header. Repair affected
+// drafts once, leaving intentional placement changes and the Blush overlay alone.
+export function organizePageMenus(config:WebsiteModeConfig, manual=false):WebsiteModeConfig {
+  const original=config.siteSettings;
+  if(config.urbanKid || (!manual && original.pageMenusOrganized))return config;
+  const moves=new Map<string,{title:string;slug:string;kind?:StorePage}>();
+  const menu=original.navItems || [];
+  const destinations=new Set(menu.flatMap(n=>[n.href,...(n.children || []).map(c=>c.href)]));
+  for(const page of config.pages.custom || []){
+    const href='/'+page.slug;
+    if(!destinations.has(href))continue;
+    const tag=(page.layout.sections[0]?.settings as {essential?:string}|undefined)?.essential;
+    const kind=storeKinds.find(k=>tag===k || matchesPage(k,page.slug) || matchesPage(k,page.title));
+    const guide=['guide','partners','care','shipping','lookbook'].some(key=>{
+      const name=pageTypes[key as keyof typeof pageTypes];
+      return page.title.toLowerCase()===name.toLowerCase() ||
+        page.slug===name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    });
+    if(kind || guide)moves.set(href,{title:page.title,slug:page.slug,kind});
+  }
+  // A single contact or help link may have been deliberately placed by a seller.
+  if(!manual && moves.size<2)return config;
+  let site:WebsiteSiteSettings={...original,pageMenusOrganized:true,
+    headerShowCart:original.headerShowCart ?? true};
+  if(moves.size && !footerShowsLinkColumns(site.footerVariant || 'classic'))site.footerVariant='clean';
+  for(const {kind,title,slug} of moves.values()){
+    if(kind)site=linkStorePage(site,kind,title,slug,uuid);
+    site=placePage(site,title,slug,false,true);
+  }
+  if(!site.navItems.length)site.navItems=[{id:uuid(),label:'Home',href:'/'}];
+  const shortcut=['signature','market','boutique'].includes(site.headerVariant || '') &&
+    (site.signatureShopLabel ?? 'Shop all').trim() && (site.signatureShopHref || '/collections/all')==='/collections/all';
+  if(!shortcut && !site.navItems.some(n=>n.href==='/collections/all'||n.children?.some(c=>c.href==='/collections/all'))){
+    const navItems=[...site.navItems];
+    navItems.splice(navItems[0].href==='/'?1:0,0,{id:uuid(),label:'Shop all',href:'/collections/all'});
+    site={...site,navItems};
+  }
+  return {...config,siteSettings:site};
 }
