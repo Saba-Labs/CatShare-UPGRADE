@@ -64,7 +64,7 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
       <Link className="cs-mark" to="/website" aria-label="About CatShare">
         <img src="/CatShare_logo.png" alt=""/>CatShare
       </Link>
-      <div className="cs-pitch">
+      <div className={confirmation?"cs-pitch cs-confirmed":"cs-pitch"}>
         <div className="cs-window" aria-hidden="true">
           <div><FiMenu/>Aurora Boutique<FiShoppingBag/></div>
           <div className="cs-products">
@@ -76,6 +76,10 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
           </svg>
         </div>
         <h2>Your shop, ready to share.</h2>
+        {!confirmation && <div className="cs-greeting">
+          <h1>{signup?'Start selling free':'Welcome back'}</h1>
+          <p>{signup?'Create your CatShare account.':'Your shop, ready to share.'}</p>
+        </div>}
         <p>Build a catalogue, share your store link and manage orders in one place.</p>
       </div>
       {!native && <div className="cs-demo">
@@ -99,8 +103,8 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
                 <Link key={to} to={to} state={{fromAccountSwitch:true}}>{label}</Link>;
             })}
           </nav>
-          <h1>{signup?'Create your free account':'Welcome back'}</h1>
-          <p>{signup?'Add your first product and share your catalogue.':'Log in to manage your products and orders.'}</p>
+          <h1 className="cs-wide">{signup?'Create your free account':'Welcome back'}</h1>
+          <p className="cs-wide">{signup?'Add your first product and share your catalogue.':'Log in to manage your products and orders.'}</p>
           {error && <div role="alert">{error}</div>}
           <fieldset disabled={busy} aria-busy={busy}>
             <button type="button" className="cs-google" onClick={google}><GoogleIcon/>Continue with Google</button>
