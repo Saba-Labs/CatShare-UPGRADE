@@ -1,0 +1,83 @@
+.cs-entry {
+  --blue:#2056df;
+  --muted:#56647c;
+  display:grid;
+  grid-template-columns:48% 1fr;
+  height:100vh;
+  height:100dvh;
+  overflow:auto;
+  background:white;
+  color:#102042;
+  font-size:15px;
+  line-height:1.45;
+  text-align:left;
+}
+.cs-entry a,.cs-entry button{font-weight:650;cursor:pointer;text-decoration:none}
+.cs-entry a:focus-visible,.cs-entry button:focus-visible{outline:3px solid #5483fc;outline-offset:3px}
+.cs-intro,.cs-panel{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:36px}
+.cs-intro{position:relative;background:radial-gradient(ellipse at 50% 36%,#d7e3ff,transparent 65%),linear-gradient(150deg,#f0f6ff,#e7eeff);padding:94px 24px 52px;text-align:center}
+.cs-mark{position:absolute;top:34px;left:7%;display:flex;gap:9px;align-items:center;font-size:24px;letter-spacing:-1px;color:#102042}
+.cs-mark img{width:36px;height:36px;object-fit:contain}
+.cs-pitch{width:100%}
+.cs-window{position:relative;margin:0 auto 48px;background:white;padding:0 3% 3%;width:78%;max-width:398px;border-radius:18px;box-shadow:0 20px 45px -13px #2b4e9936;transform:rotate(-3deg);font:600 18px Georgia,serif}
+.cs-window>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:18px 2px;color:#5e3032}
+.cs-window>svg{position:absolute;right:-9%;top:-13%;width:12%;color:#3063de}
+.cs-products{display:flex;gap:3%;font:500 12px/1.4 system-ui;color:#443033}
+.cs-products span{flex:1}
+.cs-products span:before{content:'';display:block;background:url(../demo/styles.webp) 33.3% 0/400% 500%;aspect-ratio:1;border-radius:7px;margin-bottom:8px}
+.cs-products span:nth-child(2):before{background-position:33.3% 25%}
+.cs-products span:nth-child(3):before{background-position:0 50%}
+.cs-order{position:absolute;bottom:-22px;right:-9%;display:flex;align-items:center;gap:10px;background:white;padding:12px 18px;border-radius:14px;box-shadow:0 9px 24px #12386b22;font:600 14px system-ui;transform:rotate(3deg)}
+.cs-order svg{background:#d5f8e9;color:#047555;width:27px;height:27px;padding:5px;border-radius:50%;stroke-width:3}
+.cs-entry h1,.cs-entry h2{font-weight:750;line-height:1.14;font-size:clamp(29px,2.6vw,38px);letter-spacing:-.045em;margin:0}
+.cs-entry p{margin:10px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.cs-pitch p{max-width:360px;margin:14px auto 26px;font-size:17px}
+.cs-try{display:inline-flex;align-items:center;gap:9px;background:white;color:var(--blue);padding:13px 22px;border:1px solid #bdd0fe;border-radius:12px;box-shadow:0 4px 14px #345db211}
+.cs-try svg{width:20px;height:20px}
+.cs-intro small{margin-top:10px;color:var(--muted)}
+.cs-form{width:100%;max-width:405px}
+.cs-form a{color:var(--blue)}
+.cs-switch{margin:12px 0 24px;font-size:14px}
+.cs-switch svg{display:inline}
+.cs-form a:hover{text-decoration:underline}
+.cs-form fieldset{border:0;margin:0;padding:0;min-width:0}
+.cs-primary,.cs-google{border-radius:11px;min-height:48px;display:flex;align-items:center;justify-content:center;width:100%;gap:10px}
+.cs-entry .cs-primary{background:var(--blue);color:white}
+.cs-entry a.cs-primary{margin-top:24px}
+.cs-primary:hover{background:#1742b2}
+.cs-entry button:disabled{opacity:.65;cursor:default}
+.cs-google{border:1px solid #cfd7e4;background:white}
+.cs-google:hover,.cs-try:hover{background:#f5f8ff}
+.cs-or{display:flex;align-items:center;gap:14px;margin:18px 0;color:var(--muted);font-size:13px}
+.cs-or:before,.cs-or:after{content:'';flex:1;height:1px;background:#e2e6ed}
+.cs-entry form{display:grid;gap:15px}
+.cs-entry label{font-weight:600;display:block;font-size:14px;margin-bottom:6px}
+.cs-field{display:flex;align-items:center;gap:10px;color:#677691;border:1px solid #cbd4e1;border-radius:11px;padding-left:15px}
+.cs-field:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #2056df17}
+.cs-field input{width:0;flex:1;height:46px;outline:none;border:none;box-shadow:none;background:transparent;color:#102042;font-size:16px;padding:0;border-radius:10px}
+.cs-field input:last-child{padding-right:12px}
+.cs-field button{display:grid;place-items:center;height:44px;width:44px}
+.cs-field svg{width:18px;height:18px}
+.cs-forgot{justify-self:end;font-size:14px;padding:5px 0;margin-top:-10px}
+#cs-rules{font-size:12px;margin-top:6px;color:var(--muted)}
+.cs-entry .cs-about{display:block;width:fit-content;margin:22px auto 0;padding:6px;color:var(--muted);font-weight:500;font-size:13px}
+.cs-form [role=alert]{background:#fff1f2;color:#9f1239;padding:12px;margin-bottom:12px;border-radius:10px;overflow-wrap:anywhere}
+.cs-form [role=status]{text-align:center;margin-top:10px}
+@media(max-width:860px){
+ .cs-entry{grid-template-columns:100%;grid-template-rows:auto 1fr}
+ .cs-intro{flex-direction:row;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) 16px max(5vw,env(safe-area-inset-left));background:#f2f6ff}
+ .cs-native .cs-intro{padding-top:max(40px,env(safe-area-inset-top))}
+ .cs-mark{position:static;gap:6px;font-size:21px}
+ .cs-mark img{width:29px;height:29px}
+ .cs-pitch,.cs-intro small{display:none}
+ .cs-try{font-size:13px;min-height:44px;padding:8px 12px;gap:6px}
+ .cs-try svg{width:17px;height:17px}
+ .cs-panel{padding:28px max(6vw,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left))}
+ .cs-form h1{font-size:clamp(25px,7vw,32px)}
+ .cs-form p{font-size:14px}
+ .cs-switch{margin:10px 0 20px}
+ .cs-entry form{gap:12px}
+ .cs-or{margin:14px 0}
+ .cs-entry .cs-about{margin-top:14px}
+}
+@media(max-width:355px){.cs-try{padding:6px}.cs-mark{font-size:18px}}
