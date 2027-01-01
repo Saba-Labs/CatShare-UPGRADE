@@ -332,6 +332,7 @@ export function setCataloguesDefinition(definition: CataloguesDefinition, userId
  * @param userId - Optional user ID for keyed storage
  */
 export function getAllCatalogues(userId?: string): Catalogue[] {
+  if (typeof window === "undefined") return [...DEFAULT_CATALOGUES];
   const definition = getCataloguesDefinition(userId);
   return [...definition.catalogues].sort((a, b) => a.order - b.order);
 }

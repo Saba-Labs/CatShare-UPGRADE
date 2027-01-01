@@ -7,7 +7,7 @@ test('assignment requires the exact configured store', () => {
   assert.equal(isBrandStore('other'), false);
   assert.equal(isBrandStore('', ''), false);
   assert.equal(isBrandStore('55dfa764-bcf8-4a46-bcf3-a2a050ad7b65'), true);
-  assert.equal(isBrandStore('62def850-8b0b-482c-8f42-65a7134dbcda'), true);
+  assert.equal(isBrandStore('62def850-8b0b-482c-8f42-65a7134dbcda'), false);
 });
 for (const base of ['/', '/store/example']) {
   const prefix = base === '/' ? '' : base;

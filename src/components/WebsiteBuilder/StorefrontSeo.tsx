@@ -31,16 +31,24 @@ function upsertLink(rel: string, href: string) {
 
 export default function StorefrontSeo({ seo, googleSiteVerification, faviconUrl }: StorefrontSeoProps) {
   useEffect(() => {
+    const marker = document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
+    const route = window.location.pathname.replace(/^\/store\/[^/]+/, '').replace(/^\/|\/$/g, '');
+    if (marker && marker.dataset.route === route) {
+      if (faviconUrl) upsertLink('icon', faviconUrl);
+      return;
+    }
+    if (marker) delete marker.dataset.route;
+    const canonical = marker ? marker.content + route : seo.canonical;
     document.title = seo.title;
 
     upsertMeta('name', 'description', seo.description);
-    upsertMeta('name', 'robots', seo.robots);
+    upsertMeta('name', 'robots', route.startsWith('checkout') ? 'noindex,nofollow' : seo.robots);
     if (seo.keywords) upsertMeta('name', 'keywords', seo.keywords);
 
     upsertMeta('property', 'og:title', seo.title);
     upsertMeta('property', 'og:description', seo.description);
     upsertMeta('property', 'og:type', 'website');
-    upsertMeta('property', 'og:url', seo.canonical);
+    upsertMeta('property', 'og:url', canonical);
     if (seo.ogImage) upsertMeta('property', 'og:image', seo.ogImage);
 
     upsertMeta('name', 'twitter:card', seo.ogImage ? 'summary_large_image' : 'summary');
@@ -52,7 +60,7 @@ export default function StorefrontSeo({ seo, googleSiteVerification, faviconUrl 
       upsertMeta('name', 'google-site-verification', googleSiteVerification);
     }
 
-    upsertLink('canonical', seo.canonical);
+    upsertLink('canonical', canonical);
     if (faviconUrl) upsertLink('icon', faviconUrl);
 
     const scriptId = 'storefront-jsonld';

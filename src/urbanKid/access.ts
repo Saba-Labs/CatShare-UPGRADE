@@ -1,7 +1,9 @@
+import { isBrandStore } from './policy';
 import { getSupabaseClient } from '../supabaseClient';
 import { openPrivatePackage } from './privatePreview';
 
 export async function canEditBlush(sid: string) {
+  if (!isBrandStore(sid)) return false;
   const { data, error } = await getSupabaseClient().rpc('catshare_blush_theme', { sid, mode: 'check' });
   return !error && data === 'allowed';
 }
@@ -18,6 +20,7 @@ type Render = (page: string) => string;
 let published: { sid: string; render: Render } | undefined;
 
 export async function loadBlush(sid: string, editor: boolean) {
+  if (!isBrandStore(sid)) throw new Error('Theme unavailable');
   if (!editor && published?.sid === sid) return published.render;
   // Only the pinned design archive survives an editor reload in this tab.
   // Access, drafts, prices and inventory must always come from the server.

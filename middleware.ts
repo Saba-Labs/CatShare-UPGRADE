@@ -1,3 +1,4 @@
+import { serve, target } from './edge/store';
 import { next } from '@vercel/functions';
 
 /**
@@ -91,17 +92,31 @@ function buildProbeRequest(request: Request, url: URL): Request {
 }
 
 export default async function middleware(request: Request): Promise<Response> {
-  if (errorFailoverDisabled()) return next();
+
 
   const url = new URL(request.url);
-  if (isProbablyStaticAssetPath(url.pathname)) return next();
+  const discovery = /^\/(?:store\/[a-z0-9-]+\/)?(?:sitemap\.xml|robots\.txt)$/.test(url.pathname);
+  if (!discovery && isProbablyStaticAssetPath(url.pathname)) return next();
 
   if (request.headers.get(STOREFRONT_PROBE_HEADER) === '1') return next();
 
   const host = normalizeHost(url.hostname);
   const root = storefrontRootDomain();
   const slug = resolveSellerSlugFromHost(host, root);
-  if (!slug) return next();
+  const store = target(url, root, slug);
+  if (!store || !['GET','HEAD'].includes(request.method) || shouldSkipProbeForFetchMode(request)) return next();
+  const skip = () => next({ headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+  if (process.env.VERCEL_ENV !== 'production' || host.endsWith('.vercel.app')) return skip();
+  const result = await serve(store, root, request, async () => {
+    const response = await fetch(new URL('/index.html',url), {
+      method:request.method,headers:{[STOREFRONT_PROBE_HEADER]:'1'},redirect:'manual'
+    });
+    if (!response.ok) throw Error('Missing shell');
+    return response;
+  });
+  if (result) return result;
+  if (discovery) return new Response(store.path==='robots.txt'?'User-agent: *\nAllow: /\n':'',{status:store.path==='robots.txt'?200:404});
+  if (!slug || errorFailoverDisabled()) return skip();
 
   const base = fallbackOrigin();
   let fallbackHost = '';
@@ -129,7 +144,7 @@ export default async function middleware(request: Request): Promise<Response> {
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
-      headers: upstream.headers,
+      headers: Object.assign(Object.fromEntries(upstream.headers.entries()), { 'X-Robots-Tag':'noindex, nofollow' }),
     });
   }
 
@@ -138,5 +153,5 @@ export default async function middleware(request: Request): Promise<Response> {
 }
 
 export const config = {
-  matcher: ['/((?!api/|assets/|_next/|.*\\..*).*)'],
+  matcher: ['/sitemap.xml','/robots.txt','/store/:slug/sitemap.xml','/store/:slug/robots.txt','/((?!api/|assets/|_next/|.*\\..*).*)'],
 };

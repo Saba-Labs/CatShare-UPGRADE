@@ -89,7 +89,27 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       } else setRail(undefined);
     }
     onBind?.(binding.current);
-    if (!preview) document.title = doc.title;
+    if (!preview) {
+      const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
+      if (marker && document.getElementById('storefront-jsonld')) {
+        doc.querySelector('meta[name="robots"]')?.remove();
+      }
+      if (!marker || marker.dataset.route!==current) {
+        document.title=doc.title;
+        if (marker) {
+          const canonical=marker.content+current;
+          const description=doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
+          document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical);
+          for (const field of ['description','og:description','twitter:description','og:title','twitter:title','og:url','og:type']) {
+            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?doc.title:description;
+            document.querySelector('meta[name="'+field+'"],meta[property="'+field+'"]')?.setAttribute('content',content);
+          }
+          const json=document.getElementById('storefront-jsonld');
+          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:doc.title,url:canonical,description});
+          marker.dataset.route=current;
+        }
+      }
+    }
     if (anchor === '#categories') doc.getElementById('categories')?.scrollIntoView();
     for (const a of doc.querySelectorAll('a[href]')) {
       const path = a.getAttribute('href') || '';
