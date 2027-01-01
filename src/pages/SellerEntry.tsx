@@ -88,7 +88,7 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
           <Link className="cs-primary" to="/login">Back to log in</Link>
         </> : <>
           <h1>{signup?'Create your free account':'Welcome back'}</h1>
-          <p>{signup?'Start with your first product and build your store as you go.':'Log in to manage your products and orders.'}</p>
+          <p>{signup?'Add your first product and share your catalogue.':'Log in to manage your products and orders.'}</p>
           <div className="cs-switch">{signup?'Already have an account?':'New to CatShare?'}{' '}
             <Link to={signup?'/login':'/register'}>{signup?'Log in':'Sign up free'} <FiArrowUpRight aria-hidden/></Link>
           </div>

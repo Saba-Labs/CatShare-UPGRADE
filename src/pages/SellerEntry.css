@@ -19,7 +19,7 @@
 .cs-mark{position:absolute;top:34px;left:7%;display:flex;gap:9px;align-items:center;font-size:24px;letter-spacing:-1px;color:#102042}
 .cs-mark img{width:36px;height:36px;object-fit:contain}
 .cs-pitch{width:100%}
-.cs-window{position:relative;margin:0 auto 48px;background:white;padding:0 3% 3%;width:78%;max-width:398px;border-radius:18px;box-shadow:0 20px 45px -13px #2b4e9936;transform:rotate(-3deg);font:600 18px Georgia,serif}
+.cs-window{position:relative;margin:0 auto 72px;background:white;padding:0 3% 3%;width:78%;max-width:398px;border-radius:18px;box-shadow:0 20px 45px -13px #2b4e9936;transform:rotate(-3deg);font:600 18px Georgia,serif}
 .cs-window>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:18px 2px;color:#5e3032}
 .cs-window>svg{position:absolute;right:-9%;top:-13%;width:12%;color:#3063de}
 .cs-products{display:flex;gap:3%;font:500 12px/1.4 system-ui;color:#443033}
@@ -27,7 +27,7 @@
 .cs-products span:before{content:'';display:block;background:url(../demo/styles.webp) 33.3% 0/400% 500%;aspect-ratio:1;border-radius:7px;margin-bottom:8px}
 .cs-products span:nth-child(2):before{background-position:33.3% 25%}
 .cs-products span:nth-child(3):before{background-position:0 50%}
-.cs-order{position:absolute;bottom:-22px;right:-9%;display:flex;align-items:center;gap:10px;background:white;padding:12px 18px;border-radius:14px;box-shadow:0 9px 24px #12386b22;font:600 14px system-ui;transform:rotate(3deg)}
+.cs-order{position:absolute;bottom:-41px;right:-9%;display:flex;align-items:center;gap:10px;background:white;padding:12px 18px;border-radius:14px;box-shadow:0 9px 24px #12386b22;font:600 14px system-ui;transform:rotate(3deg)}
 .cs-order svg{background:#d5f8e9;color:#047555;width:27px;height:27px;padding:5px;border-radius:50%;stroke-width:3}
 .cs-entry h1,.cs-entry h2{font-weight:750;line-height:1.14;font-size:clamp(29px,2.6vw,38px);letter-spacing:-.045em;margin:0}
 .cs-entry p{margin:10px 0 0;color:var(--muted);overflow-wrap:anywhere}
