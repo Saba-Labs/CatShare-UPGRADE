@@ -59,3 +59,25 @@ test('verified domains and gated stores',async t=>{
  data.host=url.hostname;
  assert.match(await (await run()).text(),/rel="canonical" href="https:\/\/shop.example\/our-story"/);
 });
+test('brand-only sitemap never requests inventory and checkout is excluded',async t=>{
+ const domain='www.urbankid.in';
+ const shop={...s,id:'55dfa764-bcf8-4a46-bcf3-a2a050ad7b65',blush:true,host:domain,products:false};
+ const copy={'':['Home','Welcome'],muslin:['Muslin','Our cotton']};
+ const api={get_store_slug_by_hostname:s.slug,storefront_search_index:shop,blush_search_copy:copy};
+ const calls=[];
+ t.mock.method(globalThis,'fetch',async u=>{
+   const name=u.split('/').pop();
+   calls.push(name);
+   return Response.json(api[name]);
+ });
+ async function request(path) {
+   const url=new URL('https://'+domain+'/'+path);
+   return serve(target(url,'catshare.app',null),'catshare.app',new Request(url),async()=>new Response(shell,{headers:{'content-type':'text/html'}}));
+ }
+ assert.match(await (await request('robots.txt')).text(),/Sitemap: https:\/\/www.urbankid.in\/sitemap.xml/);
+ const xml=await (await request('sitemap.xml')).text();
+ assert.match(xml,/<loc>https:\/\/www.urbankid.in\/muslin<\/loc>/);
+ assert.doesNotMatch(xml,/products|collections|our-story/);
+ assert.equal((await request('checkout/details')).headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.ok(calls.every(n=>Object.hasOwn(api,n)));
+});

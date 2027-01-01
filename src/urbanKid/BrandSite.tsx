@@ -29,7 +29,7 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
   const [failure, setFailure] = useState(false);
   const [html, setHtml] = useState('');
   const [retry, setRetry] = useState(0);
-  const loaded = useRef<{ key: string; promise: Promise<(name: string) => string> } | null>(null);
+  const loaded = useRef<{ key: string; promise: Promise<(name: string, liveBrand?: boolean) => string> } | null>(null);
   const shopPreview = useRef(onShop);
   shopPreview.current = onShop;
   const pageAction=useRef(onPage);
@@ -60,7 +60,10 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       loaded.current = { key, promise: import('./access').then(m => m.loadBlush(storeId, preview)) };
     }
     loaded.current.promise.then(render => {
-      if (!controller.signal.aborted) setHtml(render(name));
+      const liveBrand = !preview && window.location.origin === 'https://www.urbankid.in'
+        && !!document.querySelector('meta[name="store-base"][content="https://www.urbankid.in/"]')
+        && !!document.getElementById('storefront-jsonld');
+      if (!controller.signal.aborted) setHtml(render(name, liveBrand));
     })
       .catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
@@ -91,9 +94,6 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
     onBind?.(binding.current);
     if (!preview) {
       const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
-      if (marker && document.getElementById('storefront-jsonld')) {
-        doc.querySelector('meta[name="robots"]')?.remove();
-      }
       if (!marker || marker.dataset.route!==current) {
         document.title=doc.title;
         if (marker) {

@@ -38,6 +38,11 @@ test('private preview resolves every page offline', { skip: !process.env.BLUSH_T
     assert.ok(html.includes('data:font/woff') && html.includes('data:image/'), page);
     assert.doesNotMatch(html, /\/themes\/urbankid\/|Bestsellers|class="card"|id="muslin-range"/);
     assert.ok(html.includes('<script>'), page);
+    assert.match(html, /name="robots" content="noindex"/);
+    assert.doesNotMatch(html, /gtag\('config'/);
+    const live=render(page.replace('/', '-') || 'home', true);
+    assert.doesNotMatch(live, /name="robots" content="noindex"/);
+    assert.match(live, /gtag\('consent'/);
   }
 });
 

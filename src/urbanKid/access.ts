@@ -16,7 +16,7 @@ async function unpack(data: unknown) {
   return openPrivatePackage(new Blob([bytes]));
 }
 
-type Render = (page: string) => string;
+type Render = (page: string, liveBrand?: boolean) => string;
 let published: { sid: string; render: Render } | undefined;
 
 export async function loadBlush(sid: string, editor: boolean) {
