@@ -1,0 +1,84 @@
+.cs-essential {
+  container: essential / inline-size;
+  --ink:color-mix(in srgb,var(--ep-brand) 21%,#17212b);
+  --tone:color-mix(in srgb,var(--ep-brand) 62%,#18232c);
+  --wash:color-mix(in srgb,var(--ep-brand) 8%,white);
+  --rule:color-mix(in srgb,var(--ep-brand) 13%,#eceeef);
+  color:var(--ink);overflow-wrap:anywhere;scroll-margin-top:115px;
+}
+.cs-essential * {box-sizing:border-box}
+.cs-essential :where(p,h1,h2) {margin:0;color:inherit;font:inherit}
+.cs-essential p+p {margin-top:.8em}
+.cs-essential button {font:inherit;color:inherit;cursor:pointer;text-align:left;background:none;border:0;padding:0}
+.cs-essential :focus-visible {outline:2px solid var(--tone);outline-offset:3px}
+.cs-essential .ep-wrap {max-width:1170px;margin:auto;padding:clamp(14px,3cqw,38px) 4% 50px}
+.ep-hero {position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:15px;background:linear-gradient(110deg,var(--wash),color-mix(in srgb,var(--ep-brand) 14%,white));border-radius:24px;padding:clamp(24px,5cqw,62px);overflow:hidden}
+.ep-hero>div:first-child {min-width:0;max-width:675px}
+.ep-kicker,.ep-topics b {display:flex;align-items:center;gap:12px;letter-spacing:.15em;font-size:11px;font-weight:750;line-height:1.5;text-transform:uppercase;color:var(--tone)}
+.ep-kicker:before {content:"";width:30px;height:2px;background:currentColor}
+.ep-title {font-family:Georgia,'Times New Roman',serif;font-weight:500;font-size:clamp(34px,5.1cqw,64px);letter-spacing:-.042em;line-height:1.05;margin:17px 0;text-wrap:balance}
+.ep-deck,.ep-copy {font-size:clamp(15px,1.55cqw,17px);line-height:1.75;color:#465361;max-width:65ch}
+.ep-art {position:relative;flex:0 0 26%;aspect-ratio:260/190;color:var(--tone)}
+.ep-art>svg {width:100%;opacity:.6}
+.ep-paper,.ep-art span {display:grid;place-items:center;position:absolute}
+.ep-paper {width:46%;height:81%;left:27%;top:9%;border-radius:10%;transform:rotate(10deg);background:#fff;box-shadow:-10px 10px 0 color-mix(in srgb,var(--ep-brand) 24%,white),0 18px 38px #18233418;grid-template-rows:70% 10% 10%;padding:4%}
+.ep-paper svg {width:62%;height:auto;stroke-width:1.35}
+.ep-paper i {width:78%;height:3px;background:var(--rule)}
+.ep-paper i:last-child {width:43%}
+.ep-art span {background:var(--tone);border-radius:50%;top:56%;right:16%;width:22%;aspect-ratio:1;color:white;border:3px solid var(--wash)}
+.ep-art span svg {width:54%;height:auto}
+.ep-layout {display:grid;grid-template-columns:minmax(0,26%) minmax(0,1fr);gap:7%;align-items:start;margin:clamp(30px,5cqw,64px) 2% 0}
+.ep-topics {display:grid;position:sticky;top:110px;gap:4px}
+.ep-topics b {margin:0 0 12px}
+.cs-essential .ep-topics button {display:flex;align-items:baseline;gap:12px;font-size:14px;line-height:1.45;padding:9px 0;color:#53606e}
+.ep-topics button span {font-size:11px;color:var(--tone);font-variant-numeric:tabular-nums}
+.ep-topics button:hover,.ep-toggle:hover {text-decoration:underline;text-underline-offset:4px}
+.ep-entry {display:flex;gap:20px;scroll-margin-top:120px;min-width:0;padding:30px 0;border-bottom:1px solid var(--rule)}
+.ep-entry:first-child {padding-top:0}
+.ep-entry>div {flex:1;min-width:0}
+.ep-number,.ep-symbol {flex:none;width:38px;height:38px;border-radius:50%;background:var(--wash);color:var(--tone);display:grid;place-items:center;font-size:13px;font-weight:650}
+.ep-heading,.cs-essential .ep-toggle {font-size:clamp(19px,2.2cqw,25px);font-weight:620;line-height:1.32;letter-spacing:-.025em}
+.ep-heading {margin:3px 0 10px}
+.cs-essential[data-mode=legal] .ep-number {background:none;border-radius:0;border-top:2px solid currentColor}
+.cs-essential[data-mode=legal] .ep-heading {font:500 clamp(24px,2.6cqw,32px)/1.2 Georgia,serif}
+.ep-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.cs-essential .ep-actions a,.cs-essential .ep-top {display:inline-flex;gap:9px;align-items:center;padding:12px 19px;border-radius:30px;background:var(--tone);color:white;font-size:14px;line-height:1.45;font-weight:600;text-decoration:none}
+.cs-essential .ep-top {background:var(--wash);color:var(--tone);margin:32px auto 0;display:flex;width:fit-content}
+.ep-actions a:hover,.ep-top:hover {filter:brightness(.93)}
+.cs-essential:is([data-mode=contact],[data-mode=faq]) .ep-layout {display:block}
+.cs-essential[data-mode=contact] .ep-entries {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cs-essential[data-mode=contact] .ep-entry {padding:clamp(20px,3cqw,34px);border:1px solid var(--rule);border-radius:20px;background:white;flex-direction:column;gap:14px}
+.cs-essential[data-mode=contact] .ep-entry:first-child {background:var(--wash)}
+.cs-essential[data-mode=contact] .ep-entry:nth-child(odd):last-child {grid-column:1/-1}
+.ep-symbol {padding:10px;width:44px;height:44px}
+.ep-entry:first-child .ep-symbol {background:white}
+.ep-search {margin:28px auto 0;max-width:740px;border-radius:40px;border:1px solid var(--rule);padding:0 22px;display:flex;align-items:center;gap:12px;background:white}
+.ep-search input {font:inherit;color:inherit;background:white;min-width:0;width:100%;padding:16px 0;border:0}
+.cs-essential[data-mode=faq] .ep-entries {max-width:740px;margin:auto}
+.cs-essential[data-mode=faq] .ep-entry {padding:0;display:block}
+.cs-essential .ep-toggle {width:100%;display:flex;justify-content:space-between;align-items:center;gap:18px;font-size:18px;padding:22px 0}
+.ep-toggle svg {flex:none;color:var(--tone)}
+.cs-essential[data-mode=faq] .ep-copy {margin-bottom:20px}
+.cs-essential[data-mode=faq] .ep-actions {margin-bottom:22px}
+@container essential (max-width:760px){
+ .ep-layout {display:block;margin-inline:0}
+ .ep-topics {display:none}
+ .ep-entry {gap:13px;padding:24px 0}
+ .ep-number {width:30px;height:30px;font-size:12px}
+ .ep-title {font-size:clamp(32px,6cqw,44px)}
+ .ep-hero {border-radius:18px}
+ .cs-essential[data-mode=contact] .ep-entries {grid-template-columns:1fr}
+}
+@container essential (max-width:540px){
+ .ep-art {position:absolute;width:88px;right:8px;top:6px}
+ .ep-paper i {height:1px}
+ .ep-art span {border-width:1px}
+ .ep-kicker {font-size:10px;letter-spacing:.1em;margin-right:62px;min-height:22px}
+ .ep-kicker:before {width:15px}
+ .ep-title {margin-top:26px}
+ .ep-entry {gap:10px}
+}
+.cs-essential .ep-jump {display:none}
+@container essential (max-width:760px){
+ .cs-essential .ep-jump {display:block;margin-top:18px;width:100%;max-width:100%;padding:13px 14px;font:inherit;color:var(--tone);background:white;border:1px solid var(--rule);border-radius:10px}
+}

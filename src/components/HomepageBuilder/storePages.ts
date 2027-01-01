@@ -73,3 +73,71 @@ export function storeCopy(kind:StorePage,site:WebsiteSiteSettings,support:string
     case 'privacy':return [['Information we use','When you shop with '+store+', we may receive your name, contact details, delivery address, items ordered, payment status and messages you send us.'],['Why we use it','We use these details to respond to enquiries, process orders, coordinate delivery, handle returns and keep transaction records.'],['Service providers','Store hosting, payment, messaging and delivery providers may process information needed to provide their services.'],['Browser storage','Your browser may store cart contents and preferences. Clearing browser data can remove those saved choices.'],['Keeping records','We keep information to fulfil orders, resolve disputes and meet record-keeping obligations. Contact us for details about retention.'],['Your choices','To ask about access, corrections, deletion or withdrawal of consent, contact us with your request. We may need to verify your identity. '+reach]];
   }
 }
+
+export const introductions:Record<StorePage,string>={
+  contact:'Have a product in mind or a question about your order? Here’s how to reach the right person and what to include.',
+  delivery:'Planning for a special date? Check serviceability, dispatch and transit time before placing your order.',
+  tracking:'Find your shipment number, understand courier updates and get help with a delayed parcel.',
+  returns:'From choosing another size to reporting a damaged parcel, here’s how to get started.',
+  refund:'Follow a refund from your first request to the credit on your statement.',
+  cancellations:'Need to correct an address, change an item or cancel? The next step depends on whether your parcel has shipped.',
+  payments:'Check payment options, resolve an incomplete payment and keep your transaction details safe.',
+  help:'Find an answer about products, payments, deliveries or returns.',
+  privacy:'Learn what information you share when you shop, how it is used and how to make a privacy request.',
+  terms:'A guide to ordering from this store, from checking product details to resolving an issue with your purchase.',
+};
+
+const extra:Record<StorePage,string[][]>={
+  contact:[
+    ['Before you buy','Share the product link or a screenshot and the size, colour or quantity you need. If you are buying a gift for a particular date, include the delivery PIN code and date.'],
+    ['Payment enquiries','Send the payment date, amount and transaction reference. Mask personal information in screenshots and never include a card security code, PIN or one-time password.'],
+    ['Returns and exchanges','Tell us when you received the item, which option you ordered and whether you prefer an exchange or refund. Please confirm the return address before posting anything.'],
+  ],
+  delivery:[
+    ['Dispatch and transit','Dispatch is the time it takes to prepare your parcel and hand it to a courier. Transit starts after collection. For a time-sensitive order, check both estimates before paying.'],
+    ['Missed a delivery?','Check the latest courier update for a reattempt or collection instructions. If the parcel is marked for return, contact us before placing the same order again.'],
+    ['More than one parcel','If your order has multiple tracking numbers, check each one separately. Compare the contents against the packing slips before reporting a missing item.'],
+  ],
+  tracking:[
+    ['Order number or tracking number?','Your order number identifies your purchase with us. The tracking number, sometimes called an AWB, identifies a parcel with the courier. One order may have several AWBs.'],
+    ['What the updates mean','A label created message means shipment details are registered. In transit means the courier is moving your parcel. Out for delivery means a local delivery attempt is planned.'],
+    ['Marked delivered but missing','Check with anyone who accepts deliveries at your address, including reception or building security. Send us the delivery timestamp and shipment number if you still cannot locate it.'],
+  ],
+  returns:[
+    ['Check the item before sending it back','Keep the tags, packaging, accessories and any bundled items together while we review your request. Tell us if the item was used before you discovered a fault.'],
+    ['Returning part of a set','For a promotional bundle or multi-pack, list the pieces affected. Check whether the full set needs to come back and how a partial return would affect the offer.'],
+  ],
+  refund:[
+    ['How to check the amount','Compare the approved refund with the amount actually paid after discounts. For a partial return, request a breakdown of how the offer, shipping charges and any adjustments were applied.'],
+    ['A pending payment','A pending transaction can look like a second charge. Check the final status of each payment in your bank or payment app and share the references for any completed duplicates.'],
+  ],
+  cancellations:[
+    ['Correcting delivery details','Send the updated address, PIN code and contact number together. A different delivery area may change the shipping estimate or charges. Ask for the updated total before confirming.'],
+    ['Changing a single item','For a multi-item order, specify the line to change and the quantity to keep. Include the new option and ask us to confirm stock and the revised total.'],
+  ],
+  payments:[
+    ['Checking the amount','Review quantities, discounts, shipping and the final payable total. If the amount on a payment request differs from your order total, confirm the difference with us before paying.'],
+    ['Keeping a payment record','Save the transaction reference alongside your order number. If your bank shows two completed debits for one purchase, share both references so we can match the payments.'],
+  ],
+  help:[
+    ['Can I change the size after ordering?','Send your order number, item name and preferred size as soon as possible. We can check stock and whether packing or dispatch has already started.'],
+    ['What if I paid but received no confirmation?','Check whether the payment is pending or complete before retrying. Send the date, amount and payment reference so we can look for the order.'],
+    ['What if an item is missing or damaged?','Keep the packaging, check whether another parcel is on the way and tell us which item was affected. A photo of the parcel or item can help.'],
+    ['Where can I check a refund?','Check your original payment statement and the refund date confirmed for your request. Contact us with your order number if the credit is overdue.'],
+  ],
+  terms:[
+    ['Choosing a product','Check measurements, material, pack contents and the selected option. Lighting and screen settings can affect how colours appear. Ask us about any detail important to your purchase.'],
+    ['Order changes','Include the order number when requesting an amendment or cancellation. A request may arrive after dispatch, so wait for a response before submitting a second order.'],
+    ['Offers and discounts','Check the qualifying items, minimum spend and validity period shown with an offer. Review the discount applied to your basket before confirming payment.'],
+  ],
+  privacy:[
+    ['Delivery to someone else','If you send a gift, provide only the recipient details needed for delivery. Make sure you have permission to share the recipient’s address and phone number.'],
+    ['Messages and preferences','When asking to stop promotional messages, identify the contact address or number involved. Updates about existing purchases may still be needed to complete delivery or resolve an enquiry.'],
+    ['Making a request','Tell us which information or order your request concerns and what you would like us to do. Avoid sending passwords, payment credentials or identity documents in your initial message.'],
+  ],
+};
+
+export function detailedCopy(kind:StorePage,rows:string[][]){
+  const before=kind==='contact'?1:kind==='help'?rows.length-1:kind==='privacy'?rows.length-1:1;
+  return [...rows.slice(0,before),...extra[kind],...rows.slice(before)];
+}

@@ -41,6 +41,7 @@ export default function PagesPanel({
   const active=customPages.find(p=>p.id===editingPageId);
   const site=websiteConfig.siteSettings;
   const [selected,setSelected]=useState<StorePage[]>(storeKinds);
+  const [upgrade,setUpgrade]=useState(false);
   const [linkPages,setLinkPages]=useState(true);
   const [contact,setContact]=useState<string>();
   const support=(contact ?? publicContact(site)).trim();
@@ -75,20 +76,22 @@ export default function PagesPanel({
           {!creating && <details className="cs-page-card">
             <summary style={{cursor:'pointer',fontWeight:600}}>Store essentials</summary>
             <div className="cs-pages">
-              <small>Select prefilled pages. Existing pages keep their content.</small>
+              <small>Choose pages for your store. Edited pages keep their content.</small>
               {storeKinds.map(key=>{
                 const exists=customPages.some(p=>matchesPage(key,p.title)||matchesPage(key,p.slug));
                 return <label key={key}><input type="checkbox" checked={selected.includes(key)}
                   onChange={e=>setSelected(e.target.checked?[...selected,key]:selected.filter(k=>k!==key))}/>
                   {storePages[key]} {exists && <small>· Existing</small>}</label>;
               })}
+              {customPages.length>0 && <label><input type="checkbox" checked={upgrade} onChange={e=>setUpgrade(e.target.checked)}/> Refresh original templates</label>}
+              {upgrade && <small>Only unchanged starter text with matching public contact details will be replaced. Custom styling may reset.</small>}
               {review}
               <label><input type="checkbox" checked={linkPages} onChange={e=>setLinkPages(e.target.checked)}/> Link pages in footer</label>
               {linkPages && !canFooter && <small>This switches Classic to the Clean footer to show links.</small>}
               <button type="button" className="cs-page-action" disabled={!selected.length || !support}
                 onClick={e=>{
                   e.currentTarget.closest('details')?.removeAttribute('open');
-                  onAddPage({kind:'essentials',selected,support,footer:linkPages,header:false,title:''});
+                  onAddPage({kind:'essentials',upgrade,selected,support,footer:linkPages,header:false,title:''});
                 }}>Apply to draft ({selected.length})</button>
             </div>
           </details>}

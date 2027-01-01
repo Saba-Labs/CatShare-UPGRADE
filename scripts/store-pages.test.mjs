@@ -42,3 +42,31 @@ test('selective drafts preserve navigation and hidden contact details',()=>{
   assert.equal(result.pages.custom.length,1);
   assert.doesNotMatch(JSON.stringify(result.pages),/private|hidden/);
 });
+
+test('all ten designs have an introduction, distinct editable topics and public support',()=>{
+  const result=essentialsKit({...config,pages:{home:config.pages.home}},request);
+  const pages=result.pages.custom;
+  assert.deepEqual(pages.map(p=>p.layout.sections[0].settings.essential),storeKinds);
+  for(const p of pages){
+    const block=p.layout.sections[0];
+    assert.ok(block.settings.introduction.length>30);
+    assert.equal(block.type,'faq');
+    assert.ok(block.content.items.length>=6);
+    assert.equal(new Set(block.content.items.map(i=>i.id)).size,block.content.items.length);
+    assert.ok(JSON.stringify(block.content.items).includes('help@example.com &lt;test&gt;'));
+  }
+});
+test('refresh is opt-in and skips edited or mismatched templates',async()=>{
+  const {storeCopy}=await import('../src/components/HomepageBuilder/storePages.ts');
+  const rows=storeCopy('delivery',config.siteSettings,'customer@example.com');
+  const sections=['<strong>Shipping</strong>',...rows.map(([q,a])=>'<p><strong>'+q+'</strong></p><p>'+a+'</p>')]
+    .map((text,order)=>({type:'text',order,content:{text},settings:{}}));
+  const page={slug:'shipping',title:'Shipping',layout:{sections}};
+  const site={...config,pages:{...config.pages,custom:[page]}};
+  const run=(upgrade,support='customer@example.com')=>essentialsKit(site,{upgrade,support,selected:['delivery']}).pages.custom[0];
+  assert.equal(run(false),page);
+  assert.equal(run(true,'other@example.com'),page);
+  assert.equal(run(true).layout.sections[0].settings.essential,'delivery');
+  sections[2].content.text='Custom delivery policy';
+  assert.equal(run(true),page);
+});

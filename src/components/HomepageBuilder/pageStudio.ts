@@ -1,4 +1,4 @@
-import {isStorePage, linkStorePage, matchesPage, publicContact, storeCopy, storePages, type StorePage} from './storePages';
+import {detailedCopy, introductions, isStorePage, linkStorePage, matchesPage, publicContact, storeCopy, storePages, type StorePage} from './storePages';
 import {footerShowsLinkColumns} from '../../config/footerVariants';
 import { v4 as uuid } from 'uuid';
 import { createDefaultSection } from '../../config/homepageBuilderConfig';
@@ -11,7 +11,7 @@ export const pageTypes = {
 };
 export type PageRequest = {
   title:string; kind:keyof typeof pageTypes | 'copy' | 'link' | 'kit' | 'essentials'; header:boolean; footer:boolean;
-  selected?:StorePage[]; support?:string; target?:string; slug?:string;
+  upgrade?:boolean; selected?:StorePage[]; support?:string; target?:string; slug?:string;
 };
 
 export function uniquePath(input:string, config:WebsiteModeConfig) {
@@ -61,14 +61,10 @@ export function pageBlocks(request:PageRequest,config:WebsiteModeConfig):LayoutS
   if(isStorePage(kind)){
     const escape=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const rows=storeCopy(kind,config.siteSettings,request.support ?? publicContact(config.siteSettings));
-    if(kind==='help') faq(rows.map(pair=>pair.map(value=>'<p>'+escape(value)+'</p>')));
-    else {
-      add('text',{text:'<strong>'+escape(title)+'</strong>'},{alignment:'center',fontSize:'xlarge',padding:'medium'});
-      for(const [heading,body] of rows){
-        add('text',{text:'<p><strong>'+escape(heading)+'</strong></p><p>'+escape(body)+'</p>'},
-          {alignment:'left',fontSize:'medium',padding:'small'});
-      }
-    }
+    const items=detailedCopy(kind,rows).map(([heading,body])=>({
+      id:uuid(),question:'<p>'+escape(heading)+'</p>',answer:'<p>'+escape(body)+'</p>'
+    }));
+    add('faq',{items},{title:'<p>'+escape(title)+'</p>',essential:kind,introduction:introductions[kind]});
     return blocks;
   }
   switch(kind){
@@ -163,7 +159,29 @@ export function essentialsKit(config:WebsiteModeConfig,request:PageRequest):Webs
       page={id:uuid(),title,slug,layout:{theme:config.pages.home.theme,sections}};
       custom.push(page);
     }
+    else if(request.upgrade && originalTemplate(page,kind,config,request.support ?? publicContact(config.siteSettings))){
+      const sections=pageBlocks({...request,kind,title:page.title},config);
+      const index=custom.indexOf(page);
+      page={...page,layout:{...page.layout,sections}};
+      custom[index]=page;
+    }
     if(request.footer) site=linkStorePage(site,kind,page.title,page.slug,uuid);
   }
   return {...config,siteSettings:site,pages:{...config.pages,custom}};
+}
+
+// Only upgrade a stock template. Custom blocks, wording, contact changes or rearrangements are preserved.
+function originalTemplate(page:NonNullable<WebsiteModeConfig['pages']['custom']>[number],kind:StorePage,config:WebsiteModeConfig,support:string){
+  const blocks=page.layout.sections;
+  if(!blocks.length || blocks.some((b,i)=>b.order!==i || b.blockLayout || (b.settings as {studio?:unknown})?.studio))return false;
+  const rows=storeCopy(kind,config.siteSettings,support);
+  const escape=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const first=blocks[0];
+  if(kind==='help'){
+    return blocks.length===1 && first.type==='faq' && first.settings.title===page.title &&
+      first.content.items.length===rows.length && first.content.items.every((item,i)=>
+        item.question==='<p>'+escape(rows[i][0])+'</p>' && item.answer==='<p>'+escape(rows[i][1])+'</p>');
+  }
+  const old=['<strong>'+escape(page.title)+'</strong>',...rows.map(([q,a])=>'<p><strong>'+escape(q)+'</strong></p><p>'+escape(a)+'</p>')];
+  return blocks.length===old.length && blocks.every((b,i)=>b.type==='text' && b.content.text===old[i]);
 }
