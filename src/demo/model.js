@@ -1,7 +1,13 @@
 // One optimistic transaction per user action. No seller data, tokens or storage keys.
-export function database(showcase=false){
+export function workspaceName(search=''){
+  const previous=new URLSearchParams(search).get('previous');
+  if(previous==='seller')return 'catshare.visitor.v1';
+  if(previous==='shop')return 'catshare.visitor.aurora.v2';
+  return 'catshare.visitor.aurora.v4';
+}
+export function database(search=''){
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open(showcase?'catshare.visitor.aurora.v2':'catshare.visitor.v1',1);
+    const req=indexedDB.open(workspaceName(search),1);
     req.onupgradeneeded=()=>req.result.createObjectStore('workspace');
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);

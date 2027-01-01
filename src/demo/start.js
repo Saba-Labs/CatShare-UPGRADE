@@ -20,7 +20,7 @@ document.querySelector('a.primary').onclick=async event=>{
   event.preventDefault();
   try{
     const {database,swap}=await import('./model.js');
-    const db=await database(showcase);
+    const db=await database(location.search);
     const snapshot=await swap(db);
     db.close();
     const values=snapshot?.seller||{};
@@ -35,5 +35,24 @@ document.querySelector('a.primary').onclick=async event=>{
   }
   location.assign('/register');
 };
-// Keep the shop-first preview separate from any work already in the seller demo.
-frame.src=showcase?'/visitor.html?showcase=1#/store/sunday-supply':'/visitor.html';
+// Change the landing screen only. The login-page demo and shop share edits.
+const previous=new URLSearchParams(location.search).get('previous');
+const earlier=document.getElementById('previous');
+if(previous==='seller'||previous==='shop'){
+  earlier.href='/demo';
+  earlier.textContent='New demo';
+  earlier.hidden=false;
+}else{
+  const showEarlier=names=>{
+    for(const [key,name] of [['seller','catshare.visitor.v1'],['shop','catshare.visitor.aurora.v2']]){
+      if(!names.includes(name))continue;
+      const link=document.createElement('a');
+      link.href='/demo?previous='+key+(key==='shop'?'&showcase=1':'');
+      link.textContent='Earlier '+key;
+      earlier.before(link);
+    }
+  };
+  if(indexedDB.databases)indexedDB.databases().then(list=>showEarlier(list.map(d=>d.name))).catch(()=>{});
+}
+const legacy=['seller','shop'].includes(previous)?'?previous='+previous:'';
+frame.src='/visitor.html'+legacy+(showcase?'#/store/sunday-supply':'');

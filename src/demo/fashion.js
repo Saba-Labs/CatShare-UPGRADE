@@ -1,3 +1,4 @@
+import {specials} from './aurora.js';
 import {uid} from './identity.js';
 export const room='00000000-0000-4000-8000-000000000011';
 const styles=[
@@ -41,11 +42,13 @@ export function fashion(images,now=new Date(),random=Math.random){
    const category=[categories[kind]];
    const catalogueData={cat1:{enabled:true,price1,price1Unit:'/ piece',wholesaleStock:true},
      cat2:{enabled:true,price2,price2Unit:'/ piece',resellStock:true}};
+   const offer=specials.includes(i+1)?Math.round(price*.8):null;
+   if(offer)catalogueData.cat1.price1Offer=String(offer);
    const combinations=group.options.map((value,j)=>{
      const key=group.id+'='+value,extra=kind===3?j*150:0;
      if(i<20)stock.push({product_id:id,variant_combination_id:key,on_hand:2+rand(24)});
      const details=p=>({price:Number(p)+extra,inStock:true,baseImageIndices:[0]});
-     return {id:key,selections:{[group.id]:value},catalogueDetails:{cat1:details(price1),cat2:details(price2)}};
+     return {id:key,selections:{[group.id]:value},catalogueDetails:{cat1:{...details(price1),...(offer?{customFields:{offer}}:{})},cat2:details(price2)}};
    });
    const variants={groups:[{...group,libraryId:group.id,libraryMode:'shared',
      libraryValues:group.options.map((value,n)=>({value,id:group.id+'-'+n}))}],combinations};
@@ -59,7 +62,7 @@ export function fashion(images,now=new Date(),random=Math.random){
    put('productHistory::'+uid+'::'+id,changes.map(([days,source,path,before,after])=>({
      id:crypto.randomUUID(),productId:id,productName:name,source,exactProductChanges:true,
      timestamp:new Date(+now-days*86400000-rand(86400000)).toISOString(),changes:[{path,before,after}]})));
-   return {id,sample:true,name,subtitle,description,category,price1,price2,price,wholesale:price1,price1Unit:'/ piece',price2Unit:'/ piece',
+   return {id,...(offer?{price1Offer:String(offer)}:{}),sample:true,name,subtitle,description,category,price1,price2,price,wholesale:price1,price1Unit:'/ piece',price2Unit:'/ piece',
      wholesaleStock:true,resellStock:true,stock:true,imageUrl,imageUrls:[imageUrl],primaryImageIndex:0,catalogueData,variants,
      ...(i>=20?{deletedAt:new Date(+now-(i-19)*86400000).toISOString()}: {})};
  });
