@@ -12,7 +12,7 @@ import {
   isBuilderSectionChromeTarget,
 } from '../../utils/builderEditGuards';
 import { isCatalogClassicFooter } from '../../config/footerVariants';
-import { useBuilderCatalogue } from './catalogue/BuilderCatalogueContext';
+import { useWebsiteStore } from '../WebsiteBuilder/WebsiteStoreContext';
 import { resolveCollectionPageSettings } from '../../utils/collectionPageSettings';
 import CollectionPageRuntime from '../WebsiteBuilder/pages/CollectionPageRuntime';
 import WebsiteFooter from '../WebsiteBuilder/WebsiteFooter';
@@ -53,7 +53,7 @@ export default function BuilderCategoryPageOverlay({
   onProductPreview,
   onCategoryPreview,
 }: BuilderCategoryPageOverlayProps) {
-  const { products } = useBuilderCatalogue();
+  const { products, productsLoading } = useWebsiteStore();
   const themeVars = buildWebsiteThemeVars(theme);
   const isSiteFooterSelected = selectedSectionId === SITE_FOOTER_SELECTION_ID;
   const isSiteAnnouncementSelected = selectedSectionId === SITE_ANNOUNCEMENT_SELECTION_ID;
@@ -115,6 +115,7 @@ export default function BuilderCategoryPageOverlay({
             </div>
             <CollectionPageRuntime standalone designOverride={theme.studio}
               products={products}
+              productsLoading={productsLoading}
               embedded
               columns={settings.columns}
               sectionTitle={category.label}

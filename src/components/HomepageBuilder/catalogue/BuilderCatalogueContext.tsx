@@ -155,18 +155,18 @@ export function BuilderCatalogueProvider({
   const previewCatalogue = useMemo(() => {
     if (!catalogues?.length) return null;
     if (catalogueId) {
-      return catalogues.find((c) => c.id === catalogueId) ?? catalogues[0];
+      return catalogues.find((c) => c.id === catalogueId) ?? null;
     }
     return catalogues[0];
   }, [catalogues, catalogueId]);
 
-  // The product picker always keeps the full seller catalogue. Only preview uses the listing policy.
+  // The product picker always keeps the full seller catalogue. The canvas and preview share the storefront listing policy.
   const [snapshot, setSnapshot] = useState<{
     key:string;
     settings:Awaited<ReturnType<typeof fetchBehaviorSettings>>['data'];
     inventory:Awaited<ReturnType<typeof getStorefrontInventory>>['data'];
   } | null>(null);
-  const key = storefrontPreview && sellerUserId && catalogueId ? JSON.stringify([sellerUserId,catalogueId,reloadKey]) : '';
+  const key = storefrontPreview && sellerUserId && catalogueId ? JSON.stringify([storeId,sellerUserId,catalogueId,reloadKey]) : '';
   useEffect(()=>{
     if (!key || !catalogueId || !sellerUserId) return;
     let active=true;
@@ -218,7 +218,8 @@ export function BuilderCatalogueProvider({
   return (
     <BuilderCatalogueContext.Provider value={value}>
       <StoreStock.Provider value={preview?.stock ?? null}>
-      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={key ? preview?.rows ?? [] : products}>
+      <WebsiteStoreProvider slug={storeSlug || ''} store={previewStore} products={storefrontPreview ? preview?.rows ?? [] : products}
+        productsLoading={loading || (!!key && !preview)}>
         <BuilderProductPreviewBridge currencySymbol={currencySymbol} catalogue={previewCatalogue}>
           {children}
         </BuilderProductPreviewBridge>

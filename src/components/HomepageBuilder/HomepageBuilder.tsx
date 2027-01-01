@@ -816,7 +816,7 @@ export default function HomepageBuilder({
     <CoverContext.Provider value={covers.covers}>
     <BuilderMediaProvider storeId={storeId} layout={state.layout}>
     <BuilderCatalogueProvider onCoverIds={setCoverIds}
-      storefrontPreview={showPreview && !brand}
+      storefrontPreview={!brand}
       storeId={storeId}
       storeSlug={storeSlug}
       sellerUserId={sellerUserId}

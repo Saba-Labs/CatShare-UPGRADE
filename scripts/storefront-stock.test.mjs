@@ -37,3 +37,16 @@ test('warehouse quantities, missing rows and minimum packs gate buying',()=>{
   assert.equal(stock(2).available(),true);
   assert.equal(variantStock([],()=>false).available(),false);
 });
+
+test('standard editor canvas and collection preview share the filtered storefront source',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const read=file=>readFile(new URL('../src/components/HomepageBuilder/'+file+'.tsx',import.meta.url),'utf8');
+  const [builder,provider,overlay]=await Promise.all([
+    read('HomepageBuilder'),read('catalogue/BuilderCatalogueContext'),read('BuilderCategoryPageOverlay')
+  ]);
+  assert.match(builder,/storefrontPreview=\{!brand\}/);
+  assert.match(provider,/rows:\s*listProducts\(products,catalogueId,snapshot.settings,stock\)/);
+  assert.match(provider,/products=\{storefrontPreview \? preview\?\.rows \?\? \[\] : products\}/);
+  assert.match(overlay,/const \{ products, productsLoading \} = useWebsiteStore\(\)/);
+  assert.doesNotMatch(overlay,/useBuilderCatalogue/);
+});
