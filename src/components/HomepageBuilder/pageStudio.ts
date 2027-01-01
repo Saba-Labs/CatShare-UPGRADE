@@ -1,15 +1,17 @@
+import {isStorePage, linkStorePage, matchesPage, publicContact, storeCopy, storePages, type StorePage} from './storePages';
+import {footerShowsLinkColumns} from '../../config/footerVariants';
 import { v4 as uuid } from 'uuid';
 import { createDefaultSection } from '../../config/homepageBuilderConfig';
 import type { LayoutSection, WebsiteModeConfig, WebsiteNavItem, WebsiteSiteSettings } from '../../types/homepage';
 
 export const pageTypes = {
   story:'Our story', guide:'Buying guide', collection:'Collection spotlight',
-  lookbook:'Lookbook', partners:'Become a reseller', help:'FAQs',
-  care:'Material & care', shipping:'Shipping & returns', contact:'Contact us', blank:'Blank page',
+  lookbook:'Lookbook', partners:'Become a reseller', 
+  care:'Material & care', shipping:'Shipping & returns', ...storePages, blank:'Blank page',
 };
 export type PageRequest = {
-  title:string; kind:keyof typeof pageTypes | 'copy' | 'link' | 'kit'; header:boolean; footer:boolean;
-  target?:string; slug?:string;
+  title:string; kind:keyof typeof pageTypes | 'copy' | 'link' | 'kit' | 'essentials'; header:boolean; footer:boolean;
+  selected?:StorePage[]; support?:string; target?:string; slug?:string;
 };
 
 export function uniquePath(input:string, config:WebsiteModeConfig) {
@@ -56,6 +58,19 @@ export function pageBlocks(request:PageRequest,config:WebsiteModeConfig):LayoutS
   const action=(heading:string,label='Shop all',href=shop)=>add('cta',
     {title:heading,description:'',buttonText:label,buttonLink:href},{buttonColor:accent});
   const faq=(pairs:string[][])=>add('faq',{items:pairs.map(([question,answer])=>({id:uuid(),question,answer}))},{title});
+  if(isStorePage(kind)){
+    const escape=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const rows=storeCopy(kind,config.siteSettings,request.support ?? publicContact(config.siteSettings));
+    if(kind==='help') faq(rows.map(pair=>pair.map(value=>'<p>'+escape(value)+'</p>')));
+    else {
+      add('text',{text:'<strong>'+escape(title)+'</strong>'},{alignment:'center',fontSize:'xlarge',padding:'medium'});
+      for(const [heading,body] of rows){
+        add('text',{text:'<p><strong>'+escape(heading)+'</strong></p><p>'+escape(body)+'</p>'},
+          {alignment:'left',fontSize:'medium',padding:'small'});
+      }
+    }
+    return blocks;
+  }
   switch(kind){
     case 'blank': break;
     case 'copy': break;
@@ -79,12 +94,9 @@ export function pageBlocks(request:PageRequest,config:WebsiteModeConfig):LayoutS
     case 'care':
       hero('Made to last');feature('Materials','Describe the fabric, weave and finish.');
       faq([['How should I wash it?','Add care instructions.'],['How do I store it?','Add storage guidance.']]);break;
-    case 'help': case 'shipping':
-      faq([['How long does delivery take?','Add delivery estimates by region.'],['Can I exchange an item?','Add your exchange policy.'],['How can I track my order?','Explain how tracking works.']]);break;
-    case 'contact':
-      hero('We would love to hear from you');
-      add('text',{text:[config.siteSettings.footerPhoneText,config.siteSettings.footerEmailText,config.siteSettings.footerLocationText].filter(Boolean).join(' · ') || 'Add your contact details and opening hours.'});
-      break;
+    case 'shipping':
+      faq([...storeCopy('delivery',config.siteSettings,publicContact(config.siteSettings)).slice(0,2),
+        ...storeCopy('returns',config.siteSettings,'').slice(0,2)]);break;
   }
   return blocks;
 }
@@ -134,4 +146,24 @@ export function brandKit(config: WebsiteModeConfig): WebsiteModeConfig {
     }
   }
   return {...config,siteSettings:site,pages:{home:{...home,sections},custom}};
+}
+
+export function essentialsKit(config:WebsiteModeConfig,request:PageRequest):WebsiteModeConfig{
+  const custom=[...(config.pages.custom || [])];
+  let site=config.siteSettings;
+  if(request.footer && !footerShowsLinkColumns(site.footerVariant || 'classic')){
+    site={...site,footerVariant:'clean'};
+  }
+  for(const kind of request.selected || []){
+    const title=storePages[kind];
+    let page=custom.find(p=>matchesPage(kind,p.title)||matchesPage(kind,p.slug));
+    if(!page){
+      const slug=uniquePath(title,{...config,pages:{...config.pages,custom}});
+      const sections=pageBlocks({...request,kind,title},config);
+      page={id:uuid(),title,slug,layout:{theme:config.pages.home.theme,sections}};
+      custom.push(page);
+    }
+    if(request.footer) site=linkStorePage(site,kind,page.title,page.slug,uuid);
+  }
+  return {...config,siteSettings:site,pages:{...config.pages,custom}};
 }

@@ -1,4 +1,5 @@
-import {brandKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
+import {isStorePage, linkStorePage} from './storePages';
+import {brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
 import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
@@ -404,6 +405,12 @@ export default function HomepageBuilder({
       showToast('Brand pages and links added to the draft','success');
       return;
     }
+    if(request.kind==='essentials'){
+      const config=syncSiteThemeAcrossPages(essentialsKit(current,request));
+      actions.switchEditingPage({websiteConfig:config,theme,sections:getPageLayout(config,editingPageId).sections});
+      showToast('Store pages ready in your draft. Review each page before publishing.','success');
+      return;
+    }
     const sections = pageBlocks(request,current);
     if(request.kind==='link'){
       const order=Math.max(-1,...state.layout.sections.map(s=>s.order ?? 0))+1;
@@ -416,9 +423,11 @@ export default function HomepageBuilder({
     const id=uuid();
     const blocks=request.kind==='copy' ? structuredClone(state.layout.sections).map(s=>({...s,id:uuid()})) : sections;
     const page={id,slug,title:request.title,layout:{theme,sections:blocks}};
+    const withLinks=request.footer && isStorePage(request.kind)
+      ? linkStorePage(current.siteSettings,request.kind,page.title,slug,uuid) : current.siteSettings;
     const config=syncSiteThemeAcrossPages({...current,
       pages:{...current.pages,custom:[...(current.pages.custom || []),page]},
-      siteSettings:placePage(current.siteSettings,page.title,slug,request.header,request.footer),
+      siteSettings:placePage(withLinks,page.title,slug,request.header,request.footer),
     });
     actions.switchEditingPage({websiteConfig:config,theme,sections:blocks});
     actions.selectSection(null);

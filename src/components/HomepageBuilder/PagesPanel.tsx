@@ -1,3 +1,4 @@
+import {isStorePage, matchesPage, publicContact, storeKinds, storePages, type StorePage} from './storePages';
 import {useState} from 'react';
 import {pageTypes,placePage,uniquePath,type PageRequest} from './pageStudio';
 import {footerShowsLinkColumns} from '../../config/footerVariants';
@@ -39,6 +40,14 @@ export default function PagesPanel({
   const [destination,setDestination]=useState('');
   const active=customPages.find(p=>p.id===editingPageId);
   const site=websiteConfig.siteSettings;
+  const [selected,setSelected]=useState<StorePage[]>(storeKinds);
+  const [linkPages,setLinkPages]=useState(true);
+  const [contact,setContact]=useState<string>();
+  const support=(contact ?? publicContact(site)).trim();
+  const review=<>
+    <label>Public email or phone<input value={contact ?? publicContact(site)} placeholder="Customer support" onChange={e=>setContact(e.target.value)} /></label>
+    <small>Copied into new pages only. Before publishing, check contact details, delivery times, charges, return windows, refund terms and actual data practices. Review legal wording for your business.</small>
+  </>;
   const path=uniquePath(slug || title,websiteConfig);
   const here=active?'/'+active.slug:'/';
   const inMenu=site.navItems.some(n=>n.href===here || n.children?.some(c=>c.href===here));
@@ -63,6 +72,26 @@ export default function PagesPanel({
       >
         <div className="cs-pages">
           <button type="button" className="cs-page-action" onClick={()=>setCreating(!creating)}>{creating?'Cancel':'+ Create page'}</button>
+          {!creating && <details className="cs-page-card">
+            <summary style={{cursor:'pointer',fontWeight:600}}>Store essentials</summary>
+            <div className="cs-pages">
+              <small>Select prefilled pages. Existing pages keep their content.</small>
+              {storeKinds.map(key=>{
+                const exists=customPages.some(p=>matchesPage(key,p.title)||matchesPage(key,p.slug));
+                return <label key={key}><input type="checkbox" checked={selected.includes(key)}
+                  onChange={e=>setSelected(e.target.checked?[...selected,key]:selected.filter(k=>k!==key))}/>
+                  {storePages[key]} {exists && <small>· Existing</small>}</label>;
+              })}
+              {review}
+              <label><input type="checkbox" checked={linkPages} onChange={e=>setLinkPages(e.target.checked)}/> Link pages in footer</label>
+              {linkPages && !canFooter && <small>This switches Classic to the Clean footer to show links.</small>}
+              <button type="button" className="cs-page-action" disabled={!selected.length || !support}
+                onClick={e=>{
+                  e.currentTarget.closest('details')?.removeAttribute('open');
+                  onAddPage({kind:'essentials',selected,support,footer:linkPages,header:false,title:''});
+                }}>Apply to draft ({selected.length})</button>
+            </div>
+          </details>}
           {!creating && editingPageId==='home' && <details className="cs-page-card">
             <summary style={{cursor:'pointer',fontWeight:600}}>Brand store kit</summary>
             <p style={{fontSize:13,margin:'10px 0'}}>Use a Boutique header and Journal footer. Add linked story, buying guide and reseller pages, plus a banner and categories if missing. Existing blocks stay in place.</p>
@@ -71,20 +100,22 @@ export default function PagesPanel({
           {creating && <div className="cs-page-card">
             <label>Start with<select value={kind} onChange={e=>{
               const next=e.target.value as typeof kind;
+              setHeader(!isStorePage(next));setFooter(isStorePage(next) && canFooter);
               setKind(next);setSlug('');setTitle(next==='copy'?(active?.title || 'Home')+' copy':next==='blank'?'':pageTypes[next]);
             }}>
               {Object.entries(pageTypes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
               <option value="copy">Duplicate current page</option>
             </select></label>
+            {isStorePage(kind) && review}
             <label>Page name<input value={title} maxLength={70} onChange={e=>setTitle(e.target.value)} /></label>
             <label>Web address<input placeholder={path} value={slug} maxLength={80} onChange={e=>setSlug(e.target.value)} /></label>
             <small>/{path}</small>
             <label><input type="checkbox" checked={header} onChange={e=>setHeader(e.target.checked)}/> Header menu</label>
             <label><input type="checkbox" disabled={!canFooter} checked={canFooter && footer} onChange={e=>setFooter(e.target.checked)}/> Footer links</label>
             {!canFooter && <small>Choose a footer with link columns to include pages.</small>}
-            <button type="button" className="cs-page-action" disabled={!title.trim()} onClick={()=>{
-              onAddPage({kind,title:title.trim(),slug:path,header,footer:footer && canFooter});
-              setCreating(false);setSlug('');setKind('story');setTitle(pageTypes.story);setDestination('');
+            <button type="button" className="cs-page-action" disabled={!title.trim() || (isStorePage(kind) && !support)} onClick={()=>{
+              onAddPage({kind,support,title:title.trim(),slug:path,header,footer:footer && canFooter});
+              setCreating(false);setHeader(true);setFooter(false);setSlug('');setKind('story');setTitle(pageTypes.story);setDestination('');
             }}>Create & edit</button>
           </div>}
         </div>
