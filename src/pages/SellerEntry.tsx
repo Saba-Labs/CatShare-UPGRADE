@@ -78,7 +78,7 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
         <h2>Your shop, ready to share.</h2>
         {!confirmation && <div className="cs-greeting">
           <h1>{signup?'Start selling free':'Welcome back'}</h1>
-          <p>{signup?'Create your CatShare account.':'Your shop, ready to share.'}</p>
+          <p>{signup?'Set up your shop.':'Your shop, ready to share.'}</p>
         </div>}
         <p>Build a catalogue, share your store link and manage orders in one place.</p>
       </div>
