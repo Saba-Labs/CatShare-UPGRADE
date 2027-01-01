@@ -49,7 +49,7 @@ async function seed(old){
   return data;
 }
 async function boot(){
-  const db=await database();
+  const db=await database(new URLSearchParams(location.search).get('showcase')==='1');
   let snapshot=await swap(db);
   const values=Object.assign(Object.create(null),snapshot?.seller??await seed(snapshot));
   let pending=Promise.resolve(),queued=false,locked=false;

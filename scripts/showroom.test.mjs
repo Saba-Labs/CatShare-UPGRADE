@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+import {fashion} from '../src/demo/fashion.js';
+import {uid} from '../src/demo/identity.js';
+import {storeKinds} from '../src/components/HomepageBuilder/storePages.ts';
+import {selection} from '../src/variants/showcase.ts';
+import {cartAppearance} from '../src/components/WebsiteBuilder/cartAppearance.ts';
+
+registerHooks({resolve(name,context,next){
+  if(name==='uuid'||name==='../../config/homepageBuilderConfig'){
+    const code=name==='uuid'?'export const v4=()=>crypto.randomUUID()':
+      'export const createDefaultSection=(type,order)=>({type,order,id:crypto.randomUUID()})';
+    return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(code)};
+  }
+  return next(name.startsWith('.')&&!/\.\w+$/.test(name)?name+'.ts':name,context);
+}});
+const {buildShowroom}=await import('../src/demo/showroom.js');
+const seed=fashion(Array.from({length:20},(_,i)=>'photo-'+i));
+const products=JSON.parse(seed['products::'+uid]);
+const covers=JSON.parse(seed['categoryImages::'+uid]);
+const {websiteConfig:site}=buildShowroom(products,covers,'banner.webp');
+const {home,custom}=site.pages;
+const blocks=[home,...custom.map(p=>p.layout)].flatMap(p=>p.sections);
+
+test('Aurora links all ten support pages and each collection from the sample catalogue',()=>{
+  const footer=site.siteSettings.footerColumns.flatMap(c=>c.links);
+  assert.equal(custom.length,11);
+  for(const kind of storeKinds){
+    const page=custom.find(p=>p.layout.sections[0].settings.essential===kind);
+    assert.ok(page.layout.sections[0].content.items.length>=6);
+    assert.ok(footer.some(l=>l.href==='/'+page.slug));
+  }
+  const urls=[...footer,...site.siteSettings.navItems].map(l=>l.href)
+    .concat(blocks.map(b=>b.content.buttonLink).filter(Boolean));
+  const valid=['/','/collections/all',...Object.keys(covers).map(c=>'/collections/all?category='+c.toLowerCase()),...custom.map(p=>'/'+p.slug)];
+  assert.deepEqual(new Set(urls),new Set(valid));
+  assert.equal(new Set(blocks.map(b=>b.id)).size,blocks.length);
+  assert.equal(site.seo.allowIndexing,false);
+});
+test('featured grids and size options resolve to live sample variants',()=>{
+  const grids=blocks.filter(s=>s.type==='featured-products');
+  assert.equal(grids.length,3);
+  for(const grid of grids){
+    assert.equal(new Set(grid.content.productIds).size,4);
+    for(const id of grid.content.productIds)assert.ok(products.some(p=>p.id===id));
+  }
+  const facet=home.sections.find(s=>s.content.variantShowcase).content.variantShowcase;
+  assert.equal(facet.options.length,4);
+  for(const option of facet.options){
+    const choices=new Map([[facet.groupId,option.id]]);
+    assert.equal(products.filter(p=>selection(p.variants.groups,choices)?.size===option.label).length,16);
+  }
+  const cart=cartAppearance(home.theme.studio);
+  assert.ok(cart.overlay);
+  assert.equal(cart.variant,'Choose options');
+});

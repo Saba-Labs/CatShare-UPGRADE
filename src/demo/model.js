@@ -1,7 +1,7 @@
 // One optimistic transaction per user action. No seller data, tokens or storage keys.
-export function database(){
+export function database(showcase=false){
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open('catshare.visitor.v1',1);
+    const req=indexedDB.open(showcase?'catshare.visitor.aurora.v2':'catshare.visitor.v1',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('workspace');
     req.onsuccess=()=>resolve(req.result);
     req.onerror=()=>reject(req.error);

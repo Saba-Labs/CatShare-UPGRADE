@@ -1,4 +1,5 @@
 const frame=document.querySelector('iframe');
+const showcase=new URLSearchParams(location.search).get('showcase')==='1';
 const status=document.getElementById('status');
 window.addEventListener('message',event=>{
   if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
@@ -19,7 +20,7 @@ document.querySelector('a.primary').onclick=async event=>{
   event.preventDefault();
   try{
     const {database,swap}=await import('./model.js');
-    const db=await database();
+    const db=await database(showcase);
     const snapshot=await swap(db);
     db.close();
     const values=snapshot?.seller||{};
@@ -34,3 +35,5 @@ document.querySelector('a.primary').onclick=async event=>{
   }
   location.assign('/register');
 };
+// Keep the shop-first preview separate from any work already in the seller demo.
+frame.src=showcase?'/visitor.html?showcase=1#/store/sunday-supply':'/visitor.html';
