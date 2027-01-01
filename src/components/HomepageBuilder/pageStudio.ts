@@ -1,4 +1,4 @@
-import {detailedCopy, introductions, isStorePage, linkStorePage, matchesPage, publicContact, storeCopy, storePages, type StorePage} from './storePages';
+import {storeKinds, detailedCopy, introductions, isStorePage, linkStorePage, matchesPage, publicContact, storeCopy, storePages, type StorePage} from './storePages';
 import {footerShowsLinkColumns} from '../../config/footerVariants';
 import { v4 as uuid } from 'uuid';
 import { createDefaultSection } from '../../config/homepageBuilderConfig';
@@ -177,6 +177,12 @@ function originalTemplate(page:NonNullable<WebsiteModeConfig['pages']['custom']>
   const rows=storeCopy(kind,config.siteSettings,support);
   const escape=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const first=blocks[0];
+  if(first.type==='faq' && (first.settings as {essential?:string}).essential===kind){
+    return blocks.length===1 && first.settings.title==='<p>'+escape(page.title)+'</p>' &&
+      (first.settings as {introduction?:string}).introduction===introductions[kind] &&
+      first.content.items.length===rows.length && first.content.items.every((item,i)=>
+        item.question==='<p>'+escape(rows[i][0])+'</p>' && item.answer==='<p>'+escape(rows[i][1])+'</p>');
+  }
   if(kind==='help'){
     return blocks.length===1 && first.type==='faq' && first.settings.title===page.title &&
       first.content.items.length===rows.length && first.content.items.every((item,i)=>
@@ -184,4 +190,43 @@ function originalTemplate(page:NonNullable<WebsiteModeConfig['pages']['custom']>
   }
   const old=['<strong>'+escape(page.title)+'</strong>',...rows.map(([q,a])=>'<p><strong>'+escape(q)+'</strong></p><p>'+escape(a)+'</p>')];
   return blocks.length===old.length && blocks.every((b,i)=>b.type==='text' && b.content.text===old[i]);
+}
+
+// Editor-only conversion. Reuse the stored strings and IDs, including any private seller edits.
+// Never reconstruct contact details or policy terms from the current business profile.
+export function upgradeSavedEssentials(config:WebsiteModeConfig):WebsiteModeConfig {
+  if(!config.pages.custom?.length)return config;
+  const custom=config.pages.custom.map(page=>{
+    const kind=storeKinds.find(k=>matchesPage(k,page.slug)||matchesPage(k,page.title));
+    const blocks=page.layout.sections;
+    const first=blocks[0];
+    if(!kind || !first || blocks.some(b=>b.blockLayout?.heightPx || (b.settings as {studio?:unknown})?.studio))return page;
+    const title=page.title.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const settings={essential:kind,title:'<p>'+title+'</p>',introduction:introductions[kind],padding:'medium' as const};
+    const expected=storeCopy(kind,config.siteSettings,'');
+    if(kind==='help'){
+      if(first.type!=='faq'||blocks.length!==1||'essential' in first.settings ||
+         first.content.items.length!==expected.length ||
+         !first.content.items.every((item,i)=>item.question==='<p>'+expected[i][0]+'</p>'))return page;
+      return {...page,layout:{...page.layout,sections:[{...first,settings:{...first.settings,...settings,title:first.settings.title||settings.title}}]}};
+    }
+    if(first.type!=='text')return page;
+    const hasTitle=first.content.text==='<strong>'+title+'</strong>';
+    const entries=hasTitle?blocks.slice(1):blocks;
+    if(entries.length<3)return page;
+    const items:{id:string;question:string;answer:string}[]=[];
+    let matches=0;
+    for(const block of entries){
+      if(block.type!=='text')return page;
+      const pair=/^<p><strong>([^<]+)<\/strong><\/p>(<p>[\s\S]*<\/p>)$/.exec(block.content.text);
+      if(!pair)return page;
+      const label=pair[1].replace(/&amp;/g,'&');
+      if(expected.some(([name])=>name===label) || (kind==='terms'&&label.startsWith('Shopping with ')))matches++;
+      items.push({id:block.id,question:'<p>'+pair[1]+'</p>',answer:pair[2]});
+    }
+    if(matches<3 || matches<entries.length-1)return page;
+    const section:LayoutSection={id:first.id,order:0,type:'faq',settings,content:{items}};
+    return {...page,layout:{...page.layout,sections:[section]}};
+  });
+  return {...config,pages:{...config.pages,custom}};
 }

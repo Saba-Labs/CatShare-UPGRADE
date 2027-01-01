@@ -70,3 +70,34 @@ test('refresh is opt-in and skips edited or mismatched templates',async()=>{
   sections[2].content.text='Custom delivery policy';
   assert.equal(run(true),page);
 });
+
+test('saved text pages open in the new layout without regenerating seller wording or contacts',async()=>{
+  const {storeCopy,storePages}=await import('../src/components/HomepageBuilder/storePages.ts');
+  const {upgradeSavedEssentials}=await import('../src/components/HomepageBuilder/pageStudio.ts');
+  const source={...config,siteSettings:{...config.siteSettings,websiteName:'Example',footerEmailText:'new@example.com'}};
+  source.pages={...config.pages,custom:storeKinds.map(kind=>{
+    const rows=storeCopy(kind,source.siteSettings,'old@example.com');
+    const title=storePages[kind];
+    const escape=s=>s.replace(/&/g,'&amp;');
+    const sections=kind==='help'?[{id:'faq',type:'faq',settings:{title},content:{items:rows.map(([q,a],i)=>({id:String(i),question:'<p>'+escape(q)+'</p>',answer:'<p>'+escape(a)+'</p>'}))}}]:
+      ['<strong>'+escape(title)+'</strong>',...rows.map(([q,a])=>'<p><strong>'+escape(q)+'</strong></p><p>'+escape(a)+'</p>')].map((text,order)=>({id:kind+order,type:'text',order,settings:{padding:'small'},blockLayout:{widthPercent:100},content:{text}}));
+    return {title,id:kind,slug:title.toLowerCase().replace(/[^a-z]+/g,'-'),layout:{sections}};
+  })};
+  const privacy=source.pages.custom.find(p=>p.id==='privacy');
+  privacy.layout.sections.shift();
+  privacy.layout.sections[0].content.text=privacy.layout.sections[0].content.text.replace('When you shop','Custom clause. When you shop');
+  const before=structuredClone(source);
+  const migrated=upgradeSavedEssentials(source);
+  assert.deepEqual(source,before);
+  for(const page of migrated.pages.custom){
+    const [block]=page.layout.sections;
+    assert.equal(page.layout.sections.length,1);
+    assert.equal(block.settings.essential,page.id);
+    assert.match(JSON.stringify(block.content),/old@example.com/);
+    assert.doesNotMatch(JSON.stringify(block.content),/new@example.com/);
+  }
+  assert.match(JSON.stringify(migrated.pages),/Custom clause/);
+  assert.deepEqual(upgradeSavedEssentials(migrated),migrated);
+  privacy.layout.sections.push({type:'image',id:'custom'});
+  assert.equal(upgradeSavedEssentials(source).pages.custom.find(p=>p.id==='privacy'),privacy);
+});

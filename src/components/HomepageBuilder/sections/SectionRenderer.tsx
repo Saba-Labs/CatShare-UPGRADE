@@ -138,7 +138,7 @@ export default function SectionRenderer(props:SectionRendererProps){
  const {section,theme}=props;
  if(section.type==='faq'){
    const kind=(section.settings as {essential?:string}).essential;
-   if(kind && isStorePage(kind))return <EssentialPage section={section} kind={kind} accent={theme?.primaryColor}
+   if(kind && isStorePage(kind))return <EssentialPage key={section.id} section={section} kind={kind} accent={theme?.primaryColor}
      editing={props.editMode} preview={props.builderCanvas} update={props.onUpdateSection}/>;
  }
  const s:Record<string,string>={...theme?.studio,...(section.settings as {studio?:Record<string,string>})?.studio};

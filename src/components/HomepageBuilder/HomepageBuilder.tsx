@@ -1,5 +1,5 @@
 import {isStorePage, linkStorePage} from './storePages';
-import {brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
+import {upgradeSavedEssentials, brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
 import { publishedCovers } from '../../utils/categoryCovers';
 import { protectedSave } from '../../services/recovery';
@@ -150,7 +150,7 @@ export default function HomepageBuilder({
         const existingConfig = saved ?? await createHomepageConfig(storeId, createEmptyHomepageLayout());
         if (!active) return;
         const normalizedLayout = normalizeHomepageLayoutForWebsiteMode(existingConfig.layout);
-        const websiteConfig = normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig();
+        const websiteConfig = upgradeSavedEssentials(normalizedLayout.websiteConfig || createDefaultWebsiteModeConfig());
         const hydratedLayout = {
           ...normalizedLayout,
           websiteConfig: {
@@ -222,7 +222,11 @@ export default function HomepageBuilder({
       version.current = updated;
       setConfig(updated);
       if (requested !== currentEdit.current) return false;
-      if (kind === 'publish') actions.setLayout(layout);
+      if (kind === 'publish') {
+        // The persisted root always holds Home. Keep the active custom page on the canvas.
+        const activePage = layout.websiteConfig?.pages.custom?.find(page=>page.id===editingPageId);
+        actions.setLayout(activePage ? {...layout, sections:activePage.layout.sections} : layout);
+      }
       actions.markSaved();
       return true;
     });

@@ -82,3 +82,33 @@
 @container essential (max-width:760px){
  .cs-essential .ep-jump {display:block;margin-top:18px;width:100%;max-width:100%;padding:13px 14px;font:inherit;color:var(--tone);background:white;border:1px solid var(--rule);border-radius:10px}
 }
+
+/* Document navigation is part of the store, independent of the editor's side panel. */
+.cs-essential .ep-topics {gap:2px;background:linear-gradient(155deg,var(--wash),white);border:1px solid var(--rule);border-radius:18px;padding:18px 12px}
+.cs-essential .ep-topics b {padding:4px 10px 6px;margin-bottom:6px}
+.cs-essential .ep-topics button {padding:10px;gap:10px;border-radius:9px;line-height:1.35;transition:background .2s}
+.cs-essential .ep-topics button:is(:hover,[aria-current]) {background:white;color:var(--tone);text-decoration:none;box-shadow:0 2px 10px #192b4010}
+.cs-essential .ep-layout {gap:5%;margin-top:clamp(22px,3.5cqw,44px)}
+.cs-essential .ep-entry {scroll-margin-top:125px}
+.cs-essential .ep-entry:focus {outline:none}
+.cs-essential .ep-entry:focus .ep-heading {color:var(--tone);text-decoration:underline;text-underline-offset:5px}
+.cs-essential .ep-copy p,.cs-essential .ep-heading p,.cs-essential .ep-title p,.cs-essential .ep-deck p {margin:0;font:inherit;color:inherit;letter-spacing:inherit}
+.cs-essential .ep-copy p+p {margin-top:.65em}
+.cs-essential .ep-seal {position:absolute;inset:7% 20%;display:grid;place-items:center;transform:rotate(9deg);background:linear-gradient(135deg,white,var(--wash));border:2px solid white;box-shadow:0 14px 28px #16213b1c,inset 0 0 0 7px var(--wash);border-radius:50%}
+.ep-seal>svg {position:absolute;width:65%;height:65%;stroke-width:1;fill:var(--tone);color:var(--tone)}
+.ep-seal>svg+svg {width:23%;height:23%;color:white;stroke-width:2;transform:translateY(-10%)}
+.ep-art .ep-seal span {top:69%;right:4%;width:31%;transform:rotate(-9deg)}
+.cs-essential[data-page=privacy] .ep-entry {gap:17px;padding:23px 0}
+.cs-essential[data-page=privacy] .ep-entry:first-child {padding-top:0}
+.cs-essential[data-page=privacy] .ep-heading {margin:3px 0 8px}
+.cs-essential[data-page=privacy] .ep-symbol {color:var(--tone);background:var(--wash);border-radius:14px}
+.cs-essential:is([data-mode=guide],[data-mode=legal]) .ep-entry[data-support] {border:0;padding:clamp(16px,2.5cqw,28px);margin-top:24px;border-radius:18px;background:var(--wash)}
+.cs-essential .ep-entry[data-support] .ep-symbol {background:white}
+@container essential (max-width:760px){
+ .cs-essential .ep-topics {display:none}
+ .cs-essential[data-page=privacy] .ep-entry {display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 11px}
+ .cs-essential[data-page=privacy] .ep-entry>div {display:contents}
+ .cs-essential[data-page=privacy] .ep-symbol {width:34px;height:34px;padding:7px;align-self:center;border-radius:11px}
+ .cs-essential[data-page=privacy] .ep-heading {align-self:center;margin:0;font-size:23px}
+ .cs-essential[data-page=privacy] .ep-copy,.cs-essential[data-page=privacy] .ep-actions {grid-column:1/-1;margin-top:12px}
+}
