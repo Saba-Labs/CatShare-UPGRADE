@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link, useLocation} from 'react-router-dom';
 import {Capacitor} from '@capacitor/core';
-import {FiEye, FiEyeOff, FiLock, FiPlayCircle, FiCheck, FiShoppingBag, FiMenu, FiArrowUpRight} from 'react-icons/fi';
+import {FiEye, FiEyeOff, FiLock, FiPlayCircle, FiCheck, FiShoppingBag, FiMenu} from 'react-icons/fi';
 import './SellerEntry.css';
 
 function GoogleIcon() {
@@ -58,6 +58,7 @@ type Props = {
 
 export default function SellerEntry({signup,busy,error,google,children,confirmation}:Props){
   const native=Capacitor.isNativePlatform();
+  const switching = useLocation().state?.fromAccountSwitch === true;
   return <main className={'cs-entry'+(native?' cs-native':'')}>
     <div className="cs-intro">
       <Link className="cs-mark" to="/website" aria-label="About CatShare">
@@ -77,8 +78,9 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
         <h2>Your shop, ready to share.</h2>
         <p>Build a catalogue, share your store link and manage orders in one place.</p>
       </div>
-      {!native && <a href="/demo" className="cs-try"><FiPlayCircle aria-hidden/>Try live demo</a>}
-      {!native && <small>No signup needed</small>}
+      {!native && <a href="/demo" className="cs-try">
+        <FiPlayCircle aria-hidden/><span>Try live demo<small>No signup required</small></span>
+      </a>}
     </div>
     <div className="cs-panel">
       <div className="cs-form">
@@ -87,11 +89,15 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
           <p>Open the link we sent to <strong>{confirmation}</strong> to confirm your account. Check your spam folder if you don’t see it.</p>
           <Link className="cs-primary" to="/login">Back to log in</Link>
         </> : <>
+          <nav className={'cs-switch'+(switching?' cs-switched':'')} aria-label="Account access">
+            {([['/login','Log in'],['/register','Sign up free']] as const).map(([to,label])=>{
+              const active = (to==='/register') === Boolean(signup);
+              return active ? <span key={to} aria-current="page">{label}</span> :
+                <Link key={to} to={to} state={{fromAccountSwitch:true}}>{label}</Link>;
+            })}
+          </nav>
           <h1>{signup?'Create your free account':'Welcome back'}</h1>
           <p>{signup?'Add your first product and share your catalogue.':'Log in to manage your products and orders.'}</p>
-          <div className="cs-switch">{signup?'Already have an account?':'New to CatShare?'}{' '}
-            <Link to={signup?'/login':'/register'}>{signup?'Log in':'Sign up free'} <FiArrowUpRight aria-hidden/></Link>
-          </div>
           {error && <div role="alert">{error}</div>}
           <fieldset disabled={busy} aria-busy={busy}>
             <button type="button" className="cs-google" onClick={google}><GoogleIcon/>Continue with Google</button>
