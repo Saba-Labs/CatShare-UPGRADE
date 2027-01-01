@@ -1785,6 +1785,10 @@ export default function StoreView({ blushPreview }: {
       currencySymbol,
       catalogue,
       sellerFieldsDefinition,
+      cart:{
+        ...orderSummary,count:selectedProductCount,minimum:minimumOrderValue,
+        price:value=>fmt(value,currencySymbol),change:changeCartLineQty,checkout:goToCheckoutDetails,
+      },
       getProductQty: (productId: string) =>
         getCartLineQty(cartLines, productId, draftVariantSelections[productId] ?? {}),
       changeProductQty: (productId: string, delta: number, qstep: number) => changeQty(productId, delta, qstep),
@@ -1799,6 +1803,7 @@ export default function StoreView({ blushPreview }: {
     currencySymbol,
     catalogue,
     sellerFieldsDefinition,
+    orderSummary,selectedProductCount,minimumOrderValue,goToCheckoutDetails,stock,inventoryMap,
     cartLines,
     draftVariantSelections,
     variantErrorIds,

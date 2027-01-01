@@ -87,6 +87,11 @@ export default function HeaderSettingsEditor({
         <StoreLinkPicker websiteConfig={websiteConfig} value={siteSettings.signatureShopHref || '/collections/all'}
           onChange={href => patch({signatureShopHref:sanitizeHref(href)})} />
       </div>}
+      <label className="sidebar-field sidebar-field--inline">
+        <input type="checkbox" checked={!!siteSettings.headerShowCart}
+          onChange={event=>patch({headerShowCart:event.target.checked})}/>
+        Show cart beside search
+      </label>
       <HeaderLayoutOptions variant={variant} siteSettings={siteSettings} onPatch={patch} />
 
       <div className="sidebar-panel-divider" />

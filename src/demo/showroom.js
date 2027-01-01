@@ -56,10 +56,10 @@ export function buildShowroom(products,covers,banner){
     ])}}];
   const announcements=['The Jaipur Edit   ·   Discover the new kurtas','Aurora Boutique   ·   A CatShare demo store'];
   const support='hello@aurora.example';
-  Object.assign(config.siteSettings,{headerVariant:'signature',headerBg:ivory,headerTextColor:ink,
+  Object.assign(config.siteSettings,{headerShowCart:true,headerVariant:'signature',headerBg:ivory,headerTextColor:ink,
     signatureShopLabel:'Shop all',signatureShopHref:shop,announcementMessages:announcements,
     announcementRotation:'fade',announcementText:announcements[0],announcementBg:wine,announcementTextColor:ivory,
-    navItems:[link('Home','/'),...Object.keys(covers).map(name=>link(name,category(name))),link('Lookbook','/lookbook')],
+    navItems:[link('Home','/'),...Object.keys(covers).map(name=>link(name,category(name)))],
     footerVariant:'signature',footerWidth:'full',footerBg:ink,footerTextColor:ivory,footerEmailText:support,
     footerShowLocation:false,footerShowFollow:false,footerDescription:'Indian womenswear for slow mornings, long lunches and evenings together. This is a demo store. Orders stay in your browser.'});
   Object.assign(config.templates.collection,{columns:4,showFilters:true,showSort:true});
@@ -68,7 +68,7 @@ export function buildShowroom(products,covers,banner){
   const pages=new Map(site.pages.custom.map(p=>[p.layout.sections[0].settings.essential,p]));
   const links=(...keys)=>keys.map(key=>link(pages.get(key).title,'/'+pages.get(key).slug));
   site.siteSettings.footerColumns=[
-    {title:'Boutique',links:[link('Shop all',shop),link('Lookbook','/lookbook'),...links('contact','help')]},
+    {title:'Boutique',links:[link('Lookbook','/lookbook'),...links('contact','help')]},
     {title:'Your order',links:links('tracking','delivery','payments','cancellations')},
     {title:'Returns & policies',links:links('returns','refund','terms','privacy')}
   ];

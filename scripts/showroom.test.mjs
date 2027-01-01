@@ -31,7 +31,7 @@ test('Aurora links all ten support pages and each collection from the sample cat
     assert.ok(page.layout.sections[0].content.items.length>=6);
     assert.ok(footer.some(l=>l.href==='/'+page.slug));
   }
-  const urls=[...footer,...site.siteSettings.navItems].map(l=>l.href)
+  const urls=[{href:site.siteSettings.signatureShopHref},...footer,...site.siteSettings.navItems].map(l=>l.href)
     .concat(blocks.map(b=>b.content.buttonLink).filter(Boolean));
   const valid=['/','/collections/all',...Object.keys(covers).map(c=>'/collections/all?category='+c.toLowerCase()),...custom.map(p=>'/'+p.slug)];
   assert.deepEqual(new Set(urls),new Set(valid));
@@ -54,4 +54,21 @@ test('featured grids and size options resolve to live sample variants',()=>{
   const cart=cartAppearance(home.theme.studio);
   assert.ok(cart.overlay);
   assert.equal(cart.variant,'Choose options');
+});
+
+import {arrangeDemoMenus} from '../src/demo/menus.js';
+test('demo separates browsing from footer pages and upgrades existing browser copies once',()=>{
+  const settings=site.siteSettings;
+  assert.equal(settings.headerShowCart,true);
+  const header=settings.navItems.map(l=>l.href);
+  const footer=settings.footerColumns.flatMap(c=>c.links);
+  assert.equal(footer.length,11);
+  assert.ok(footer.every(l=>!header.includes(l.href)));
+  const old=structuredClone(site);
+  delete old.siteSettings.headerShowCart;
+  old.siteSettings.navItems.push(...footer);
+  const layout={websiteConfig:old};
+  arrangeDemoMenus(layout);
+  arrangeDemoMenus(layout);
+  assert.deepEqual(old,site);
 });

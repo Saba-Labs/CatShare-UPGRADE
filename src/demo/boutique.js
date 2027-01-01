@@ -32,5 +32,5 @@ export function installTheme(){
   const layout=buildShowroom(products,covers,banner);
   const draft=localCreateHomepageConfig(store.id,layout);
   localPublishHomepageConfig(draft.id,layout);
-  localStorage.setItem('boutiqueReady','2');
+  localStorage.setItem('boutiqueReady','3');
 }

@@ -76,6 +76,17 @@ async function boot(){
     values.pipelineReady='1';persist();
   }
   if(values.fashionVersion==='1'&&!values.boutiqueReady)(await import('./boutique.js')).installTheme();
+  if(values.boutiqueReady==='2'){
+    const {arrangeDemoMenus}=await import('./menus.js');
+    for(const key of Object.keys(values).filter(k=>k.startsWith('homepage_cfg::'))){
+      const stored=JSON.parse(values[key]);
+      arrangeDemoMenus(stored.layout);
+      arrangeDemoMenus(stored.publishedLayout);
+      values[key]=JSON.stringify(stored);
+    }
+    values.boutiqueReady='3';
+    persist();
+  }
   if(!snapshot?.seller)persist();
   await pending;
   window.addEventListener('message',async e=>{

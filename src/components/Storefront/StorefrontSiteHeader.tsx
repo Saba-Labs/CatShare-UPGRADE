@@ -452,6 +452,7 @@ export default function StorefrontSiteHeader({
 
   const renderDesktopNavAndSearch = () => {
     const searchProps = {
+      showCart:siteSettings.headerShowCart,
       preview,
       onProductPreview,
       onCategoryPreview,

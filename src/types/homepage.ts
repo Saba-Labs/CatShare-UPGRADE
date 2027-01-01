@@ -609,6 +609,7 @@ export interface WebsiteSiteSettings {
   navItems: WebsiteNavItem[];
   /** Header layout — classic, centered, floating, immersive, or orderform store hero. */
   headerVariant?: WebsiteHeaderVariant;
+  headerShowCart?: boolean;
   signatureShopLabel?: string;
   signatureShopHref?: string;
   headerBg?: string;

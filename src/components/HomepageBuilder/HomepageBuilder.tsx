@@ -1,3 +1,4 @@
+import {footerShowsLinkColumns} from '../../config/footerVariants';
 import {isStorePage, linkStorePage} from './storePages';
 import {upgradeSavedEssentials, brandKit, essentialsKit, pageBlocks, placePage, uniquePath, type PageRequest} from './pageStudio';
 import { CoverContext, useCategoryCovers } from '../../hooks/useCategoryCovers';
@@ -1104,22 +1105,12 @@ function applyBuiltWebsiteConfig(
       theme: siteTheme ? { ...siteTheme } : page.layout.theme,
     },
   }));
-  const customNavItems = customPages.map((page) => ({
-    id: uuid(),
-    label: page.title,
-    href: `/${page.slug}`,
-  }));
   const cookedWithPages = (built.pages.custom?.length ?? 0) > 0;
   const sellerSiteSettings = withSnapshot.siteSettings;
   const mergedSiteSettings = mergeThemeSiteSettingsWithSeller(built.siteSettings, sellerSiteSettings);
-  const sellerNav =
-    !cookedWithPages && sellerSiteSettings.navItems?.length > 0
-      ? sellerSiteSettings.navItems
-      : built.siteSettings.navItems;
-  const seenNavHrefs = new Set(sellerNav.map((item) => item.href));
-  const navItems = cookedWithPages
-    ? built.siteSettings.navItems
-    : [...sellerNav, ...customNavItems.filter((item) => !seenNavHrefs.has(item.href))];
+  // Page existence does not imply header placement. Keep both seller menus when reusing pages.
+  const preserveMenus=!cookedWithPages && customPages.length>0;
+  const footerVariant=built.siteSettings.footerVariant || 'classic';
   const mergedConfig: WebsiteModeConfig = {
     ...built,
     ...(options?.activeTemplateId ? { activeTemplateId: options.activeTemplateId } : {}),
@@ -1131,7 +1122,15 @@ function applyBuiltWebsiteConfig(
             navItems: built.siteSettings.navItems,
             footerColumns: built.siteSettings.footerColumns,
           }
-        : { navItems }),
+        : {
+            navItems: preserveMenus ? sellerSiteSettings.navItems : sellerSiteSettings.navItems?.length ?
+              sellerSiteSettings.navItems : built.siteSettings.navItems,
+            headerShowCart:sellerSiteSettings.headerShowCart ?? built.siteSettings.headerShowCart,
+            ...(preserveMenus && sellerSiteSettings.footerColumns?.length ? {
+              footerColumns:sellerSiteSettings.footerColumns,
+              footerVariant:footerShowsLinkColumns(footerVariant) ? footerVariant : 'clean' as const,
+            } : {}),
+          }),
     },
     pages: {
       home: built.pages.home,
