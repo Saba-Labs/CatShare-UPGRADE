@@ -78,9 +78,12 @@ export default function SellerEntry({signup,busy,error,google,children,confirmat
         <h2>Your shop, ready to share.</h2>
         <p>Build a catalogue, share your store link and manage orders in one place.</p>
       </div>
-      {!native && <a href="/demo" className="cs-try">
-        <FiPlayCircle aria-hidden/><span>Try live demo<small>No signup required</small></span>
-      </a>}
+      {!native && <div className="cs-demo">
+        <a href="/demo" className="cs-try" aria-describedby="cs-demo-note">
+          <FiPlayCircle aria-hidden/>Try live demo
+        </a>
+        <small id="cs-demo-note">No signup required</small>
+      </div>}
     </div>
     <div className="cs-panel">
       <div className="cs-form">
