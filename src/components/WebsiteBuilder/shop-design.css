@@ -57,17 +57,35 @@
 .sd-sub{font-size:.89em;opacity:.75}
 .sd-price{font-weight:700;font-size:1.06em;margin:2px 0}
 .sd-price del{opacity:.64;font-size:.82em;margin-left:8px;font-weight:400}
-.sd-action{margin-top:auto;padding-top:8px;font:600 14px/1.25 system-ui}
-.sd-card .sd-action>:is(button,a,.sd-step){width:100%;display:flex;align-items:center;justify-content:center;min-height:42px;background:var(--ink);color:#fff;text-align:center;padding:0 6px;border-radius:7px}
-.sd-card .sd-action .sd-step{justify-content:space-between}
-.sd-step button{height:42px;width:38px;font-size:20px}
-.sd-photo .sd-action{position:absolute;bottom:10px;right:8px;max-width:calc(100% - 16px);min-width:min(128px,90%);font-size:13px}
-.sd-card .sd-photo .sd-action>:is(button,a,.sd-step){background:#fff;color:#202024;border-radius:28px;box-shadow:0 3px 16px #0002}
+.sd-action{display:flex;justify-content:center;margin-top:auto;padding-top:8px;font:600 var(--buy-font)/1.25 system-ui;text-transform:none;letter-spacing:normal}
+.sd-action[data-align=Left]{justify-content:flex-start}
+.sd-action[data-align=Right]{justify-content:flex-end}
+.sd-card .sd-action>:is(button,a,.sd-step),.cs-buy-sample{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:var(--buy-size);max-width:100%;
+ background:var(--buy-bg);color:var(--buy-fg);border:1.5px solid var(--buy-line);box-shadow:var(--buy-shadow);
+ text-align:center;padding:4px 12px;border-radius:var(--buy-radius);overflow-wrap:anywhere;box-sizing:border-box;
+}
+.sd-card .sd-action[data-width=full]>*{width:100%}
+.sd-card .sd-action[data-width=icon]>*,.cs-buy-sample[data-icon=true]{width:var(--buy-size);padding:0}
+.sd-card .sd-action .sd-step{justify-content:space-between;min-width:min(100%,128px);padding:0 2px;gap:0}
+.sd-step button{min-height:40px;width:40px;font-size:20px;text-align:center}
+.sd-photo .sd-action{position:absolute;bottom:8px;inset-inline:8px;pointer-events:none;padding:0}
+.sd-photo .sd-action>*{pointer-events:auto}
+@container (max-width:205px){
+ .sd-card .sd-photo .sd-action>:is(button,a){padding-inline:6px;font-size:12px;gap:3px}
+}
+.cs-buy{margin-top:14px;padding-block:12px;border-block:1px solid #dde4ed}
+.cs-buy summary{font-weight:650;cursor:pointer}
+.cs-buy .cs-fields select{width:56%}
+.cs-buy label input[type=color]{width:42px;height:29px;border:1px solid #dbe1e9;border-radius:6px;background:#fff;cursor:pointer}
+.cs-buy label input[type=text]{width:56%;padding:7px;border-radius:7px;border:1px solid #dbe1e9;color:#233448;background:#fff;font:inherit;box-sizing:border-box}
+.cs-buy-demo{padding:12px;margin-top:10px;border-radius:10px;background:#f2f4f7;display:flex}
+.cs-buy-sample{font:600 var(--buy-font)/1.25 system-ui}
 .sd-card[data-style=Editorial]{--round:20px}
 .sd-card[data-style=Editorial] .sd-body{font-size:14px;text-transform:uppercase;letter-spacing:.04em}
 .sd-card[data-style=Editorial] .sd-price{color:var(--ink)}
 .sd-card:is([data-style=Boutique],[data-style=Luxury]) .sd-body{text-align:center}
-.sd-card[data-style=Boutique] .sd-body .sd-action{align-self:center;width:min(155px,100%)}
+
 .sd-card[data-style=Luxury]{--round:0}
 .sd-card[data-style=Luxury] .sd-body{padding-block:18px;font:400 clamp(17px,7cqi,24px)/1.3 Georgia,serif}
 .sd-card[data-style=Luxury] .sd-price{font:500 14px system-ui}
@@ -93,3 +111,8 @@
 @container (min-width:941px) and (max-width:1120px){
 .sd-shop:is([data-layout=Sidebar],[data-layout=Gallery]) .sd-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* Preserve the original dimensions on stores with no button customisation. */
+.sd-card .sd-action[data-original=true]>:is(button,a,.sd-step){width:100%;min-height:42px;padding:0 6px;border:0}
+.sd-card .sd-action[data-original=true] .sd-step button{height:42px;width:38px}
+.sd-card .sd-photo .sd-action[data-original=true]{bottom:10px;left:auto;max-width:calc(100% - 16px);min-width:min(128px,90%)}
+.sd-card[data-style=Boutique] .sd-body .sd-action[data-original=true]{align-self:center;width:min(155px,100%)}

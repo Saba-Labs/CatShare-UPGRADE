@@ -1,3 +1,4 @@
+import {cartAppearance} from './cartAppearance';
 import {createContext,useContext,useSyncExternalStore,type CSSProperties} from 'react';
 import {Link} from 'react-router-dom';
 import {getCatalogueData,isProductInStockForCatalogue,type ProductWithCatalogueData} from '../../config/catalogueProductUtils';
@@ -45,6 +46,17 @@ export function useSaved(preview:boolean){
  return {ids,toggle};
 }
 
+export function CartContent({design:d,label}:{design:Design;label:string}){
+ const icon=d.cartMode==='Icon only';
+ const glyph=d.cartIcon==='Plus'?'M12 4v16M4 12h16':d.cartIcon==='Bag'
+   ?'M5 7h14l2 14H3L5 7ZM9 10V6a3 3 0 0 1 6 0v4'
+   :'M2 3h3l3 13h11l3-10H6M10 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0 1 1 0 1 1 2 0';
+ return <>
+   {(icon||d.cartMode==='Icon + text')&&<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0,order:d.cartSide==='After'?1:0}}><path d={glyph}/></svg>}
+   {!icon&&<span>{label}</span>}
+ </>;
+}
+
 export function ShopCard({product:p,design:d,builderPreview=false,onBuilderProductClick,showPrice=true,showSubtitle=true}:{
  product:ProductWithCatalogueData;design:Design;builderPreview?:boolean;
  onBuilderProductClick?:(p:ProductWithCatalogueData)=>void;showPrice?:boolean;showSubtitle?:boolean
@@ -66,17 +78,20 @@ export function ShopCard({product:p,design:d,builderPreview=false,onBuilderProdu
  const qty=bridge?.getProductQty(p.id)||0;
  const {ids,toggle}=useSaved(builderPreview);
  const liked=ids.has(p.id);
- const link=(children:React.ReactNode)=>builderPreview?
-   <button type="button" className="sd-link" onClick={e=>{e.stopPropagation();onBuilderProductClick?.(p)}}>{children}</button>:
-   <Link className="sd-link" to={productPath(p)} state={{storeProductId:p.id}}>{children}</Link>;
- const automatic=!d.action||d.action==='Automatic';
- const overlay=automatic?d.shop==='Editorial':d.action==='Overlay';
- const hide=automatic?['Minimal','Luxury'].includes(d.shop):d.action==='Details only';
- const action=!available||hide?null:<div className="sd-action">
-   {options||!bridge?link(options?'Choose options':'View details'):qty?
+ const link=(children:React.ReactNode,title?:string)=>builderPreview?
+   <button type="button" className="sd-link" aria-label={title} title={title} onClick={e=>{e.stopPropagation();onBuilderProductClick?.(p)}}>{children}</button>:
+   <Link className="sd-link" aria-label={title} title={title} to={productPath(p)} state={{storeProductId:p.id}}>{children}</Link>;
+ const buy=cartAppearance(d);
+ const {overlay,hidden:hide}=buy;
+ const label=options?buy.variant:!bridge?'View details':buy.label;
+ const title=buy.iconOnly?label+' · '+p.name:undefined;
+ const content=<CartContent design={d} label={label}/>;
+ const action=!available||hide?null:<div className="sd-action" data-original={!Object.keys(d).some(k=>k.startsWith("cart")&&d[k])} style={buy.vars as CSSProperties}
+   data-align={buy.align} data-width={qty&&!options?'step':buy.iconOnly?'icon':buy.full?'full':'fit'}>
+   {options||!bridge?link(content,title):qty?
     <div className="sd-step"><button type="button" aria-label={'Decrease '+p.name} onClick={()=>bridge.changeProductQty(p.id,-1,rules.step)}>−</button>
      <output aria-live="polite">{qty}</output><button type="button" aria-label={'Increase '+p.name} onClick={()=>bridge.changeProductQty(p.id,1,rules.step)}>+</button></div>:
-    <button type="button" onClick={e=>{e.stopPropagation();bridge.changeProductQty(p.id,1,rules.step)}}>{overlay?'Add to bag':'Add to cart'}</button>}
+    <button type="button" aria-label={title} title={title} onClick={e=>{e.stopPropagation();bridge.changeProductQty(p.id,1,rules.step)}}>{content}</button>}
  </div>;
  return <div role="article" className="sd-card" data-style={d.shop} style={{'--sd-ratio':d.ratio==='Square'?'1':d.ratio==='Landscape'?'4/3':'4/5','--sd-fit':d.fit==='Contain'?'contain':'cover'} as CSSProperties}>
   <div className="sd-photo">
