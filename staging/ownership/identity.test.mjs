@@ -21,7 +21,7 @@ test('additive rollout, existing sessions, signup, stale JWT and all legacy area
  insert into public.products(user_id,product_id,data) values('${a}','first','{"v":1}');
  insert into public.store_homepage_configs(store_id) values('${store}'),('${orphan}');
  begin;
- ${await read('../../supabase/migrations/20270102133000_business_identity.sql')}
+ ${await read('../../supabase/migrations/20270102125745_business_identity.sql')}
  commit;
  `)
  for(const [table,key] of Object.entries(scopes)){
