@@ -82,7 +82,7 @@ test('brand-only sitemap never requests inventory and checkout is excluded',asyn
  assert.ok(calls.every(n=>Object.hasOwn(api,n)));
 });
 
-test('only the assigned published Blush homepage gets urbanKID search and sharing copy',async t=>{
+test('only the assigned published Blush store gets urbanKID search and sharing copy',async t=>{
  const host='www.urbankid.in';
  const shop={...s,id:'55dfa764-bcf8-4a46-bcf3-a2a050ad7b65',host,blush:true};
  const api={get_store_slug_by_hostname:s.slug,storefront_search_index:shop,
@@ -95,10 +95,10 @@ test('only the assigned published Blush homepage gets urbanKID search and sharin
    return res.text();
  }
  const html=await render();
- assert.match(html,/<title>Baby Clothes &amp; Kids’ Dresses in India \| urbanKID<\/title>/);
- assert.equal(html.match(/content="Explore urbanKID’s cotton baby clothes/g)?.length,3);
+ assert.match(html,/<title>Muslin Baby Clothes &amp; Kidswear Manufacturer in India \| urbanKID<\/title>/);
+ assert.equal(html.match(/content="Explore urbanKID’s muslin baby clothes/g)?.length,3);
  assert.match(html,/rel="canonical" href="https:\/\/www.urbankid.in\/"/);
- assert.match(await render('muslin'),/<title>Muslin<\/title>/);
+ assert.match(await render('muslin'),/<title>Cotton Muslin Baby Clothes &amp; Swaddles \| urbanKID<\/title>/);
  shop.marketing={allowIndexing:false};
  assert.match(await render(),/noindex,nofollow/);
  delete shop.marketing;
@@ -120,4 +120,41 @@ test('Blush collection and product metadata respect catalogue copy and visibilit
  assert.doesNotMatch(html,/"offers"/);
  assert.doesNotMatch(inject(shell,base,'products/rose',s,directory(s,items)),/urbanKID|"brand":/);
  assert.equal(directory({...shop,products:false},items).size,1);
+});
+
+test('Blush search copy covers each brand page and preserves the published route list',async t=>{
+ const {brandPages}=await import('../src/urbanKid/policy.ts');
+ const {blushSeo}=await import('../src/urbanKid/seo.ts');
+ assert.deepEqual([...blushSeo.keys()].sort(),[...brandPages].sort());
+ const host='www.urbankid.in';
+ const shop={...s,id:'55dfa764-bcf8-4a46-bcf3-a2a050ad7b65',host,blush:true};
+ const copy=Object.fromEntries(brandPages.map(path=>[path,['Original','Original']]));
+ const api={get_store_slug_by_hostname:s.slug,storefront_search_index:shop,blush_search_copy:copy};
+ t.mock.method(globalThis,'fetch',async u=>Response.json(api[u.split('/').pop()]));
+ async function render(path){
+   const url=new URL('https://'+host+'/'+path);
+   const res=await serve(target(url,'catshare.app',null),'catshare.app',new Request(url),
+     async()=>new Response(shell,{headers:{'content-type':'text/html'}}));
+   return res.text();
+ }
+ const titles=new Set(), descriptions=new Set();
+ for(const [path,[title,description]] of blushSeo){
+   const html=await render(path);
+   assert.ok(title.includes('urbanKID') && title.length<=65,path);
+   assert.ok(description.length<=160,path);
+   titles.add(title);
+   descriptions.add(description);
+   const escaped=title.replaceAll('&','&amp;');
+   assert.ok(html.includes('<title>'+escaped+'</title>'),path);
+   assert.ok(html.includes('property="og:title" content="'+escaped+'"'),path);
+   assert.ok(html.includes('name="twitter:description" content="'+description+'"'),path);
+   const graph=JSON.parse(html.match(/id="storefront-jsonld">(.+?)<\/script>/)[1])['@graph'];
+   assert.ok(graph.some(node=>node.name===title && node.description===description),path);
+ }
+ assert.equal(titles.size,brandPages.length);
+ assert.equal(descriptions.size,brandPages.length);
+ assert.match(await render('babywear-manufacturer-india'),/Kidswear Manufacturer in Erode/);
+ delete copy.muslin;
+ assert.match(await render('muslin'),/noindex,nofollow/);
+ assert.doesNotMatch(await render('sitemap.xml'),/www\.urbankid\.in\/muslin</);
 });

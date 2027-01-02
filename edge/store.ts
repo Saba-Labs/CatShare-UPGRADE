@@ -1,4 +1,4 @@
-import {blushHomeTitle,blushHomeDescription} from '../src/urbanKid/seo';
+import {blushSeo} from '../src/urbanKid/seo';
 import {directory,inject,sitemap,type Profile,type Product} from './search';
 import {listing} from './listing';
 import {isBrandStore} from '../src/urbanKid/policy';
@@ -54,7 +54,12 @@ export async function serve(t:NonNullable<ReturnType<typeof target>>,root:string
     s.blush=!!s.blush&&isBrandStore(s.id);
     if(s.blush&&s.host==='www.urbankid.in'){
       s.copy=await rpc('blush_search_copy',{});
-      if(s.copy?.[''])s.copy['']=[blushHomeTitle,blushHomeDescription];
+      if(s.copy?.['']){
+        for(const path of Object.keys(s.copy)){
+          const metadata=blushSeo.get(path);
+          if(metadata)s.copy[path]=metadata;
+        }
+      }
     }
     const domain=s.host||slug+'.'+root;
     if(!/^[a-z0-9.-]+$/.test(domain)||domain.includes('..'))return;

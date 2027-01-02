@@ -32,11 +32,11 @@ export function directory(s:Profile, products:Product[]){
     const collectionSummary=s.blush
       ? 'Browse urbanKID’s collection of baby clothes and kids’ dresses, from cotton jablas and muslin swaddles to frocks for everyday wear.'
       : summary;
-    pages.set('collections/all',[s.blush?'Cotton Babywear, Jablas, Frocks & Swaddles | urbanKID':'Shop all | '+name,collectionSummary,'CollectionPage']);
+    pages.set('collections/all',[s.blush?'Shop Muslin Babywear, Cotton Kidswear & Frocks | urbanKID':'Shop all | '+name,collectionSummary,'CollectionPage']);
     for(const p of products){
       if(!safe.test(p.handle)||!clean(p.name))continue;
       const fallback=s.blush
-        ? 'Explore '+clean(p.name,70)+' from urbanKID. View product details and browse more baby and kids’ clothing.'
+        ? 'Explore '+clean(p.name,70)+' from urbanKID. View product details and browse more babywear and kidswear.'
         : clean(p.name)+' from '+name+'.';
       pages.set('products/'+p.handle,[clean(p.name,90)+' | '+name,clean(p.description)||fallback,'Product',p]);
     }

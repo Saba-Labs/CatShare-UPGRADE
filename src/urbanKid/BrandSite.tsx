@@ -4,7 +4,7 @@ import { hangerTiles,type categorySection } from './hangers';
 import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { blushHomeTitle, blushHomeDescription } from './seo';
+import { blushSeo } from './seo';
 import { brandPages } from './policy';
 
 export interface SiteProps {
@@ -99,12 +99,12 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       // Keep the metadata for the requested URL while that frame loads.
       const shopRoute = /^(products|collections|checkout)(\/|$)/.test(location.pathname.slice(prefix.length).replace(/^\//, ''));
       if (!shopRoute && (!marker || marker.dataset.route!==current)) {
-        const home = current === '' && marker?.content === 'https://www.urbankid.in/';
-        const title = home ? blushHomeTitle : doc.title;
+        const metadata = marker?.content === 'https://www.urbankid.in/' ? blushSeo.get(current) : undefined;
+        const title = metadata?.[0] ?? doc.title;
         document.title=title;
         if (marker) {
           const canonical=marker.content+current;
-          const description=home ? blushHomeDescription : doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
+          const description=metadata?.[1] || doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
           document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical);
           for (const field of ['description','og:description','twitter:description','og:title','twitter:title','og:url','og:type']) {
             const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?title:description;
