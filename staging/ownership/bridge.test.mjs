@@ -179,7 +179,8 @@ test('existing unassigned records are preserved and cannot attach to a new login
 import {reviewArchive} from '../../src/ownership/reviewArchive.mjs'
 import {sellerSQL} from './build-seller.mjs'
 test('Phase 3 | restore, rollback and hand off a populated business through the approval RPC',async t=>{
- const {a,b,db,install}=await setup(t,false)
+ const {a,b,db:source,install}=await setup(t,false)
+ let db=source
  const [shop,order,inv,warehouse]=Array.from({length:4},()=>randomUUID())
  await db.exec(`
  alter table auth.users add column email_confirmed_at timestamptz default now();
@@ -230,8 +231,11 @@ test('Phase 3 | restore, rollback and hand off a populated business through the 
  }
  const before=await snapshot(db)
  const backup=await db.dumpDataDir('gzip')
- const copy=new PGlite({loadDataDir:backup})
- try{assert.deepEqual(await snapshot(copy),before)}finally{await copy.close()}
+ // Exercise the cutover on the recovered data, leaving the source untouched.
+ db=new PGlite({loadDataDir:backup})
+ t.after(()=>db.close())
+ assert.deepEqual(await snapshot(db),before)
+ await db.exec("set catshare.disposable='yes'")
  await db.exec(await read('business'))
  await db.exec(await read('workspace'))
  await db.exec(await sellerSQL())
@@ -299,7 +303,20 @@ test('Phase 3 | restore, rollback and hand off a populated business through the 
  await db.exec('rollback')
  await checkOwner(a,1)
  await sign(a)
+ assert.equal((await list())[0].request_id,rid)
  await step('confirm',rid)
+ await checkOwner(b,2)
+
+ // Simulate a lost response. Recover the committed database before retrying.
+ const committed=await db.dumpDataDir('gzip')
+ await db.close()
+ db=new PGlite({loadDataDir:committed})
+ await checkOwner(b,2)
+ for(const table of ['pending','clearance']){
+   assert.deepEqual((await db.query('select 1 from business_private.'+table+' where business_id=$1',[id])).rows,[])
+ }
+ await sign(a)
+ await assert.rejects(step('confirm',rid),/Refresh business access/)
  await checkOwner(b,2)
  await sign(a)
  await assert.rejects(products,/Refresh/)
@@ -326,5 +343,6 @@ test('Phase 3 | restore, rollback and hand off a populated business through the 
  }}
  assert.equal(await verifyOrderBusiness(server,order,a),id)
  await assert.rejects(verifyOrderBusiness(server,order,b),/unavailable/)
+ assert.deepEqual(await snapshot(source),before)
 })
 
