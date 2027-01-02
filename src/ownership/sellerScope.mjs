@@ -1,3 +1,15 @@
+import {deviceSession} from './device.mjs'
+let device
+export function deviceAccess(){
+  if(!device)throw Error('Business access required')
+  return device.access()
+}
+export async function verifyShare(){
+  if(!businessStage())return
+  if(!device)throw Error('Select a business before sharing')
+  if(navigator.onLine)await device.refresh()
+  device.access()
+}
 // The selector is a hint. Authority always comes from the signed-in session
 // and the database's current ownership generation. Never switch in place.
 export const selector='catshare:business-selection:v1'
@@ -36,10 +48,11 @@ export async function mountSeller(client){
   const verify=async()=>{
     const {data:{session}}=await client.auth.getSession()
     if(!session || requested.uid!==session.user.id)throw Error('Login changed')
-    const {data,error}=await client.rpc('cs_media_namespace',{bid:requested.id,epoch:requested.generation})
+    const {data,error}=await client.rpc('cs_device_open',{bid:requested.id,epoch:requested.generation})
     if(error||!data)throw Error('Business access unavailable')
     return data
   }
+  const started=Date.now()
   const ns=await verify()
   current=Object.freeze({...requested,namespace:ns})
   const prefix='cs-stage:'+current.uid+':'+current.id+':'+current.generation+':'
@@ -49,13 +62,19 @@ export async function mountSeller(client){
     Object.defineProperty(window,key,{value:scopedStorage(window[key],prefix),configurable:true})
   }
   const close=()=>{tab.removeItem(selector);location.replace('/settings/account')}
+  device=deviceSession(current,verify,close,Date.now,started)
+  const refresh=()=>{if(navigator.onLine)void device.refresh().catch(()=>{})}
   client.auth.onAuthStateChange((event,session)=>{
-    if(event==='SIGNED_OUT'||(session && session.user.id!==current.uid))close()
+    if(event==='SIGNED_OUT'||(session && session.user.id!==current.uid))device.revoke()
   })
-  document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)void verify().then(id=>{if(id!==ns)close()}).catch(close)
-  })
-  return close
+  window.addEventListener('online',refresh)
+  window.addEventListener('pageshow',event=>{if(event.persisted)refresh()})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+  const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('cs-stage:handover'):null
+  if(channel)channel.onmessage=event=>{if(event.data===current.id)refresh()}
+  const timer=setInterval(()=>{if(!document.hidden && navigator.onLine)refresh()},240000)
+  window.addEventListener('pagehide',event=>{if(!event.persisted){clearInterval(timer);channel?.close()}})
+  return device.revoke
 }
 
 const owners={
@@ -70,6 +89,7 @@ export function sellerRequest(scope,url,init){
   const u=new URL(url)
   const path=u.pathname.split('/rest/v1/')[1]
   if(!scope||!path)return {url,init}
+  if(device && path!=='rpc/cs_device_open')device.access()
   const headers=new Headers(init.headers)
   headers.set('x-cs-business',scope.id)
   headers.set('x-cs-generation',String(scope.generation))
@@ -89,7 +109,7 @@ export function sellerRequest(scope,url,init){
       'apply_order_inventory','restore_order_inventory'].includes(rpc)){
       u.pathname=u.pathname.replace(rpc,'cs_stock_business')
       body=JSON.stringify({operation:rpc,args:JSON.parse(body||'{}')})
-    }else if(!['cs_my_businesses','cs_business_checks','cs_business_rows','cs_business_photo','cs_business_subtitle','cs_media_namespace'].includes(rpc)){
+    }else if(!['cs_device_open','cs_originals','cs_my_businesses','cs_business_checks','cs_business_rows','cs_business_photo','cs_business_subtitle','cs_media_namespace'].includes(rpc)){
       throw Error('This operation is unavailable in isolated staging')
     }
   }else if(Object.hasOwn(owners,path)){

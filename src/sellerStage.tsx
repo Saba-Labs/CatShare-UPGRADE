@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import {businessStage,mountSeller,selector} from "./ownership/sellerScope.mjs";
+import {activeBusiness,businessStage,mountSeller,selector} from "./ownership/sellerScope.mjs";
 import "./index.css";
 import { Capacitor } from "@capacitor/core";
 import { GoogleAuth } from "@codetrix-studio/capacitor-google-auth";
@@ -71,6 +71,17 @@ async function start(){
     try{
       const {supabase}=await import('./supabaseClient')
       close=await mountSeller(supabase)
+      const scope=activeBusiness()
+      if(Capacitor.isNativePlatform() && scope?.generation===1 && scope.namespace===scope.uid &&
+        !localStorage.getItem('verified-originals:v1')){
+        const {data,error}=await supabase.rpc('cs_originals',{bid:scope.id})
+        if(error)throw error
+        if(data?.length){
+          const {importOriginals}=await import('./ownership/filesystem.mjs')
+          await importOriginals(data,Capacitor.getPlatform())
+          localStorage.setItem('verified-originals:v1','1')
+        }
+      }
     }catch{
       root.render(<main className="p-6">Business access could not be verified. Your local data is unchanged.
         <button className="block p-3 text-blue-700" onClick={()=>{tab.removeItem(selector);location.replace('/settings/account')}}>Return to account</button>

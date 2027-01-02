@@ -13,6 +13,12 @@ export async function sellerSQL(){
  const functions=source.replaceAll('cs_commit_v1','cs_commit_business').replaceAll('cs_snapshot_v1','cs_snapshot_business')
     .replaceAll('auth.uid()','business_private.selected_namespace()')
     .replaceAll('security invoker','security definer').replace('plpgsql stable','plpgsql volatile')
- return sql.replace('-- CATALOGUE_FUNCTIONS',()=>functions)
+ // The legacy cache validates wire identities against the authenticated login.
+ // Keep storage predicates on the immutable namespace, project only response fields.
+ const output=functions.replace("'owner',u,", "'owner',auth.uid(),")
+   .replace(/to_jsonb\(([pdcs])\)/g, "to_jsonb($1)||jsonb_build_object('user_id',auth.uid())")
+ if((output.match(/'user_id',auth\.uid\(\)/g)||[]).length!==6 || !output.includes("'owner',auth.uid(),"))
+   throw Error('Review catalogue response mapping before staging')
+ return sql.replace('-- CATALOGUE_FUNCTIONS',()=>output)
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) process.stdout.write(await sellerSQL())

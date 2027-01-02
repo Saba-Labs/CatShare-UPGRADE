@@ -32,6 +32,11 @@ test('regular seller paths address only the selected business after transfer',as
  await install('business')
  await install('workspace')
  await db.exec(await sellerSQL())
+ await db.exec(`
+   create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz,not_after timestamptz);
+   create function auth.jwt() returns jsonb language sql as $$ select jsonb_build_object('session_id',current_setting('test.sid')) $$;
+ `)
+ await install('transfer')
  const [{id}]=(await db.query('select id from business_private.businesses where owner_uid=$1',[a])).rows
  const login=async(uid,generation)=>db.exec(`reset role;set test.actor='${uid}';set request.headers='{"x-cs-business":"${id}","x-cs-generation":"${generation}","x-user-id":"${b}"}';set role authenticated`)
  await login(a,1)
@@ -40,12 +45,67 @@ test('regular seller paths address only the selected business after transfer',as
  const k='p:hat'
  const revisions=await commit([{id:k,data:{id:'hat',name:'Hat'},position:0},{id:'catalogues',expected:[],data:{name:'Retail'}},{id:'categories',expected:[],data:[{id:'caps',name:'Caps'}]}])
  assert.equal((await snap()).rows[0].row.business_id,id)
- await db.exec(`reset role;update business_private.businesses set owner_uid='${b}',generation=2 where id='${id}'`)
+ const sign=async uid=>{
+   const sid=randomUUID()
+   await db.exec(`reset role;insert into auth.sessions values('${sid}','${uid}',clock_timestamp(),null);set test.sid='${sid}'`)
+   await login(uid,1)
+ }
+ const list=async()=> (await db.query('select * from cs_transfer_list()')).rows
+ const step=(action,rid=null)=>db.query('select cs_transfer_step($1,1,$2,$3,$4)',[id,b,rid,action])
+ const clear=()=>db.exec(`reset role;insert into business_private.clearance(business_id,generation,recipient,restore_verified,devices_synced,media_verified,billing_cleared,integrations_cleared,valid_until)
+ values('${id}',1,'${b}',true,true,true,true,true,now()+interval '10 minutes');set role authenticated`)
+ await db.exec(`reset role;insert into business_private.originals
+   select business_id,product_id,xmin::text,repeat('a',64) from products where business_id='${id}'`)
+ const originals=async()=> (await db.query('select * from cs_originals($1)',[id])).rows.length
+ await sign(b)
+ assert.equal(await originals(),0)
+ await sign(a)
+ assert.equal(await originals(),1)
+ await assert.rejects(step('invite'),/Review backup/)
+ await db.query('select cs_device_open($1,1)',[id])
+ await assert.rejects(clear(),/active devices/)
+ await db.exec(`reset role;update business_private.businesses set device_until=now()-interval '1 second' where id='${id}'`)
+ await clear()
+ await assert.rejects(db.query('select cs_device_open($1,1)',[id]),/under review/)
+ await step('invite')
+ let rid=(await list())[0].request_id
+ await assert.rejects(step('accept',rid),/Wrong account/)
+ await assert.rejects(step('confirm',rid),/sign in again/)
+ await db.exec(`reset role;update stores set store_slug=store_slug where business_id='${id}'`)
+ await sign(b)
+ await assert.rejects(step('accept',rid),/Review backup/)
+ await step('decline',rid)
+ await sign(a)
+ await clear()
+ await step('invite')
+ const previous=rid
+ rid=(await list())[0].request_id
+ await sign(b)
+ await assert.rejects(step('accept',previous),/Stale/)
+ await step('accept',rid)
+ await assert.rejects(step('confirm',rid),/Wrong account/)
+ await sign(a)
+ assert.equal((await list())[0].accepted,true)
+ await step('confirm',rid)
+ await assert.rejects(step('confirm',rid),/Refresh/)
+ assert.equal((await list()).length,0)
+ assert.notEqual((await db.query('select id from cs_my_businesses()')).rows[0].id,id)
+ await sign(b)
+ assert.equal((await db.query('select id from cs_my_businesses()')).rows.length,2)
  await login(a,1)
+ await assert.rejects(db.query('select cs_device_open($1,1)',[id]),/Refresh/)
  await assert.rejects(snap,/Refresh/)
  await assert.rejects(commit([{id:k,active:revisions[k],data:{id:'hat'}}]),/Refresh/)
  await login(b,2)
+ assert.equal(await originals(),0)
  const snapshot=await snap()
+ assert.equal(snapshot.owner,b)
+ assert.equal(snapshot.rows[0].row.user_id,b)
+ assert.equal(snapshot.catalogues[0].user_id,b)
+ assert.equal(snapshot.categories[0].user_id,b)
+ const known=(await db.query('select cs_snapshot_business($1) r',[{[k]:revisions[k]}])).rows[0].r
+ assert.equal(known.rows[0].row,null)
+ assert.equal((await db.query("select user_id from products where product_id='hat'")).rows[0].user_id,a)
  assert.equal(snapshot.catalogues[0].data.name,'Retail')
  assert.equal(snapshot.categories[0].data.name,'Caps')
  const edit={id:k,active:revisions[k],data:{id:'hat',name:'New'}}
@@ -53,6 +113,7 @@ test('regular seller paths address only the selected business after transfer',as
  await assert.rejects(commit([edit]),/conflict/)
  await commit([{id:'d:hat',active:updated[k],data:edit.data}])
  assert.equal((await snap()).rows[0].id,'d:hat')
+ assert.equal((await snap()).rows[0].row.user_id,b)
  await db.exec('begin read only')
  assert.deepEqual((await db.query('select store_slug from stores')).rows,[{store_slug:'original'}])
  await db.exec('commit')

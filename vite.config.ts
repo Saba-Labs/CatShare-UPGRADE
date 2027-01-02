@@ -336,6 +336,14 @@ export default defineConfig({
   plugins: [
     {
       name: 'isolated-seller-entry',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        if (process.env.VERCEL_ENV !== 'preview' || process.env.VITE_CS_BUSINESS_STAGE !== '1') return
+        if (source === '@capacitor/filesystem' && importer?.includes('/src/') &&
+            !importer.includes('/node_modules/') && !importer.endsWith('/ownership/filesystem.mjs')) {
+          return process.cwd() + '/src/ownership/filesystem.mjs'
+        }
+      },
       transformIndexHtml: { order:'pre', handler(html) {
         return process.env.VERCEL_ENV==='preview' && process.env.VITE_CS_BUSINESS_STAGE==='1'
           ? html.replace('src="/src/main.tsx"', 'src="/src/sellerStage.tsx"') : html

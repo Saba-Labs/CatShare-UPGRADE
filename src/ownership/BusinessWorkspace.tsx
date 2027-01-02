@@ -1,3 +1,4 @@
+import TransferInbox from './TransferInbox'
 import {activeBusiness,selectBusiness} from './sellerScope.mjs'
 import React,{useEffect,useState} from 'react'
 import {supabase} from '../supabaseClient'
@@ -18,6 +19,7 @@ export default function BusinessWorkspace({uid}:{uid:string}){
   const scope=list[index]
   return <section className="lg:col-span-2 rounded-2xl bg-white border p-5 space-y-3 text-sm">
     <h2 className="text-lg font-semibold">Business workspace · Staging</h2>
+    {!activeBusiness() && <TransferInbox uid={uid}/>}
     <button className={field} type="button" onClick={async()=>{
       setList([]);select(0);setError('')
       try{const rows=await rpc('cs_my_businesses');setList(rows);if(!rows.length)setError('No businesses found.')}
