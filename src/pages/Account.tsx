@@ -1,3 +1,5 @@
+import BusinessNumber from '../ownership/BusinessNumber';
+import BusinessWorkspace from '../ownership/BusinessWorkspace';
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -325,6 +327,7 @@ export default function Account() {
                       {user.email}
                     </p>
                   ) : null}
+                  {user?.uid && <BusinessNumber key={user.uid} uid={user.uid}/>}
                   {isSessionFallback ? (
                     <p
                       className={`text-xs mt-1 ${isSessionExpired ? 'text-red-700 font-medium' : 'text-amber-700'}`}
@@ -373,6 +376,11 @@ export default function Account() {
               </div>
             </div>
           </SectionCard>
+
+          {import.meta.env.OWNERSHIP_PREVIEW && import.meta.env.VITE_CS_BUSINESS_STAGE !== "1" &&
+            user?.uid && <p id="transfer" className="rounded-xl border p-3 text-sm text-gray-600 dark:text-gray-300">
+              Ownership changes are paused. Your business and sign-in stay linked.
+            </p>}
 
           {/* Pro Plan Card */}
           <SectionCard>
@@ -709,6 +717,7 @@ export default function Account() {
             </div>
           </SectionCard>
 
+          {import.meta.env.OWNERSHIP_PREVIEW && import.meta.env.VITE_CS_BUSINESS_STAGE === "1" && user?.uid && <BusinessWorkspace key={user.uid} uid={user.uid}/>}
           <div className="grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-2">
           {/* Log out — separate, minimal */}
           <SectionCard>

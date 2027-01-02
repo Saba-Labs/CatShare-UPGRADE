@@ -1,3 +1,5 @@
+import {identity} from './ownership/identity.mjs'
+import {activeBusiness,sellerRequest,businessStage} from './ownership/sellerScope.mjs'
 import { resetStartupSnapshot } from './services/startupSnapshot';
 /**
  * Single Supabase browser client. Session JWT is sent automatically on requests
@@ -47,8 +49,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
 let rlsUserIdForRequestHeaders: string | null = null;
 
 export function setSupabaseRlsUserId(userId: string | null | undefined): void {
-  if (rlsUserIdForRequestHeaders !== (userId || null)) resetStartupSnapshot();
+  if (rlsUserIdForRequestHeaders !== (userId || null)) {
+    resetStartupSnapshot();
+    identity.clear();
+  }
   rlsUserIdForRequestHeaders = userId || null;
+  // Never await a Supabase call inside onAuthStateChange.
+  if (userId && typeof navigator !== 'undefined' && navigator.onLine) setTimeout(() => {
+    if (rlsUserIdForRequestHeaders === userId) void loadBusinessIdentity(userId);
+  }, 0);
 }
 
 const supabaseFetch: typeof fetch = (input, init) => {
@@ -63,11 +72,15 @@ const supabaseFetch: typeof fetch = (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const method = (init?.method || (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
   const mutation = /\/rest\/v1\/(products|deleted_products|categories|catalogues_definition|fields_definition|user_settings|rpc)(?:[/?]|$)/.test(url)
-    && !url.includes('/rpc/catshare_blush_theme') && !url.includes('/rpc/cs_snapshot_v1') && method !== 'GET' && method !== 'HEAD';
+    && !url.includes('/rpc/cs_my_business_v1') && !url.includes('/rpc/catshare_blush_theme') && !url.includes('/rpc/cs_snapshot_v1') && method !== 'GET' && method !== 'HEAD';
   if (mutation) resetStartupSnapshot();
 
   /** Avoid stale browser HTTP cache on PostgREST/RPC (important for public storefront). */
-  return fetch(input, { ...restInit, headers, cache: 'no-store' }).finally(() => {
+  const scope=activeBusiness()
+  const initWithHeaders:RequestInit={...restInit,headers,cache:'no-store'}
+  const request=scope && url.startsWith(supabaseUrl?.replace(/\/$/,'')+'/rest/v1/')
+    ? sellerRequest(scope,url,initWithHeaders) : {url:input,init:initWithHeaders}
+  return fetch(request.url,request.init).finally(() => {
     if (mutation) resetStartupSnapshot();
   }).catch(err => {
     console.error('[supabaseFetch] Error:', err, 'URL:', input);
@@ -283,4 +296,14 @@ export async function recoverSupabaseSession(): Promise<SessionRecoveryResult> {
 /** @deprecated Use persistAuthUserIdsForStorage — kept for any stray imports */
 export function setSupabaseUser(userId: string | null | undefined): void {
   persistAuthUserIdsForStorage(userId);
+}
+
+
+export function loadBusinessIdentity(uid:string){
+  if (businessStage() || !uid || uid !== rlsUserIdForRequestHeaders) return Promise.resolve(null);
+  return identity.resolve(uid,async()=>{
+    const {data,error}=await supabase.rpc('cs_my_business_v1').abortSignal(AbortSignal.timeout(8000));
+    if(error)throw error;
+    return data;
+  });
 }

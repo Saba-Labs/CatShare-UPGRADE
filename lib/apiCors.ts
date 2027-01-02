@@ -7,6 +7,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 export const API_ALLOWED_ORIGINS = [
   "https://catshare.vercel.app",
   "https://catshare.app",
+  "https://my.catshare.app",
   "https://www.catshare.app",
   "http://localhost:5173",
   "http://localhost:3000",
@@ -31,7 +32,7 @@ export function applyApiCors(
   res.setHeader("Access-Control-Allow-Methods", methods);
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Requested-With"
+    "Content-Type, Authorization, X-Requested-With, X-CS-Business, X-CS-Generation"
   );
   res.setHeader("Access-Control-Max-Age", "86400");
 
@@ -41,3 +42,4 @@ export function applyApiCors(
   }
   return false;
 }
+

@@ -1,10 +1,11 @@
+import {activeBusiness} from '../ownership/sellerScope.mjs'
 import { protectedSave } from './recovery';
 import { CatalogueDelta } from './catalogueDelta';
 import { getSupabaseClient } from '../supabaseClient';
 import { assertProductsHaveCloudImageUrlForSync } from '../utils/syncImageValidation';
 
 // Apply to every theme on the review deployment. Production stays on its existing client.
-export const deltaEnabled = typeof location !== 'undefined' &&
+export const deltaEnabled = Boolean(activeBusiness()) || typeof location !== 'undefined' &&
   location.hostname === 'cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app';
 let instance: CatalogueDelta | undefined;
 export function catalogue(uid:string) {
@@ -24,6 +25,17 @@ export async function snapshot(uid:string,signal?:AbortSignal) {
     if(signal) req.abortSignal(signal);
     const {data,error}=await req;
     if(current!==instance || error || !data) throw Error('Catalogue unavailable. Your local copy is unchanged.');
+    const scope=activeBusiness()
+    if(scope){
+      if(uid!==scope.uid || data.owner!==scope.namespace)throw Error('Workspace changed')
+      data.owner=uid
+      for(const entry of data.rows){
+        if(entry.row){
+          if(entry.row.business_id!==scope.id || entry.row.user_id!==scope.namespace)throw Error('Unexpected business')
+          entry.row.user_id=uid
+        }
+      }
+    }
     return data;
   },signal);
   return rows.map(data=>({data,error:null}));

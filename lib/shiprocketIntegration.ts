@@ -1,3 +1,4 @@
+import { verifyOrderBusiness } from './orderBusiness.mjs';
 /**
  * Shiprocket connect / token / shipment orchestration (server-only).
  */
@@ -224,6 +225,7 @@ export async function createShiprocketShipmentForOrder(
   orderId: string,
   shippingAddressOverride?: ShippingAddressInput | null
 ): Promise<Record<string, unknown>> {
+  await verifyOrderBusiness(supabase, orderId, sellerUserId);
   const integrationRow = await getIntegration(supabase, sellerUserId, 'shiprocket');
   if (!integrationRow || integrationRow.status !== 'connected') {
     throw new Error('Connect Shiprocket in Store → Integrations first');
@@ -407,6 +409,7 @@ export async function cancelShiprocketShipmentForOrder(
   sellerUserId: string,
   orderId: string
 ): Promise<Record<string, unknown>> {
+  await verifyOrderBusiness(supabase, orderId, sellerUserId);
   const integrationRow = await getIntegration(supabase, sellerUserId, 'shiprocket');
   if (!integrationRow || integrationRow.status !== 'connected') {
     throw new Error('Connect Shiprocket in Store → Integrations first');

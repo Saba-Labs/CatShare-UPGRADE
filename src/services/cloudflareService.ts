@@ -1,8 +1,9 @@
+import {activeBusiness,businessStage} from '../ownership/sellerScope.mjs'
 // src/services/cloudflareService.ts
 // Handles image uploads to Cloudflare R2 via presigned URLs from the Vercel API
 
 import { Capacitor } from "@capacitor/core";
-import { supabase, getSupabaseAccessToken } from "../supabaseClient";
+import { supabase, getSupabaseAccessToken, loadBusinessIdentity } from "../supabaseClient";
 import { CapacitorHttp } from "@capacitor/core";
 import { getAllProductImageUrlsForDeletion } from "../utils/productImages";
 
@@ -92,9 +93,14 @@ export async function uploadImageToR2(
     // ── Step 2: Request presigned URL from Vercel API ──────────────────────
     console.log(`☁️  Requesting presigned URL for: ${folder}/${filename}`);
 
-    const urlResponse = await fetch(`${API_BASE}/api/get-upload-url`, {
+    const scope=activeBusiness()
+    const binding=scope || await loadBusinessIdentity(uid)
+    if(!binding)return {success:false,error:"Reconnect to verify business access"}
+    if(businessStage() && scope?.uid!==uid) return {success:false,error:'Select your business first'}
+    const urlResponse = await fetch(`${scope ? window.location.origin : API_BASE}/api/get-upload-url`, {
       method: "POST",
       headers: {
+        'x-cs-business':binding.id,'x-cs-generation':String(binding.generation),
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },
@@ -180,6 +186,7 @@ function base64ToBlob(base64: string, mimeType: string): Blob {
  * @returns Promise with success/error status for proper error handling
  */
 export async function deleteImageFromR2(imageUrl: string): Promise<UploadResult> {
+  if(businessStage()) return {success:false,error:'File deletion disabled in isolated staging'}
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) {
@@ -206,42 +213,21 @@ export async function deleteImageFromR2(imageUrl: string): Promise<UploadResult>
       return { success: false, error: "Could not extract image key from URL" };
     }
 
-    // Backwards-compat cleanup: older versions used png; current uses deterministic jpg.
-    const candidateKeys = Array.from(
-      new Set([
-        key,
-        key.endsWith(".png") ? key.slice(0, -4) + ".jpg" : "",
-        key.endsWith(".png") ? key.slice(0, -4) + ".jpeg" : "",
-        key.endsWith(".jpg") ? key.slice(0, -4) + ".png" : "",
-        key.endsWith(".jpeg") ? key.slice(0, -5) + ".png" : "",
-      ].filter(Boolean))
-    );
-
+    // Never infer sibling objects from a filename. A .jpg and a .png may
+    // belong to different products or variants.
+    const binding=await loadBusinessIdentity(session.user.id);
+    if(!binding)return {success:false,error:"Reconnect to verify business access"};
     const idToken = await getSupabaseAccessToken();
-    if (!idToken) {
-      return { success: false, error: "Could not get session token" };
-    }
-    for (const k of candidateKeys) {
-      const response = await nativeFetch(`${API_BASE}/api/delete-image`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ key: k }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error("❌ R2 deletion failed:", response.status, errorData);
-        return {
-          success: false,
-          error: `R2 deletion failed: ${response.status} ${errorData.error || response.statusText}`,
-        };
-      }
-    }
-
-    console.log(`🗑️ Deleted R2 image(s):`, candidateKeys);
+    if (!idToken) return {success:false,error:"Could not get session token"};
+    const response = await nativeFetch(`${API_BASE}/api/delete-image`, {
+      method: "POST",
+      headers: {
+        'x-cs-business':binding.id,'x-cs-generation':String(binding.generation),
+        "Content-Type": "application/json",Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({key}),
+    });
+    if(!response.ok)return {success:false,error:`R2 deletion failed: ${response.status}`};
     return { success: true };
   } catch (err: any) {
     console.error("❌ deleteImageFromR2 threw:", err?.message || err);

@@ -1,3 +1,5 @@
+import {identity as businessIdentity} from './ownership/identity.mjs'
+import {businessStage,deviceAccess,verifyShare} from './ownership/sellerScope.mjs'
 import { Share } from "@capacitor/share";
 import { hydrateProductSourceForRender } from "./utils/productSourceImage";
 import {
@@ -75,7 +77,12 @@ export async function handleShare({
 
   const targetFolder = folder || (mode === "wholesale" ? "Wholesale" : mode === "retail" ? "Retail" : "Resell");
   const catalogueLabel = targetFolder;
-  const authUserId = getPersistedAuthUserId();
+  try { await verifyShare() } catch {
+    setProcessing(false)
+    alert('Reconnect and reopen the business before sharing.')
+    return
+  }
+  const authUserId = businessIdentity.namespace(getPersistedAuthUserId());
   const catalogue = resolveCatalogueRef(mode, catalogueLabel, authUserId);
   const fileUris: string[] = [];
 
@@ -275,6 +282,11 @@ export async function handleShare({
       console.log(`   [${idx + 1}] ${uri.substring(0, 100)}${uri.length > 100 ? "..." : ""}`);
     });
 
+    if (businessStage()) {
+      await verifyShare()
+      if (failedProducts.length || fileUris.length !== selected.length)
+        throw Error('Some images are unavailable. Reconnect and regenerate before sharing.')
+    }
     logShareInitiated(`native_${targetFolder.toLowerCase()}`);
 
     try {
@@ -297,6 +309,7 @@ export async function handleShare({
             const file = new File([blob], `product_${Date.now()}.png`, { type: "image/png" });
 
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              if (businessStage()) deviceAccess()
               await navigator.share({
                 files: [file],
                 title: "CatShare Products",
@@ -307,7 +320,8 @@ export async function handleShare({
               throw new Error("Web Share API cannot share files");
             }
           } else {
-            await navigator.share({
+            if (businessStage()) deviceAccess()
+              await navigator.share({
               title: "CatShare Products",
               text: `Sharing ${fileUris.length} product${fileUris.length > 1 ? "s" : ""}`,
               url: window.location.href,
@@ -322,6 +336,7 @@ export async function handleShare({
             link.href = fileUris[0];
             link.download = `product_${Date.now()}.png`;
             document.body.appendChild(link);
+            if (businessStage()) deviceAccess()
             link.click();
             document.body.removeChild(link);
             alert(
@@ -336,7 +351,8 @@ export async function handleShare({
         link.href = fileUris[0];
         link.download = `product_${Date.now()}.png`;
         document.body.appendChild(link);
-        link.click();
+        if (businessStage()) deviceAccess()
+            link.click();
         document.body.removeChild(link);
         alert(
           `✅ Image download started!\n\nNote: ${fileUris.length} product${fileUris.length > 1 ? "s" : ""} ready. Use your device's native share option from the downloaded file.`

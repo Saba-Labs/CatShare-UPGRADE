@@ -1,3 +1,5 @@
+import {checkedBusiness,identity as businessIdentity} from '../ownership/identity.mjs'
+import {businessStage} from '../ownership/sellerScope.mjs'
 import { protectedSave } from './recovery';
 import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
 import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
@@ -47,6 +49,7 @@ export async function syncProducts(
   products: any[],
   syncOptions?: SyncProductsOptions
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(products)) {
       return { success: false, error: 'Invalid input: userId or products array missing' };
@@ -212,6 +215,7 @@ export async function syncDeletedProducts(
   deletedProducts: any[],
   syncOptions?: { skipImageUrlAssertion?: boolean }
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(deletedProducts)) {
       return { success: false, error: 'Invalid input: userId or deletedProducts array missing' };
@@ -276,6 +280,7 @@ export async function syncDeletedProducts(
  * Reads image URLs from deleted_products.data, cleans R2, then deletes rows.
  */
 export async function deleteAllDeletedProducts(userId: string): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -347,6 +352,7 @@ export async function syncCategories(
   userId: string,
   categories: any[]
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(categories)) {
       return { success: false, error: 'Invalid input: userId or categories array missing' };
@@ -407,6 +413,7 @@ export async function syncCataloguesDefinition(
   userId: string,
   cataloguesDefinition: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !cataloguesDefinition) {
       return { success: false, error: 'Invalid input: userId or cataloguesDefinition missing' };
@@ -456,6 +463,7 @@ export async function syncFieldsDefinition(
   userId: string,
   fieldsDefinition: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !fieldsDefinition) {
       return { success: false, error: 'Invalid input: userId or fieldsDefinition missing' };
@@ -526,6 +534,7 @@ export async function syncUserSettings(
   userId: string,
   settings: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -608,6 +617,7 @@ export function fetchAllUserData(userId: string, startup = false): Promise<SyncR
 }
 
 async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -791,6 +801,7 @@ export async function deleteProductFromSupabase(
   userId: string,
   productId: string
 ): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     const normalizedProductId = String(productId ?? '').trim();
     if (!userId || !normalizedProductId) {
@@ -929,6 +940,8 @@ export async function isSyncNeeded(
  * Queue a failed R2 image deletion for later retry.
  */
 export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<void> {
+  userId = businessIdentity.namespace(userId);
+  if(businessStage()) return;
   try {
     const { error } = await getSupabaseClient()
       .from('r2_cleanup_queue')
@@ -949,6 +962,8 @@ export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<
  * Retries deleting orphaned images and removes successful entries.
  */
 export async function processR2CleanupQueue(userId: string): Promise<void> {
+  userId = businessIdentity.namespace(userId);
+  if(businessStage()) return;
   try {
     const client = getSupabaseClient();
     const { data: pending, error } = await client
@@ -961,13 +976,19 @@ export async function processR2CleanupQueue(userId: string): Promise<void> {
 
     console.log(`🧹 Processing ${pending.length} R2 cleanup queue items`);
 
+    // Skip offline/stale sessions before sending a queued deletion.
+    const verified=await client.rpc('cs_my_business_v1');
+    if(verified.error)return;
+    checkedBusiness(userId,verified.data);
     for (const item of pending) {
       const result = await deleteImageFromR2(item.image_url);
       if (result.success) {
         await client
           .from('r2_cleanup_queue')
           .delete()
-          .eq('id', item.id);
+          .eq('id', item.id)
+          .eq('user_id', userId)
+          .eq('image_url', item.image_url);
         console.log(`✅ Cleaned up R2 image: ${item.image_url}`);
       } else {
         console.warn(`⚠️ R2 cleanup retry failed for ${item.image_url}: ${result.error}`);
@@ -983,6 +1004,7 @@ export async function processR2CleanupQueue(userId: string): Promise<void> {
  * This is irreversible and removes all products, settings, and storage.
  */
 export async function deleteUserAccount(userId: string): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     if (!userId) {
       return { success: false, error: 'Invalid user ID' };
@@ -1006,12 +1028,14 @@ export async function deleteUserAccount(userId: string): Promise<SyncResult> {
       .select('product_id, data')
       .eq('user_id', userId);
 
-    if (activeError && activeError.code !== 'PGRST116') {
-      console.warn('⚠️ Error fetching active products:', activeError);
+    if (activeError || deletedError) {
+      return {success:false,error:'Could not verify product images. Account deletion stopped.'};
     }
-    if (deletedError && deletedError.code !== 'PGRST116') {
-      console.warn('⚠️ Error fetching deleted products:', deletedError);
-    }
+    // Recheck against the signed session after reading the inventory. The
+    // offline folder fallback is never evidence of ownership.
+    const verified=await client.rpc('cs_my_business_v1');
+    if(verified.error)return {success:false,error:'Unable to verify ownership. Sign in again.'};
+    checkedBusiness(userId,verified.data);
 
     const allProducts = [...(activeProducts || []), ...(deletedProducts || [])];
     const imageRows = allProducts.filter((r: any) => getAllProductImageUrlsForDeletion(r.data).length > 0);
@@ -1052,6 +1076,7 @@ export async function deleteUserAccount(userId: string): Promise<SyncResult> {
       return { success: false, error: error.message };
     }
 
+    if(data?.success!==true)return {success:false,error:'Deletion was not confirmed.'};
     console.log(`✅ Account deletion complete for user ${userId}`, data);
     return { success: true, data };
   } catch (err) {

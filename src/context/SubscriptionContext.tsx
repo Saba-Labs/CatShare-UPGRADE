@@ -1,3 +1,4 @@
+import {activeBusiness,businessStage} from '../ownership/sellerScope.mjs';
 import {planSession} from '../utils/planSession';
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '../supabaseClient';
@@ -82,7 +83,9 @@ function parseSubscriptionResponse(json: unknown): CachedEntitlement | null {
 async function fetchSubscriptionFromServer(accessToken: string): Promise<CachedEntitlement | null> {
   // Keep the Blush preview's authenticated request on its own Vercel deployment.
   // Production, native apps and all other deployments keep their configured API.
-  const baseUrl = window.location.origin === 'https://cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app'
+  const scope=activeBusiness();
+  if(businessStage() && !scope)return null;
+  const baseUrl = businessStage() || window.location.origin === 'https://cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app'
     ? window.location.origin
     : resolveApiBaseUrl();
   if (!baseUrl) return null;
@@ -96,6 +99,7 @@ async function fetchSubscriptionFromServer(accessToken: string): Promise<CachedE
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
+        ...(scope ? {'x-cs-business':scope.id,'x-cs-generation':String(scope.generation)} : {}),
       },
       signal: controller.signal,
     });

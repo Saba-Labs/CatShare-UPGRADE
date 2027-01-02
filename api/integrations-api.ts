@@ -1,3 +1,4 @@
+import {loginBusiness} from '../lib/loginBusiness.mjs';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { applyApiCors } from '../lib/apiCors.js';
@@ -64,6 +65,8 @@ async function handleShiprocketWebhook(req: VercelRequest, res: VercelResponse) 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (process.env.VERCEL_ENV === 'preview' && process.env.CS_BUSINESS_STAGE === '1')
+    return res.status(403).json({error:'Disabled in isolated business staging'});
   if (applyApiCors(req, res, 'GET, POST, OPTIONS')) return;
 
   const key = routeKey(req);
@@ -80,10 +83,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(401).json({ error: auth.error });
   }
 
+  const binding=await loginBusiness(req.headers.authorization,auth.userId);
+  if(!binding)return res.status(503).json({error:'Business unavailable. Please retry.'});
+
   if (key === '' && req.method === 'GET') {
     try {
-      const integrations = await listIntegrations(supabase, auth.userId);
-      await syncStoreIntegrationFlags(supabase, auth.userId).catch(() => undefined);
+      const integrations = await listIntegrations(supabase, binding.namespace);
+      await syncStoreIntegrationFlags(supabase, binding.namespace).catch(() => undefined);
       return res.status(200).json({ integrations });
     } catch (e) {
       console.error('integrations index:', e);
@@ -108,7 +114,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const password = String(body.shiprocket?.password ?? '');
         const integration = await connectShiprocketIntegration(
           supabase,
-          auth.userId,
+          binding.namespace,
           email,
           password
         );
@@ -120,7 +126,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const keySecret = String(body.razorpay?.keySecret ?? '');
         const integration = await connectRazorpayIntegration(
           supabase,
-          auth.userId,
+          binding.namespace,
           keyId,
           keySecret
         );
@@ -154,7 +160,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     try {
-      await deleteIntegration(supabase, auth.userId, provider as IntegrationProviderId);
+      await deleteIntegration(supabase, binding.namespace, provider as IntegrationProviderId);
       return res.status(200).json({ success: true });
     } catch (e) {
       console.error('integrations disconnect:', e);
@@ -170,12 +176,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     try {
       if (provider === 'shiprocket') {
-        const integration = await refreshShiprocketIntegration(supabase, auth.userId);
+        const integration = await refreshShiprocketIntegration(supabase, binding.namespace);
         return res.status(200).json({ integration });
       }
 
       if (provider === 'razorpay') {
-        const integration = await refreshRazorpayIntegration(supabase, auth.userId);
+        const integration = await refreshRazorpayIntegration(supabase, binding.namespace);
         return res.status(200).json({ integration });
       }
 
@@ -214,7 +220,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const shipment = await createShiprocketShipmentForOrder(
         supabase,
-        auth.userId,
+        binding.namespace,
         orderId,
         body.shippingAddress ?? null
       );
@@ -246,7 +252,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const shipment = await cancelShiprocketShipmentForOrder(
         supabase,
-        auth.userId,
+        binding.namespace,
         orderId
       );
       return res.status(200).json({ shipment });

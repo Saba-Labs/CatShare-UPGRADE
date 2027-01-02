@@ -1,5 +1,6 @@
+import {activeBusiness} from '../ownership/sellerScope.mjs'
 import { Capacitor } from '@capacitor/core';
-import { supabase, getSupabaseAccessToken } from '../supabaseClient';
+import { supabase, getSupabaseAccessToken, loadBusinessIdentity } from '../supabaseClient';
 
 const MAX_UPLOAD_ATTEMPTS = 4;
 const BASE_BACKOFF_MS = 400;
@@ -70,7 +71,8 @@ async function uploadBlobWithPresignedUrl(
   apiBase: string,
   productId: string,
   blob: Blob,
-  assetId: string
+  assetId: string,
+  scope?: {id:string;generation:number}
 ): Promise<{ url: string; key: string; imageVersion: number }> {
   let lastError: Error | null = null;
 
@@ -89,6 +91,7 @@ async function uploadBlobWithPresignedUrl(
       const signResponse = await fetch(`${apiBase}/api/get-upload-url`, {
         method: 'POST',
         headers: {
+          ...(scope ? {'x-cs-business':scope.id,'x-cs-generation':String(scope.generation)} : {}),
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
@@ -161,39 +164,48 @@ export async function uploadProductImageToR2(options: {
   dataUrl: string;
   /** Unique per file; omit to generate (recommended). */
   assetId?: string;
+  scope?: {id:string;generation:number};
 }): Promise<{ url: string; key: string; imageVersion?: number }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) throw new Error('Not authenticated');
 
   const uid = session.user.id;
+  const active=activeBusiness()
+  if(active){
+    if(active.uid!==uid || (options.scope && (options.scope.id!==active.id || options.scope.generation!==active.generation)))
+      throw Error('Business changed. Reopen the workspace.')
+    options={...options,scope:active}
+  }
   const choice = localStorage.getItem(`offlineSyncChoice::${uid}`);
   if (choice && choice !== 'sync') {
     throw new Error('Cloud sync is disabled (local-only mode).');
   }
 
-  const base = resolveUploadApiBase();
+  const base = options.scope ? window.location.origin : resolveUploadApiBase();
   if (!base) {
     throw new Error(
       'Missing VITE_BACKEND_URL (or VITE_APP_URL). Set it to your deployed API origin (e.g. https://your-app.vercel.app), rebuild, then run npx cap sync for Android.'
     );
   }
 
+  const binding=options.scope || await loadBusinessIdentity(uid);
+  if(!binding)throw Error('Reconnect to verify business access');
   const assetId = (options.assetId && String(options.assetId).trim()) || newUploadAssetId();
-  const flightKey = `${options.productId}:${assetId}`;
+  const flightKey = `${uid}:${options.scope?.id || ""}:${options.scope?.generation || ""}:${options.productId}:${assetId}`;
   const existing = inFlightProductUploads.get(flightKey);
   if (existing) return existing;
 
   const promise = (async () => {
     const blob = await dataUrlToUploadBlob(options.dataUrl);
-    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId);
+    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId, binding);
   })();
 
   inFlightProductUploads.set(flightKey, promise);
-  promise.finally(() => {
+  void promise.finally(() => {
     if (inFlightProductUploads.get(flightKey) === promise) {
       inFlightProductUploads.delete(flightKey);
     }
-  });
+  }).catch(() => {});
 
   return promise;
 }

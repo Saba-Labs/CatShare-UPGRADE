@@ -1,3 +1,4 @@
+import {identity as businessIdentity} from '../ownership/identity.mjs'
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { fetchUrlAsDataUrl } from "./fetchImageCrossPlatform";
 import { hydrateProductSourceForRender, pickRenderableImageForCanvas } from "./productSourceImage";
@@ -18,7 +19,7 @@ export interface RenderedImageCatalogueRef {
 
 /** Matches Save.jsx: always user-scoped (guest → user-anonymous). */
 export function getRenderedImageUserFolder(authUserId?: string | null): string {
-  const uid = authUserId ?? getPersistedAuthUserId();
+  const uid = businessIdentity.namespace(authUserId ?? getPersistedAuthUserId());
   return uid ? `user-${uid}` : "user-anonymous";
 }
 

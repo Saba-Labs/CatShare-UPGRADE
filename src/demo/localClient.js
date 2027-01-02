@@ -113,3 +113,6 @@ export const CATSHARE_AUTH_RESTORED_EVENT='visitor-restored',CATSHARE_CLOUD_FETC
 export function setSupabaseRlsUserId(){}
 export const setSupabaseUser=setSupabaseRlsUserId,restoreSupabaseAuthToLocalStorage=setSupabaseRlsUserId,
   persistAuthUserIdsForStorage=setSupabaseRlsUserId,clearAuthUserIdsFromStorage=setSupabaseRlsUserId;
+
+// Visitor accounts have no server-side business or login.
+export async function loadBusinessIdentity(){return null}

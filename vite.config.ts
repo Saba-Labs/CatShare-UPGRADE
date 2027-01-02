@@ -334,6 +334,21 @@ function devIntegrationsApiPlugin(): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    {
+      name: 'isolated-seller-entry',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        if (process.env.VERCEL_ENV !== 'preview' || process.env.VITE_CS_BUSINESS_STAGE !== '1') return
+        if (source === '@capacitor/filesystem' && importer?.includes('/src/') &&
+            !importer.includes('/node_modules/') && !importer.endsWith('/ownership/filesystem.mjs')) {
+          return process.cwd() + '/src/ownership/filesystem.mjs'
+        }
+      },
+      transformIndexHtml: { order:'pre', handler(html) {
+        return process.env.VERCEL_ENV==='preview' && process.env.VITE_CS_BUSINESS_STAGE==='1'
+          ? html.replace('src="/src/main.tsx"', 'src="/src/sellerStage.tsx"') : html
+      } }
+    },
     react(),
     devHomepageConfigPlugin(),
     devFetchPublicImagePlugin(),
@@ -351,7 +366,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // Standalone local file viewer only in preview builds. No app session or seller APIs.
-      input: process.env.VERCEL_ENV === "preview" ? ["index.html", "demo.html", "blush-preview.html"] : ["index.html", "demo.html"],
+      input: process.env.VERCEL_ENV === "preview" ? ["index.html", "demo.html", "blush-preview.html", "ownership.html"] : ["index.html", "demo.html"],
       output: {
         manualChunks: {
           // Optimize code splitting for faster load times (ASO factor)
@@ -372,6 +387,7 @@ export default defineConfig({
   },
   // Optimize performance metrics
   define: {
+    "import.meta.env.OWNERSHIP_PREVIEW": JSON.stringify(process.env.VERCEL_ENV === "preview"),
     "import.meta.env.BLUSH_LOCAL_REVIEW": JSON.stringify(process.env.VERCEL_ENV === "preview"),
     "process.env.NODE_ENV": '"production"',
   },

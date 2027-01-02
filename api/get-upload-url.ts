@@ -1,3 +1,6 @@
+import {reviewDownload} from "../lib/reviewDownload.js";
+import { mediaOwner } from '../lib/businessMedia.mjs';
+import { randomUUID } from 'node:crypto';
 // api/get-upload-url.ts
 // Vercel serverless function — generates a presigned PUT URL for Cloudflare R2
 // Place this file at: /api/get-upload-url.ts in your project root
@@ -36,7 +39,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
   }
-  const uid = authResult.userId;
+  if (req.body?.reviewMedia) {
+    return reviewDownload(req,res,r2,authResult.userId);
+  }
+  const owner = await mediaOwner(req.headers, authResult.userId);
+  if (!owner) return res.status(403).json({ error: 'Refresh business access' });
+  const uid = owner.id;
 
   // ── 2. Validate request body ─────────────────────────────────────────────
   const body = req.body as {
@@ -64,7 +72,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const extension = contentType === "image/jpeg" ? "jpg" : contentType === "image/webp" ? "webp" : "png";
-    key = `products/${uid}/${productId}/${assetId}.${extension}`;
+    key = `products/${uid}/${productId}/${owner.scoped ? randomUUID() : assetId}.${extension}`;
     mime = contentType;
   } else {
     const { filename, folder } = body;
@@ -75,7 +83,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const safeFolder = folder.replace(/[^a-zA-Z0-9_\-]/g, "_").slice(0, 64);
     const safeFilename = filename.replace(/[^a-zA-Z0-9_\-\.]/g, "_").slice(0, MAX_FILENAME_LENGTH);
     mime = contentType === "image/jpeg" ? "image/jpeg" : "image/png";
-    key = `${uid}/${safeFolder}/${safeFilename}`;
+    if (owner.scoped && (!safeFolder || !safeFilename || safeFilename === '..' || safeFilename === '.'))
+      return res.status(400).json({ error: 'Invalid file name' });
+    key = `${uid}/${safeFolder}/${owner.scoped ? randomUUID() + '-' : ''}${safeFilename}`;
   }
 
   // ── 3. Generate presigned PUT URL ────────────────────────────────────────
@@ -87,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     const presignedUrl = await getSignedUrl(r2, command, {
-      expiresIn: URL_EXPIRY_SECONDS,
+      expiresIn: owner.scoped ? 30 : URL_EXPIRY_SECONDS,
     });
 
     // The public URL your app will store in Supabase after upload
