@@ -21,3 +21,30 @@ test('a saved ZIP must match a fresh read, including unlinked media',async()=>{
  let i=0
  await assert.rejects(reviewArchive(b=>b.reviewMedia==='index'&&++i===2?{files:[]}:call(b),()=>{}))
 })
+import {referenceReader,describeFailure} from '../../src/ownership/referenceMedia.mjs'
+test('ignore empty directory markers, reject unexpected nonempty objects',async()=>{
+ const rows=await listReviewMedia(uid,[root+'/'+files[0]],root,async prefix=>({
+  Contents:[...(await list(prefix)).Contents,{Key:prefix,Size:0}]}))
+ assert.equal(rows.length,3)
+ await assert.rejects(listReviewMedia(uid,[root+'/'+files[0]],root,async prefix=>({
+  Contents:[{Key:prefix+'notes.txt',Size:1}]})),/Unsupported/)
+})
+test('referenced backup verifies both layouts and cannot satisfy a full ZIP check',async()=>{
+ const scope={actor:uid,role:'sender',matches:true,urls:files.slice(0,2).map(k=>'https://pub-abcd.r2.dev/'+k)}
+ let b=0
+ const reader=referenceReader(uid,async()=>scope,async()=>({ok:true,json:async()=>({
+ dataUrl:'data:image/jpeg;base64,'+Buffer.from([255,216,255,b]).toString('base64')
+ })}))
+ const {blob}=await reviewArchive(reader,()=>{})
+ assert.equal((await reviewArchive(reader,()=>{},blob)).count,2)
+ b++
+ await assert.rejects(reviewArchive(reader,()=>{},blob),/MISMATCH/)
+ await assert.rejects(reviewArchive(async()=>({files:await index(),referenced:2}),()=>{},blob),/TYPE/)
+ scope.role='recipient'
+ await assert.rejects(reviewArchive(reader,()=>{}),/STALE/)
+ scope.role='sender'
+ scope.urls=['https://pub-abcd.r2.dev/products/other/item.jpg']
+ await assert.rejects(reviewArchive(reader,()=>{}),/FORMAT/)
+ assert.match(describeFailure(Error('LIST_DENIED'),'Listing'),/denied/)
+ assert.doesNotMatch(describeFailure(Error('test-private-key'),'Listing'),/private-key/)
+})
