@@ -1,3 +1,4 @@
+import { urbanKidEnquiry } from '../lib/urbanKidEnquiry.mjs';
 import { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 
@@ -8,6 +9,7 @@ const supabase = createClient(
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { method } = req;
+  if (req.body?.action === "urbankid-business-enquiry") return urbanKidEnquiry(req, res, supabase);
   const { action, storeId, configId, layout, themeSettings, updatedBy } = req.body || req.query;
 
   // Enable CORS

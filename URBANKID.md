@@ -23,3 +23,11 @@ The production middleware reads the public index from Supabase using VITE_SUPABA
 Verify the active custom domain and publish the approved Blush layout. Only www.urbankid.in activates the brand metadata and the original consent-controlled analytics on embedded brand pages. Leave products disabled until ready. Check the raw response for /muslin and a parent guide, then /robots.txt and /sitemap.xml. Confirm the site in Search Console and submit the sitemap after activation. Preview deployments intentionally suppress indexing.
 
 For other stores the active custom domain takes priority over their CatShare subdomain. The product list is reused in a warm worker for up to 30 seconds. Product and collection HTML and sitemap requests use the selected catalogue and warehouse. The checkout and editor never use this cache for orders or stock. Variable prices are omitted from structured offers.
+
+## Business enquiry delivery
+
+The recipient is business@urbankid.in. The email action in the published Business Enquiry form uses the existing homepage API. Other pages, stores and WhatsApp are separate. The old archive opens drafts. Preview form submissions do not send mail.
+
+Before enabling delivery, verify the business inbox and the urbankid.in sender domain in Resend. Apply supabase/migrations/202701020001_urbankid_enquiries.sql to the CatShare project. Set URBANKID_RESEND_API_KEY (sending only) and URBANKID_ENQUIRY_SALT (a private random value) in the Vercel production environment. Keep both server-only. Redeploy and verify the form on www.urbankid.in with the approved theme. Never commit credentials.
+
+The private urbankid_private.enquiries table holds messages and a keyed hash of the client IP for throttling. Review the retention period and privacy notice before activation. An accepted_at value records acceptance by the mail service, not inbox delivery. Check provider delivery logs for bounces. When sending cannot be confirmed the visitor can open a draft and send it manually. No automated mail is sent to visitors.
