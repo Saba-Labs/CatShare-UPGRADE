@@ -124,13 +124,7 @@ begin
    update business_private.pending set info=business_private.pending.info||jsonb_build_object('accepted',stamp)
     where business_id=bid;
  elsif step='confirm' and info ? 'accepted' and extract(epoch from signed_at)*1000 > (info->>'accepted')::bigint then
-   -- Same transaction as the ownership switch. Never merge recipient services.
-   update public.user_subscriptions set user_id=target where user_id=sender;
-   -- Provider keys stay bound to the order namespace. The new owner gets
-   -- business-scoped control without changing historical checkout lookups.
-   if exists(select 1 from public.user_subscriptions where user_id=sender)
-
-     then raise exception 'Service reassignment incomplete'; end if;
+   -- Paid plan and provider keys remain on the immutable business namespace.
    update business_private.businesses set owner_uid=target,generation=generation+1
      where id=bid and generation=epoch and owner_uid=sender;
    if not found then raise exception 'Ownership changed'; end if;

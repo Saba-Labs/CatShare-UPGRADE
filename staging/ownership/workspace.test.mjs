@@ -13,7 +13,7 @@ test('staging RPCs enforce roles, ownership changes, lost-update checks and bill
  await db.exec(`
    set catshare.disposable='yes';
    create schema auth;
-   create role authenticated; create role anon;
+   create role service_role; create role authenticated; create role anon;
    create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.actor')::uuid $$;
    create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
    insert into auth.users values ('${a}',now()),('${b}',now());
@@ -26,6 +26,7 @@ test('staging RPCs enforce roles, ownership changes, lost-update checks and bill
    insert into user_subscriptions values('${a}','pro');
    insert into seller_integrations values(gen_random_uuid(),'${a}','{"private":"secret"}');
  `)
+ await db.exec('begin');await install('../../supabase/migrations/20270102125745_business_identity');await db.exec('commit')
  await install('business');await install('workspace')
  await db.exec(`insert into business_private.media_origin values(true,'https://media.invalid');set test.actor='${a}';set role anon`)
  await assert.rejects(db.query('select * from cs_my_businesses()'),/permission/)

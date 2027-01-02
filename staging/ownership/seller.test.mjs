@@ -14,7 +14,7 @@ test('regular seller paths address only the selected business after transfer',as
  await install('sample')
  await db.exec(`
  set catshare.disposable='yes';
- create role authenticated; create role anon;
+ create role service_role; create role authenticated; create role anon;
  create schema auth;
  create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.actor')::uuid $$;
  create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
@@ -29,6 +29,7 @@ test('regular seller paths address only the selected business after transfer',as
  create function public.transfer_inventory(uuid,uuid,text,text,numeric,text) returns jsonb language sql as $$
    select jsonb_build_object('owner',current_setting('request.headers')::json->>'x-user-id') $$;
  `)
+ await db.exec('begin');await install('../../supabase/migrations/20270102125745_business_identity');await db.exec('commit')
  await install('business')
  await install('workspace')
  await db.exec(await sellerSQL())
@@ -81,7 +82,7 @@ test('regular seller paths address only the selected business after transfer',as
  await db.exec(`reset role;
    update stores set id='${shop}' where store_slug='original';
    insert into catshare_blush.assignments(store_id,owner_id) values('${shop}','${a}');
-   insert into user_subscriptions(user_id,product_id) values('${a}','pro');
+   insert into user_subscriptions(user_id,product_id,status,purchase_token) values('${a}','pro','active','private');
    insert into seller_integrations(id,seller_user_id,metadata)
    values(gen_random_uuid(),'${a}','{"provider":"razorpay"}'),(gen_random_uuid(),'${a}','{"provider":"shiprocket"}');
  `)
@@ -114,12 +115,15 @@ test('regular seller paths address only the selected business after transfer',as
  await checkServices(a)
  await sign(a)
  await step('confirm',rid)
+ const plan=async (bid,epoch)=>(await db.query('select cs_business_plan($1,$2) p',[bid,epoch])).rows[0].p
+ await assert.rejects(plan(id,1),/Refresh/)
+ await assert.rejects(plan(id,2),/Refresh/)
  const service=async epoch=>(await db.query('select cs_service_scope($1,$2) uid',[id,epoch])).rows[0].uid
  await assert.rejects(service(1),/Refresh/)
  await assert.rejects(service(2),/Refresh/)
  assert.equal(await blush(2),false)
  await db.exec('reset role')
- await checkServices(b)
+ await checkServices(a)
  await login(a,1)
  await assert.rejects(step('confirm',rid),/Refresh/)
  assert.equal((await list()).length,0)
@@ -131,6 +135,14 @@ test('regular seller paths address only the selected business after transfer',as
  await assert.rejects(snap,/Refresh/)
  await assert.rejects(commit([{id:k,active:revisions[k],data:{id:'hat'}}]),/Refresh/)
  await login(b,2)
+ const otherBusiness=(await db.query('select id from cs_my_businesses() where id<>$1',[id])).rows[0].id
+ assert.equal(await plan(otherBusiness,1),null)
+ await assert.rejects(plan(id,1),/Refresh/)
+ const paid=await plan(id,2)
+ assert.equal(paid.product_id,'pro')
+ assert.equal(paid.status,'active')
+ assert.equal('purchase_token' in paid,false)
+ await assert.rejects(db.query('select * from user_subscriptions'),/permission/)
  assert.equal(await service(2),a)
  await assert.rejects(service(1),/Refresh/)
  assert.equal(await blush(2),true)

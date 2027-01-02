@@ -35,8 +35,8 @@ alter table business_private.clearance add column approved_services jsonb;
 create function business_private.services(bid uuid,source_uid uuid,dest_uid uuid)
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('business',bid,'from',source_uid,'to',dest_uid,
- 'plans',(select jsonb_agg(xmin::text order by xmin::text) from public.user_subscriptions where user_id=source_uid),
- 'connections',(select jsonb_object_agg(id::text,xmin::text) from public.seller_integrations where seller_user_id=(select namespace::text from business_private.businesses where id=bid and owner_uid=source_uid)),
+ 'plans',(select jsonb_agg(xmin::text order by xmin::text) from public.user_subscriptions where business_id=bid),
+ 'connections',(select jsonb_object_agg(id::text,xmin::text) from public.seller_integrations where business_id=bid),
  'themes',(select jsonb_object_agg(store_id::text,xmin::text) from catshare_blush.assignments where business_id=bid))
 $$;
 revoke all on function business_private.services(uuid,uuid,uuid) from public,anon,authenticated;
@@ -49,6 +49,19 @@ returns uuid language sql security definer set search_path='' as $$
 $$;
 revoke all on function public.cs_service_scope(uuid,integer) from public,anon;
 grant execute on function public.cs_service_scope(uuid,integer) to authenticated;
+
+-- Read the paid plan under the same lock as ownership validation.
+-- Never expose purchase tokens, payment IDs or provider payloads.
+create function public.cs_business_plan(bid uuid,epoch integer)
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+ perform business_private.lock_scope(bid,epoch);
+ return (select jsonb_build_object('platform',p.platform,'product_id',p.product_id,
+   'status',p.status,'expires_at',p.expires_at,'created_at',p.updated_at,'updated_at',p.updated_at)
+   from public.user_subscriptions p where p.business_id=bid);
+end $$;
+revoke all on function public.cs_business_plan(uuid,integer) from public,anon;
+grant execute on function public.cs_business_plan(uuid,integer) to authenticated;
 
 -- Scope Blush to the assigned store and the current business owner, never the old login.
 create function public.cs_owns_blush(bid uuid,epoch integer,store uuid)
@@ -73,9 +86,9 @@ returns text[] language sql security definer set search_path='' as $$
   ) as ok
  )
  select array_remove(array[
-   case when exists(select 1 from public.user_subscriptions where user_id=recipient or (user_id=sender and not verified.ok))
+   case when exists(select 1 from public.user_subscriptions p join business_private.businesses s on s.id=p.business_id where s.owner_uid=recipient or (s.id=bid and not verified.ok))
      then 'Review subscriptions' end,
-   case when exists(select 1 from public.seller_integrations i join business_private.businesses s on s.namespace::text=i.seller_user_id
+   case when exists(select 1 from public.seller_integrations i join business_private.businesses s on s.id=i.business_id
      where s.owner_uid=recipient or (s.id=bid and not verified.ok))
      then 'Review seller integrations' end,
    case when exists(select 1 from public.user_push_tokens where user_id=sender)

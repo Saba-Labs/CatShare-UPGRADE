@@ -53,12 +53,8 @@ begin
    execute format('revoke delete on public.%I from public,anon,authenticated',tbl);
  end loop;
 end $$;
--- Payment credentials and account entitlements are never business rows.
-revoke all on public.seller_integrations from public,anon,authenticated;
-alter table public.user_subscriptions enable row level security;
-create policy own_subscription on public.user_subscriptions as restrictive for all to public
- using (user_id=(select auth.uid())) with check(false);
-revoke insert,update,delete on public.user_subscriptions from public,anon,authenticated;
+-- Only the scoped RPC can return a limited plan summary.
+revoke all on public.seller_integrations,public.user_subscriptions from public,anon,authenticated;
 -- STOCK_FUNCTIONS
 -- CATALOGUE_FUNCTIONS
 commit;

@@ -12,7 +12,7 @@ async function seed(db){
   await db.exec(`
     set catshare.disposable='yes';
     create schema auth;
-    create role anon; create role authenticated;
+    create role anon; create role service_role; create role authenticated;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.actor',true),'')::uuid $$;
     alter table products add column updated_at timestamptz;
     create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
@@ -30,6 +30,7 @@ async function seed(db){
     create function sandbox.fail() returns trigger language plpgsql as $$ begin raise exception 'Side effect'; end $$;
     create trigger side_effect after update on products for each row execute function sandbox.fail();
   `)
+  await db.exec('begin;'+await file('../../supabase/migrations/20270102125745_business_identity.sql')+'commit;')
 }
 async function contents(db){
   const all={}
@@ -43,11 +44,14 @@ test('migrate, approve, transfer only the owner, retire login, preserve every bu
   const db=new PGlite()
   t.after(()=>db.close())
   await seed(db)
+  const original=(await db.query('select business_id from cs_identity.businesses where owner_uid=$1',[a])).rows[0].business_id
   await db.exec(await file('business.sql'))
   await db.exec(await file('workspace.sql'))
   const before=await contents(db)
   const [business]=await mine(db,a),[existing]=await mine(db,b)
   assert.notEqual(business.id,a)
+  assert.equal(business.id,original)
+  await assert.rejects(db.query('update business_private.businesses set generation=3 where id=$1',[original]),/fence/)
   assert.equal(await mediaKey(db,a,business,'p','photo.png'),'products/'+a+'/p/photo.png')
   await db.exec("set role legacy")
   assert.equal((await db.query('select * from products')).rows.length,0)
@@ -102,6 +106,7 @@ test('migrate, approve, transfer only the owner, retire login, preserve every bu
   await db.query('delete from business_private.businesses where id=$1',[empty.id])
   await db.query('delete from auth.users where id=$1',[a])
   assert.deepEqual(await contents(db),before)
+  assert.equal((await db.query('select business_id from cs_identity.products')).rows[0].business_id,original)
   await db.query('insert into auth.users values ($1,now())',[c])
   await db.exec('drop trigger side_effect on products')
   const read=()=>db.transaction(tx=>readProduct(tx,b,current,product.id))

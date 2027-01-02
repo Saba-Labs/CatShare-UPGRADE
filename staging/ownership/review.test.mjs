@@ -22,8 +22,8 @@ test('pair review cannot change ownership or expose private copies',async t=>{
  ${await readFile(new URL('sample.sql',import.meta.url),'utf8')}
  alter table stores add column is_live boolean;
  alter table seller_integrations add column provider text,add column status text;
- alter table user_subscriptions add column status text,add column purchase_token text;
- insert into user_subscriptions values('${a}','pro','active','secret');
+ -- Subscription fields are part of sample.sql.
+ insert into user_subscriptions(user_id,product_id,status,purchase_token) values('${a}','pro','active','secret');
  insert into seller_integrations values(gen_random_uuid(),'${a}','{"key":"secret"}','razorpay','connected');
  insert into products(user_id) values('${a}');
  ${[a,b,c].map(x=>`insert into auth.users values('${x}','${x}@example.org',now(),null);

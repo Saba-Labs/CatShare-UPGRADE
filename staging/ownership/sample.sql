@@ -23,7 +23,7 @@ create table public.store_homepage_configs (id uuid, store_id uuid, layout jsonb
 create table public.stores (id text, seller_user_id text, store_slug text);
 create table public.user_push_tokens (id uuid, user_id uuid);
 create table public.user_settings (id uuid, user_id uuid, data jsonb);
-create table public.user_subscriptions (user_id uuid, product_id text);
+create table public.user_subscriptions (user_id uuid, product_id text, platform text, status text, expires_at timestamptz, updated_at timestamptz, purchase_token text);
 create table public.variant_libraries (owner_id uuid, library jsonb);
 create table public.warehouses (id uuid, user_id text);
 create table sandbox.accounts(id text primary key, verified boolean not null, occupied boolean not null, pending boolean not null, epoch int not null);

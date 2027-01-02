@@ -8,13 +8,31 @@ end $$;
 set local lock_timeout='3s';
 create schema business_private;
 revoke all on schema business_private from public;
-create table business_private.businesses(
-  id uuid primary key default gen_random_uuid(),
-  namespace uuid not null unique default gen_random_uuid(),
-  owner_uid uuid not null references auth.users(id) on delete restrict,
-  generation integer not null default 1 check(generation>0),
-  unique(id,namespace)
-);
+-- Upgrade the actual Phase 1 registry in place. Never mint replacement IDs
+-- for existing accounts. Dependencies on this table follow its PostgreSQL OID.
+lock table auth.users in share row exclusive mode;
+lock table cs_identity.businesses in access exclusive mode;
+do $$ begin
+ if exists(select 1 from auth.users u full join cs_identity.businesses b on u.id=b.owner_uid
+   where u.id is null or b.business_id is null or b.namespace<>u.id or b.generation<>1)
+ then raise exception 'Unresolved Phase 1 identity'; end if;
+end $$;
+drop trigger cs_provision_login on auth.users;
+drop trigger guard_business on cs_identity.businesses;
+drop function cs_identity.guard_binding();
+drop function cs_identity.provision_login();
+drop function public.cs_my_business_v1();
+alter table cs_identity.businesses set schema business_private;
+alter table business_private.businesses rename column business_id to id;
+alter table business_private.businesses
+ drop constraint businesses_owner_uid_key,
+ drop constraint businesses_owner_uid_fkey,
+ drop constraint same_owner_during_transition,
+ drop constraint businesses_generation_check,
+ alter column namespace set default gen_random_uuid(),
+ alter column owner_uid set not null,
+ add foreign key(owner_uid) references auth.users(id) on delete restrict,
+ add check(generation>0), add unique(id,namespace);
 create index businesses_by_owner on business_private.businesses(owner_uid);
 create table business_private.events(
   request_id uuid primary key, business_id uuid not null references business_private.businesses,
@@ -34,7 +52,7 @@ end $$;
 revoke all on function business_private.provision() from public;
 create trigger provision_business after insert on auth.users
 for each row execute function business_private.provision();
-insert into business_private.businesses(namespace,owner_uid) select id,id from auth.users;
+revoke all on function business_private.provision() from public;
 
 create function business_private.bind_business() returns trigger language plpgsql
 security definer set search_path='' as $$
@@ -60,7 +78,7 @@ do $$
 declare item record; fk record; tr record; rel regclass; disabled text[];
 begin
   for item in select * from (values
-    ('public.stores','seller_user_id'), ('public.products','user_id'),
+    ('public.user_subscriptions','user_id'), ('public.seller_integrations','seller_user_id'), ('public.stores','seller_user_id'), ('public.products','user_id'),
     ('public.categories','user_id'), ('public.category_covers','owner_id'),
     ('public.catalogues_definition','user_id'), ('public.deleted_products','user_id'),
     ('public.fields_definition','user_id'), ('public.variant_libraries','owner_id'),
@@ -109,7 +127,7 @@ end $$;
 create function business_private.fixed_keys() returns trigger language plpgsql as $$
 begin
   if new.id<>old.id or new.namespace<>old.namespace then raise exception 'Immutable business keys'; end if;
-  if new.owner_uid<>old.owner_uid and new.generation<>old.generation+1 then raise exception 'Missing ownership fence'; end if;
+  if new.generation<>old.generation+(new.owner_uid<>old.owner_uid)::int then raise exception 'Missing ownership fence'; end if;
   return new;
 end $$;
 create trigger fixed_keys before update on business_private.businesses for each row execute function business_private.fixed_keys();
@@ -151,7 +169,9 @@ end $$;
 revoke all on function business_private.invalidate() from public;
 do $$ declare rel regclass;
 begin
-  for rel in select tgrelid::regclass from pg_trigger where tgfoid='business_private.bind_business()'::regprocedure loop
+  for rel in select tgrelid::regclass from pg_trigger where tgfoid='business_private.bind_business()'::regprocedure
+     -- Service revisions are independently fenced by approved_services.
+     and tgrelid not in ('public.seller_integrations'::regclass,'public.user_subscriptions'::regclass) loop
     execute format('create trigger invalidate_clearance after insert or update or delete on %s for each row execute function business_private.invalidate()',rel);
   end loop;
 end $$;

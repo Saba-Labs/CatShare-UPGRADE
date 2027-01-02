@@ -129,7 +129,7 @@ export function sellerRequest(scope,url,init){
       }
       body=JSON.stringify(rows)
     }
-  }else if(path!=='user_subscriptions'||!['GET','HEAD'].includes(init.method||'GET')){
+  }else{
     throw Error('Unavailable in business staging')
   }
   return {url:u.href,init:{...init,headers,body}}
