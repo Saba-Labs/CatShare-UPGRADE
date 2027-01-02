@@ -11,3 +11,9 @@ Run npm install and npm test in this directory. PGlite runs a new in-memory data
 - Recheck all recipient data, billing and integrations inside a locked transaction. Keep payment secrets and subscriptions separate until independently cleared. Prevent competing invitations across stores.
 - Fence writes by ownership version in every API, database policy and sync worker. Drain pending changes and test offline queues, device cache separation and former owner denial including R2 access.
 - Test rollback, restore and concurrent requests in isolated staging before a separate release decision.
+
+## Preservation checks
+
+inventory.mjs builds a SELECT-only inventory for two verified IDs in a trusted administrative session. It counts rows in reviewed areas without returning payloads. A recipient configuration counts as data. Every result blocks live transfers. Review schema drift separately before expanding coverage. A primary URL is only a reference. It does not establish object existence, correct permissions or backup integrity.
+
+protect.mjs compares the invitation snapshot with the locked rehearsal immediately before transfer and again after writes. Changed records require a new review. A post-write mismatch throws inside the database transaction. Synthetic byte fixtures and sample records exercise failure handling. They cannot prove actual R2 coverage or recover missing images. No live records, secrets, device data or account identifiers belong in the test fixtures.

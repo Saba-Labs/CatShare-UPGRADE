@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { test, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { scopes, blockers } from './inventory.mjs'
 import { apply } from './store.mjs'
 
 const db = new PGlite()
@@ -13,6 +14,14 @@ beforeEach(async()=>db.exec(`
   create table rehearsal.workspace(id int primary key,owner text references rehearsal.accounts,
     version int,request jsonb,"pendingSync" boolean,billing boolean,integrations boolean);
   insert into rehearsal.workspace values (1,'owner',1,null,false,false,false);
+  create table rehearsal.objects(path text primary key,bytes bytea not null);
+  insert into rehearsal.objects values ('fixture://shelf','photo'),('fixture://variant','print');
+  create table rehearsal.records(area text not null,payload jsonb not null);
+  insert into rehearsal.records select area,'[]'::jsonb from unnest(array[${Object.keys(scopes).map(k=>"'"+k+"'").join(',')}]) area;
+  insert into rehearsal.records values
+    ('public.deleted_products','{"imageUrl":"fixture://shelf"}'),
+    ('public.products','{"variants":[{"imageUrls":["fixture://variant"]}],"price":123.45}'),
+    ('public.store_homepage_configs','{"layout":{"draft":1},"published_layout":{"pages":[1,2]}}');
   create table rehearsal.events(details jsonb);
   create table rehearsal.items(workspace_id int references rehearsal.workspace, name text);
   insert into rehearsal.items values(1,'product'),(1,'order'),(1,'warehouse');
@@ -74,4 +83,38 @@ test('block pending sync, connected services, billing and unverified accounts',a
   }
   await db.exec('update rehearsal.accounts set verified=false')
   await assert.rejects(act('invite'))
+})
+
+test('a new order invalidates approval without losing the order',async()=>{
+  const key=await accepted()
+  await db.exec("insert into rehearsal.items values (1,'new order')")
+  await assert.rejects(act('confirm','owner',key,at+20),/Business changed/)
+  assert.equal((await read()).owner,'owner')
+  assert.equal((await db.query('select * from rehearsal.items')).rows.length,4)
+})
+test('missing nested variant file blocks invitation',async()=>{
+  await db.exec("delete from rehearsal.objects where path='fixture://variant'")
+  await assert.rejects(act('invite'),/Missing media/)
+})
+for (const [label,mutation] of [
+  ['changed draft',"update rehearsal.records set payload='{}' where area='public.store_homepage_configs'"],
+  ['replaced shelf image',"update rehearsal.objects set bytes='wrong' where path='fixture://shelf'"],
+  ['missing warehouse',"delete from rehearsal.items where name='warehouse'"]
+]) test('roll back '+label+' even after ownership update',async()=>{
+  const key=await accepted()
+  await db.exec(`create function rehearsal.damage() returns trigger language plpgsql as $$
+    begin ${mutation}; return new; end $$;
+    create trigger simulate_failure after update of owner on rehearsal.workspace
+    for each row execute function rehearsal.damage()`)
+  await assert.rejects(act('confirm','owner',key,at+20),/Verification failed/)
+  assert.equal((await read()).owner,'owner')
+  await db.exec('drop trigger simulate_failure on rehearsal.workspace')
+  await act('confirm','owner',key,at+30)
+  assert.equal((await read()).owner,'buyer')
+})
+test('reject partial inventory and flag destination settings',()=>{
+  const rows=Object.keys(scopes).map(area=>({area,sender:1,recipient:Number(area==='public.fields_definition'),review_images:0,verified:2}))
+  assert.throws(()=>blockers(rows.slice(1)))
+  assert.throws(()=>blockers([...rows,rows[0]]))
+  assert.ok(blockers(rows).includes('Destination contains public.fields_definition'))
 })
