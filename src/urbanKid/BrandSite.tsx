@@ -4,6 +4,7 @@ import { hangerTiles,type categorySection } from './hangers';
 import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { blushHomeTitle, blushHomeDescription } from './seo';
 import { brandPages } from './policy';
 
 export interface SiteProps {
@@ -94,18 +95,23 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
     onBind?.(binding.current);
     if (!preview) {
       const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
-      if (!marker || marker.dataset.route!==current) {
-        document.title=doc.title;
+      // The shop renders the home frame behind product and checkout overlays.
+      // Keep the metadata for the requested URL while that frame loads.
+      const shopRoute = /^(products|collections|checkout)(\/|$)/.test(location.pathname.slice(prefix.length).replace(/^\//, ''));
+      if (!shopRoute && (!marker || marker.dataset.route!==current)) {
+        const home = current === '' && marker?.content === 'https://www.urbankid.in/';
+        const title = home ? blushHomeTitle : doc.title;
+        document.title=title;
         if (marker) {
           const canonical=marker.content+current;
-          const description=doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
+          const description=home ? blushHomeDescription : doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
           document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical);
           for (const field of ['description','og:description','twitter:description','og:title','twitter:title','og:url','og:type']) {
-            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?doc.title:description;
+            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?title:description;
             document.querySelector('meta[name="'+field+'"],meta[property="'+field+'"]')?.setAttribute('content',content);
           }
           const json=document.getElementById('storefront-jsonld');
-          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:doc.title,url:canonical,description});
+          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:title,url:canonical,description});
           marker.dataset.route=current;
         }
       }

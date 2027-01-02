@@ -81,3 +81,43 @@ test('brand-only sitemap never requests inventory and checkout is excluded',asyn
  assert.equal((await request('checkout/details')).headers.get('x-robots-tag'),'noindex, nofollow');
  assert.ok(calls.every(n=>Object.hasOwn(api,n)));
 });
+
+test('only the assigned published Blush homepage gets urbanKID search and sharing copy',async t=>{
+ const host='www.urbankid.in';
+ const shop={...s,id:'55dfa764-bcf8-4a46-bcf3-a2a050ad7b65',host,blush:true};
+ const api={get_store_slug_by_hostname:s.slug,storefront_search_index:shop,
+   blush_search_copy:{'':['Home','Welcome'],muslin:['Muslin','Our cotton']}};
+ t.mock.method(globalThis,'fetch',async u=>Response.json(api[u.split('/').pop()]));
+ async function render(path=''){
+   const url=new URL('https://'+host+'/'+path);
+   const res=await serve(target(url,'catshare.app',null),'catshare.app',new Request(url),
+     async()=>new Response(shell,{headers:{'content-type':'text/html'}}));
+   return res.text();
+ }
+ const html=await render();
+ assert.match(html,/<title>Baby Clothes &amp; Kids’ Dresses in India \| urbanKID<\/title>/);
+ assert.equal(html.match(/content="Explore urbanKID’s cotton baby clothes/g)?.length,3);
+ assert.match(html,/rel="canonical" href="https:\/\/www.urbankid.in\/"/);
+ assert.match(await render('muslin'),/<title>Muslin<\/title>/);
+ shop.marketing={allowIndexing:false};
+ assert.match(await render(),/noindex,nofollow/);
+ delete shop.marketing;
+ delete api.blush_search_copy[''];
+ assert.match(await render(),/noindex,nofollow/);
+ shop.id='other';
+ assert.doesNotMatch(await render(),/urbanKID/);
+});
+
+test('Blush collection and product metadata respect catalogue copy and visibility',()=>{
+ const shop={...s,blush:true,host:'www.urbankid.in',copy:{'':['Home','Welcome']},products:true};
+ const items=[{name:'Rose Frock',handle:'rose',description:''},{name:'Blue Frock',handle:'blue',description:'Blue with pockets.'}];
+ const pages=directory(shop,items);
+ assert.match(pages.get('collections/all')[1],/urbanKID’s collection/);
+ assert.match(pages.get('products/rose')[1],/Rose Frock from urbanKID/);
+ assert.equal(pages.get('products/blue')[1],'Blue with pockets.');
+ const html=inject(shell,'https://www.urbankid.in/','products/rose',shop,pages);
+ assert.ok(html.includes('"brand":{"@id":"https://www.urbankid.in/#brand"}'));
+ assert.doesNotMatch(html,/"offers"/);
+ assert.doesNotMatch(inject(shell,base,'products/rose',s,directory(s,items)),/urbanKID|"brand":/);
+ assert.equal(directory({...shop,products:false},items).size,1);
+});

@@ -29,9 +29,16 @@ export function directory(s:Profile, products:Product[]){
     }
   }
   if(s.catalogue){
-    pages.set('collections/all',[s.blush?'Cotton Babywear, Jablas, Frocks & Swaddles | urbanKID':'Shop all | '+name,summary,'CollectionPage']);
+    const collectionSummary=s.blush
+      ? 'Browse urbanKID’s collection of baby clothes and kids’ dresses, from cotton jablas and muslin swaddles to frocks for everyday wear.'
+      : summary;
+    pages.set('collections/all',[s.blush?'Cotton Babywear, Jablas, Frocks & Swaddles | urbanKID':'Shop all | '+name,collectionSummary,'CollectionPage']);
     for(const p of products){
-      if(safe.test(p.handle)&&clean(p.name))pages.set('products/'+p.handle,[clean(p.name,90)+' | '+name,clean(p.description)||clean(p.name)+' from '+name+'.','Product',p]);
+      if(!safe.test(p.handle)||!clean(p.name))continue;
+      const fallback=s.blush
+        ? 'Explore '+clean(p.name,70)+' from urbanKID. View product details and browse more baby and kids’ clothing.'
+        : clean(p.name)+' from '+name+'.';
+      pages.set('products/'+p.handle,[clean(p.name,90)+' | '+name,clean(p.description)||fallback,'Product',p]);
     }
   }
   return pages;
@@ -55,6 +62,7 @@ export function inject(html:string,base:string,path:string,s:Profile,pages:Retur
       parentOrganization:{'@type':'Organization',name:'Venus Garments',address:{'@type':'PostalAddress',addressLocality:'Erode',addressRegion:'Tamil Nadu',addressCountry:'IN'}}}:{})},
     {'@type':'WebSite','@id':base+'#site',url:base,name,publisher:{'@id':base+'#brand'}},
     {'@type':type,url,name:p?.name||title,description:desc,image:photo||undefined,
+      ...(p&&s.blush?{brand:{'@id':base+'#brand'}}:{}),
       ...(article?{headline:title,author:{'@id':base+'#brand'}}:{}),
       ...(!p?{isPartOf:{'@id':base+'#site'}}:{}),
       ...(p?.price && /^[A-Z]{3}$/.test(s.currency||'')?{offers:{'@type':'Offer',url,price:p.price,priceCurrency:s.currency,
