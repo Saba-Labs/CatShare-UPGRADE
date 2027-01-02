@@ -29,20 +29,52 @@ returns uuid language sql security definer set search_path='' as $$
  select business_private.lock_scope(bid,epoch)
 $$;
 
+-- An administrator must expressly attach the reviewed services to this clearance.
+-- No credential values are included. Revisions change even on secret rotation.
+alter table business_private.clearance add column approved_services jsonb;
+create function business_private.services(bid uuid,source_uid uuid,dest_uid uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select jsonb_build_object('business',bid,'from',source_uid,'to',dest_uid,
+ 'plans',(select jsonb_agg(xmin::text order by xmin::text) from public.user_subscriptions where user_id=source_uid),
+ 'connections',(select jsonb_object_agg(id::text,xmin::text) from public.seller_integrations where seller_user_id=source_uid::text),
+ 'themes',(select jsonb_object_agg(store_id::text,xmin::text) from catshare_blush.assignments where business_id=bid))
+$$;
+revoke all on function business_private.services(uuid,uuid,uuid) from public,anon,authenticated;
+
+-- Scope Blush to the assigned store and the current business owner, never the old login.
+create function public.cs_owns_blush(bid uuid,epoch integer,store uuid)
+returns boolean language sql security definer set search_path='' as $$
+ select exists(select 1 from catshare_blush.assignments a join public.stores s
+   on s.id=a.store_id::text and s.business_id=a.business_id
+   join business_private.businesses b on b.id=a.business_id
+   where b.id=bid and b.generation=epoch and b.owner_uid=auth.uid() and a.store_id=store)
+$$;
+revoke all on function public.cs_owns_blush(uuid,integer,uuid) from public,anon;
+grant execute on function public.cs_owns_blush(uuid,integer,uuid) to authenticated;
+
 create function business_private.holds(bid uuid,sender uuid,recipient uuid)
 returns text[] language sql security definer set search_path='' as $$
+ with verified as (
+  select exists(select 1 from business_private.clearance c
+   join business_private.businesses b on b.id=c.business_id and c.generation=b.generation
+   where b.id=bid and b.owner_uid=sender and c.recipient=$3 and sender<>$3
+     and c.valid_until>clock_timestamp()
+     and c.approved_services=business_private.services(bid,sender,$3)
+     and (select count(*) from business_private.businesses where owner_uid=sender)=1
+  ) as ok
+ )
  select array_remove(array[
-   case when exists(select 1 from public.user_subscriptions where user_id in (sender,recipient))
+   case when exists(select 1 from public.user_subscriptions where user_id=recipient or (user_id=sender and not verified.ok))
      then 'Review subscriptions' end,
-   case when exists(select 1 from public.seller_integrations where seller_user_id in (sender::text,recipient::text))
+   case when exists(select 1 from public.seller_integrations where seller_user_id=recipient::text or (seller_user_id=sender::text and not verified.ok))
      then 'Disconnect seller integrations' end,
    case when exists(select 1 from public.user_push_tokens where user_id=sender)
      then 'Revoke seller notifications' end,
    case when exists(select 1 from public.r2_cleanup_queue where business_id=bid)
      then 'Resolve pending file cleanup' end,
-   case when exists(select 1 from catshare_blush.assignments where business_id=bid)
+   case when not verified.ok and exists(select 1 from catshare_blush.assignments where business_id=bid)
      then 'Review private theme access' end
- ],null)
+ ],null) from verified
 $$;
 revoke all on function business_private.holds(uuid,uuid,uuid) from public;
 create function public.cs_business_checks(bid uuid,epoch integer)

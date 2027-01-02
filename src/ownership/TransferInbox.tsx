@@ -41,7 +41,7 @@ export default function TransferInbox({uid}:{uid:string}){
  const style='rounded-lg border py-2 px-3 disabled:opacity-50'
  return <details className="border-t pt-3">
    <summary className="cursor-pointer font-semibold">Test transfers</summary>
-   <p className="py-2">Only pre-approved pairs of test accounts appear here. Sign in again before each approval.</p>
+   <p className="py-2">Only pre-approved test pairs appear here. Approved CatShare plan, payment, shipping and private theme access follow the test business. Sign in again before each approval.</p>
    <button type="button" className={style} disabled={busy} onClick={()=>run()}>Check transfers</button>
    <p role="status">{note}</p>
    {entries.map(item=>{

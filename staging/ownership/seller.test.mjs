@@ -46,6 +46,8 @@ test('regular seller paths address only the selected business after transfer',as
  const revisions=await commit([{id:k,data:{id:'hat',name:'Hat'},position:0},{id:'catalogues',expected:[],data:{name:'Retail'}},{id:'categories',expected:[],data:[{id:'caps',name:'Caps'}]}])
  assert.equal((await snap()).rows[0].row.business_id,id)
  const sign=async uid=>{
+   // PGlite clocks can share a millisecond. A fresh session must follow the prior action.
+   await new Promise(resolve=>setTimeout(resolve,5))
    const sid=randomUUID()
    await db.exec(`reset role;insert into auth.sessions values('${sid}','${uid}',clock_timestamp(),null);set test.sid='${sid}'`)
    await login(uid,1)
@@ -75,8 +77,24 @@ test('regular seller paths address only the selected business after transfer',as
  await sign(b)
  await assert.rejects(step('accept',rid),/Review backup/)
  await step('decline',rid)
+ const shop=randomUUID()
+ await db.exec(`reset role;
+   update stores set id='${shop}' where store_slug='original';
+   insert into catshare_blush.assignments(store_id,owner_id) values('${shop}','${a}');
+   insert into user_subscriptions(user_id,product_id) values('${a}','pro');
+   insert into seller_integrations(id,seller_user_id,metadata)
+   values(gen_random_uuid(),'${a}','{"provider":"razorpay"}'),(gen_random_uuid(),'${a}','{"provider":"shiprocket"}');
+ `)
+ const blush=async epoch=>(await db.query('select cs_owns_blush($1,$2,$3) ok',[id,epoch,shop])).rows[0].ok
  await sign(a)
+ assert.equal(await blush(1),true)
  await clear()
+ await assert.rejects(step('invite'),/holds/)
+ const approve=()=>db.exec(`reset role;update business_private.clearance set approved_services=business_private.services('${id}','${a}','${b}') where business_id='${id}'; set role authenticated`)
+ await approve()
+ await db.exec(`reset role;update seller_integrations set metadata=metadata;set role authenticated`)
+ await assert.rejects(step('invite'),/holds/)
+ await approve()
  await step('invite')
  const previous=rid
  rid=(await list())[0].request_id
@@ -86,7 +104,20 @@ test('regular seller paths address only the selected business after transfer',as
  await assert.rejects(step('confirm',rid),/Wrong account/)
  await sign(a)
  assert.equal((await list())[0].accepted,true)
+ await db.exec(`reset role; alter table business_private.events add constraint force_abort check(false);set role authenticated`)
+ await assert.rejects(step('confirm',rid),/force_abort/)
+ await db.exec('reset role;alter table business_private.events drop constraint force_abort')
+ const checkServices=async uid=>{
+   assert.equal((await db.query('select user_id from user_subscriptions')).rows[0].user_id,uid)
+   assert.deepEqual((await db.query('select seller_user_id from seller_integrations')).rows.map(x=>x.seller_user_id),[uid,uid])
+ }
+ await checkServices(a)
+ await sign(a)
  await step('confirm',rid)
+ assert.equal(await blush(2),false)
+ await db.exec('reset role')
+ await checkServices(b)
+ await login(a,1)
  await assert.rejects(step('confirm',rid),/Refresh/)
  assert.equal((await list()).length,0)
  assert.notEqual((await db.query('select id from cs_my_businesses()')).rows[0].id,id)
@@ -97,6 +128,7 @@ test('regular seller paths address only the selected business after transfer',as
  await assert.rejects(snap,/Refresh/)
  await assert.rejects(commit([{id:k,active:revisions[k],data:{id:'hat'}}]),/Refresh/)
  await login(b,2)
+ assert.equal(await blush(2),true)
  assert.equal(await originals(),0)
  const snapshot=await snap()
  assert.equal(snapshot.owner,b)

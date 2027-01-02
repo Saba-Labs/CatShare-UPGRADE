@@ -73,7 +73,7 @@ create function public.cs_transfer_step(bid uuid,epoch integer,target uuid,expec
 returns text language plpgsql security definer set search_path='' as $$
 declare
  actor uuid:=auth.uid(); sender uuid; info jsonb; gate uuid;
- signed_at timestamptz; stamp bigint; rid uuid;
+ signed_at timestamptz; stamp bigint; rid uuid; services jsonb;
 begin
  if actor is null or step is null or step not in ('invite','accept','confirm','cancel','decline') then
    raise exception 'Invalid action'; end if;
@@ -104,10 +104,14 @@ begin
  perform 1 from auth.users where id in (sender,target) and email_confirmed_at is not null for share;
  if (select count(*) from auth.users where id in (sender,target) and email_confirmed_at is not null)<>2
    then raise exception 'Two verified logins required'; end if;
- lock table public.user_subscriptions,public.seller_integrations,public.user_push_tokens in share mode nowait;
+ lock table public.user_subscriptions,public.seller_integrations,public.user_push_tokens,catshare_blush.assignments in share row exclusive mode nowait;
  if cardinality(business_private.holds(bid,sender,target))>0 then raise exception 'Resolve transfer holds'; end if;
- select id into gate from business_private.clearance where business_id=bid and generation=epoch
+ select id,approved_services into gate,services from business_private.clearance where business_id=bid and generation=epoch
    and recipient=target and valid_until>clock_timestamp() for update;
+ if services is not null and services is distinct from business_private.services(bid,sender,target)
+   then raise exception 'Service review expired'; end if;
+ if info is not null and coalesce(services,'null'::jsonb) is distinct from info->'services'
+   then raise exception 'Service scope changed'; end if;
  if gate is null or (info is not null and gate is distinct from (info->>'clearance')::uuid)
    then raise exception 'Review backup, devices and media again'; end if;
  stamp:=floor(extract(epoch from clock_timestamp())*1000)::bigint;
@@ -115,11 +119,17 @@ begin
  if step='invite' and info is null then
    insert into business_private.pending values(bid,jsonb_build_object('id',gen_random_uuid(),
     'from',sender,'to',target,'workspace',bid,'version',epoch,'created',stamp,
-    'expires',stamp+86400000,'clearance',gate));
+    'expires',stamp+86400000,'clearance',gate,'services',services));
  elsif step='accept' and not (info ? 'accepted') and extract(epoch from signed_at)*1000 >= (info->>'created')::bigint then
    update business_private.pending set info=business_private.pending.info||jsonb_build_object('accepted',stamp)
     where business_id=bid;
  elsif step='confirm' and info ? 'accepted' and extract(epoch from signed_at)*1000 > (info->>'accepted')::bigint then
+   -- Same transaction as the ownership switch. Never merge recipient services.
+   update public.user_subscriptions set user_id=target where user_id=sender;
+   update public.seller_integrations set seller_user_id=target::text where seller_user_id=sender::text;
+   if exists(select 1 from public.user_subscriptions where user_id=sender)
+     or exists(select 1 from public.seller_integrations where seller_user_id=sender::text)
+     then raise exception 'Service reassignment incomplete'; end if;
    update business_private.businesses set owner_uid=target,generation=generation+1
      where id=bid and generation=epoch and owner_uid=sender;
    if not found then raise exception 'Ownership changed'; end if;

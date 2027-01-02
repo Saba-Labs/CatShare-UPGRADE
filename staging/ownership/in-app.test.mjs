@@ -21,6 +21,8 @@ test('signed-in trial isolates two logins from all live seller records',async t=
  await db.exec(`insert into cs_trial_private.shops(id,sender,recipient,owner_id) values('${id}','${a}','${b}','${a}'); set role anon`)
  const call=async(op='list',version=null,email=null)=>(await db.query('select cs_trial_transfer($1,$2,$3,$4) data',[op,id,version,email])).rows[0].data
  const login=async uid=>{
+   // PGlite clocks can share a millisecond. A fresh session must follow the prior action.
+   await new Promise(resolve=>setTimeout(resolve,5))
    const sid=randomUUID()
    await db.exec(`reset role;insert into auth.sessions values('${uid}','${sid}',clock_timestamp(),null);
     set test.actor='${uid}';set test.sid='${sid}';set role authenticated`)

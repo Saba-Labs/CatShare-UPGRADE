@@ -1,6 +1,10 @@
 # Store ownership rehearsal
 
-Only Vercel preview builds include /ownership.html and the practice panel in Settings → Account. Both use fictional identities and in-memory state. The frontend cannot call the database adapter. No live migration or identity change is included.
+The separate /ownership.html page is practice only. Normal preview builds use Settings → Account → Transfer ownership for a private review between two enrolled logins. The sample outcome never authorizes a live move.
+
+Run node review.mjs to emit the independent review migration. Only a database administrator can enroll the verified pair. The review captures same-database snapshots and excludes push tokens, integration metadata, provider account IDs and purchase tokens. It does not copy media files. Each participant sees their own counts, the other email and shared review status for seven days. Expiry closes access. Administrators must remove expired copies and pilot rows after the recovery window. No review action alters business records or authorizes a handover.
+
+All business cutover files below remain disposable-only. In the isolated transfer RPC an administrator can bind clearance.approved_services to the exact business_private.services result after separately verifying provider authorization, routing, subscription eligibility, restore and theme access. Recipient services block the operation. The transaction updates CatShare subscription and integration associations and resolves private theme access by business and generation. It cannot change external merchant ownership or Google Play billing. Legacy clients must stay excluded until those paths use business-aware authorization.
 
 Run npm install and npm test in this directory. PGlite runs a new in-memory database. The reference adapter only models one pair and a stable business ID. Duplicate calls are serialized in this test environment. Exercise real concurrent PostgreSQL sessions separately before release.
 
