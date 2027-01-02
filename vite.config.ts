@@ -351,7 +351,7 @@ export default defineConfig({
     },
     rollupOptions: {
       // Standalone local file viewer only in preview builds. No app session or seller APIs.
-      input: process.env.VERCEL_ENV === "preview" ? ["index.html", "demo.html", "blush-preview.html"] : ["index.html", "demo.html"],
+      input: process.env.VERCEL_ENV === "preview" ? ["index.html", "demo.html", "blush-preview.html", "ownership.html"] : ["index.html", "demo.html"],
       output: {
         manualChunks: {
           // Optimize code splitting for faster load times (ASO factor)
@@ -372,6 +372,7 @@ export default defineConfig({
   },
   // Optimize performance metrics
   define: {
+    "import.meta.env.OWNERSHIP_PREVIEW": JSON.stringify(process.env.VERCEL_ENV === "preview"),
     "import.meta.env.BLUSH_LOCAL_REVIEW": JSON.stringify(process.env.VERCEL_ENV === "preview"),
     "process.env.NODE_ENV": '"production"',
   },

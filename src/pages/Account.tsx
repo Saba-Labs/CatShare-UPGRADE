@@ -1,3 +1,4 @@
+import TransferPreview from '../ownership/TransferPreview';
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -709,6 +710,7 @@ export default function Account() {
             </div>
           </SectionCard>
 
+          {import.meta.env.OWNERSHIP_PREVIEW && <TransferPreview />}
           <div className="grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-2">
           {/* Log out — separate, minimal */}
           <SectionCard>
