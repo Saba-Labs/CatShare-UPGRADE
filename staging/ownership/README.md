@@ -1,3 +1,9 @@
+## Phase 3 isolated handoff
+
+From the repository root with both sets of dependencies installed, run `node --test --test-name-pattern='Phase 3' staging/ownership/bridge.test.mjs`. This creates two synthetic logins and exercises the five compatibility migrations before loading the staging SQL. It restores a PGlite data directory, compares all populated inventory tables, checks a sample ZIP, rejects stale approvals, rolls back a confirmed handoff, then repeats it through commit. The recipient must see two separate catalogues even when product IDs collide. The sender must see an empty workspace and lose access to the old media namespace.
+
+The fixture supplies clearance flags, synthetic sessions, a local image and provider metadata. It cannot authorize production. Before any live move, verify a separate hosted restore, real device sync and old-client rejection, the full R2 inventory and saved media, provider sandbox authorization and webhook routing. Require fresh approval from both accounts against the final snapshot. Do not install the staging SQL in the shared project.
+
 ## Production compatibility
 
 The three Phase 2 migrations in supabase/migrations are separate from the isolated transfer SQL. Apply them in timestamp order after the Phase 1 registry and account guard. The bridge validates the 13 existing keys and reuses the registry namespace. Removing a login alone leaves the business intact. Explicit self-deletion remains limited to a verified first-generation owner of their original namespace. The access migration adds restrictive seller policies without granting any new direct access. Public storefront reads and customer order intake retain their existing rules. The checkout lookup requires the service role. Historical unassigned keys are reserved against accidental reuse without granting access.

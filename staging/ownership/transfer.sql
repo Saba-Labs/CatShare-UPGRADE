@@ -127,12 +127,12 @@ begin
  if info is not null and stamp >= (info->>'expires')::bigint then raise exception 'Expired invitation'; end if;
  if step='invite' and info is null then
    insert into business_private.pending values(bid,jsonb_build_object('id',gen_random_uuid(),
-    'from',sender,'to',target,'workspace',bid,'version',epoch,'created',stamp,
+    'from',sender,'to',target,'workspace',bid,'version',epoch,'created',stamp,'created_at',clock_timestamp(),
     'expires',stamp+86400000,'clearance',gate,'services',services));
- elsif step='accept' and not (info ? 'accepted') and extract(epoch from signed_at)*1000 >= (info->>'created')::bigint then
-   update business_private.pending set info=business_private.pending.info||jsonb_build_object('accepted',stamp)
+ elsif step='accept' and not (info ? 'accepted') and signed_at > (info->>'created_at')::timestamptz then
+   update business_private.pending set info=business_private.pending.info||jsonb_build_object('accepted',stamp,'accepted_at',clock_timestamp())
     where business_id=bid;
- elsif step='confirm' and info ? 'accepted' and extract(epoch from signed_at)*1000 > (info->>'accepted')::bigint then
+ elsif step='confirm' and info ? 'accepted' and signed_at > (info->>'accepted_at')::timestamptz then
    -- Paid plan and provider keys remain on the immutable business namespace.
    update business_private.businesses set owner_uid=target,generation=generation+1
      where id=bid and generation=epoch and owner_uid=sender;
