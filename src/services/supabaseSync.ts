@@ -1,3 +1,4 @@
+import {businessStage} from '../ownership/sellerScope.mjs'
 import { protectedSave } from './recovery';
 import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
 import { startupSnapshot, resetStartupSnapshot } from './startupSnapshot';
@@ -276,6 +277,7 @@ export async function syncDeletedProducts(
  * Reads image URLs from deleted_products.data, cleans R2, then deletes rows.
  */
 export async function deleteAllDeletedProducts(userId: string): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -791,6 +793,7 @@ export async function deleteProductFromSupabase(
   userId: string,
   productId: string
 ): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     const normalizedProductId = String(productId ?? '').trim();
     if (!userId || !normalizedProductId) {
@@ -929,6 +932,7 @@ export async function isSyncNeeded(
  * Queue a failed R2 image deletion for later retry.
  */
 export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<void> {
+  if(businessStage()) return;
   try {
     const { error } = await getSupabaseClient()
       .from('r2_cleanup_queue')
@@ -949,6 +953,7 @@ export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<
  * Retries deleting orphaned images and removes successful entries.
  */
 export async function processR2CleanupQueue(userId: string): Promise<void> {
+  if(businessStage()) return;
   try {
     const client = getSupabaseClient();
     const { data: pending, error } = await client
@@ -983,6 +988,7 @@ export async function processR2CleanupQueue(userId: string): Promise<void> {
  * This is irreversible and removes all products, settings, and storage.
  */
 export async function deleteUserAccount(userId: string): Promise<SyncResult> {
+  if(businessStage()) return {success:false,error:'Permanent deletion disabled in isolated staging'};
   try {
     if (!userId) {
       return { success: false, error: 'Invalid user ID' };

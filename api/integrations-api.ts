@@ -64,6 +64,8 @@ async function handleShiprocketWebhook(req: VercelRequest, res: VercelResponse) 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (process.env.VERCEL_ENV === 'preview' && process.env.CS_BUSINESS_STAGE === '1')
+    return res.status(403).json({error:'Disabled in isolated business staging'});
   if (applyApiCors(req, res, 'GET, POST, OPTIONS')) return;
 
   const key = routeKey(req);

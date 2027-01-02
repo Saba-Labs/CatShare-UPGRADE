@@ -1,3 +1,4 @@
+import {activeBusiness,selectBusiness} from './sellerScope.mjs'
 import React,{useEffect,useState} from 'react'
 import {supabase} from '../supabaseClient'
 import {protectedSave,readRecovery} from '../services/recovery'
@@ -25,7 +26,9 @@ export default function BusinessWorkspace({uid}:{uid:string}){
     {error && <p role="alert">{error}</p>}
     {scope && <><select className={field} aria-label="Business" value={index} onChange={e=>select(Number(e.target.value))}>
       {list.map((b,i)=><option key={b.id} value={i}>{b.label} · {b.id.slice(0,8)}</option>)}
-    </select><Records key={scope.id+scope.generation} scope={scope} uid={uid}/></>}
+    </select>
+    {!activeBusiness() && <button type="button" className={field} onClick={()=>selectBusiness(scope,uid)}>Open seller workspace</button>}
+    <Records key={scope.id+scope.generation} scope={scope} uid={uid}/></>}
   </section>
 }
 function Records({scope,uid}:{scope:Scope;uid:string}){

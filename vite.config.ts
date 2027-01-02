@@ -334,6 +334,13 @@ function devIntegrationsApiPlugin(): Plugin {
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    {
+      name: 'isolated-seller-entry',
+      transformIndexHtml: { order:'pre', handler(html) {
+        return process.env.VERCEL_ENV==='preview' && process.env.VITE_CS_BUSINESS_STAGE==='1'
+          ? html.replace('src="/src/main.tsx"', 'src="/src/sellerStage.tsx"') : html
+      } }
+    },
     react(),
     devHomepageConfigPlugin(),
     devFetchPublicImagePlugin(),

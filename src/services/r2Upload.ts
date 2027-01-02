@@ -1,3 +1,4 @@
+import {activeBusiness} from '../ownership/sellerScope.mjs'
 import { Capacitor } from '@capacitor/core';
 import { supabase, getSupabaseAccessToken } from '../supabaseClient';
 
@@ -169,6 +170,12 @@ export async function uploadProductImageToR2(options: {
   if (!session?.user) throw new Error('Not authenticated');
 
   const uid = session.user.id;
+  const active=activeBusiness()
+  if(active){
+    if(active.uid!==uid || (options.scope && (options.scope.id!==active.id || options.scope.generation!==active.generation)))
+      throw Error('Business changed. Reopen the workspace.')
+    options={...options,scope:active}
+  }
   const choice = localStorage.getItem(`offlineSyncChoice::${uid}`);
   if (choice && choice !== 'sync') {
     throw new Error('Cloud sync is disabled (local-only mode).');

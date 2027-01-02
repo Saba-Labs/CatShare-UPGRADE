@@ -1,3 +1,4 @@
+import {activeBusiness,businessStage} from '../ownership/sellerScope.mjs'
 // src/services/cloudflareService.ts
 // Handles image uploads to Cloudflare R2 via presigned URLs from the Vercel API
 
@@ -92,9 +93,12 @@ export async function uploadImageToR2(
     // ── Step 2: Request presigned URL from Vercel API ──────────────────────
     console.log(`☁️  Requesting presigned URL for: ${folder}/${filename}`);
 
-    const urlResponse = await fetch(`${API_BASE}/api/get-upload-url`, {
+    const scope=activeBusiness()
+    if(businessStage() && scope?.uid!==uid) return {success:false,error:'Select your business first'}
+    const urlResponse = await fetch(`${scope ? window.location.origin : API_BASE}/api/get-upload-url`, {
       method: "POST",
       headers: {
+        ...(scope ? {'x-cs-business':scope.id,'x-cs-generation':String(scope.generation)} : {}),
         "Content-Type": "application/json",
         Authorization: `Bearer ${idToken}`,
       },
@@ -180,6 +184,7 @@ function base64ToBlob(base64: string, mimeType: string): Blob {
  * @returns Promise with success/error status for proper error handling
  */
 export async function deleteImageFromR2(imageUrl: string): Promise<UploadResult> {
+  if(businessStage()) return {success:false,error:'File deletion disabled in isolated staging'}
   try {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) {

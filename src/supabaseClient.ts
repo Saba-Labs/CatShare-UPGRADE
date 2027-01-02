@@ -1,3 +1,4 @@
+import {activeBusiness,sellerRequest} from './ownership/sellerScope.mjs'
 import { resetStartupSnapshot } from './services/startupSnapshot';
 /**
  * Single Supabase browser client. Session JWT is sent automatically on requests
@@ -67,7 +68,11 @@ const supabaseFetch: typeof fetch = (input, init) => {
   if (mutation) resetStartupSnapshot();
 
   /** Avoid stale browser HTTP cache on PostgREST/RPC (important for public storefront). */
-  return fetch(input, { ...restInit, headers, cache: 'no-store' }).finally(() => {
+  const scope=activeBusiness()
+  const initWithHeaders:RequestInit={...restInit,headers,cache:'no-store'}
+  const request=scope && url.startsWith(supabaseUrl?.replace(/\/$/,'')+'/rest/v1/')
+    ? sellerRequest(scope,url,initWithHeaders) : {url:input,init:initWithHeaders}
+  return fetch(request.url,request.init).finally(() => {
     if (mutation) resetStartupSnapshot();
   }).catch(err => {
     console.error('[supabaseFetch] Error:', err, 'URL:', input);
