@@ -17,3 +17,9 @@ Run npm install and npm test in this directory. PGlite runs a new in-memory data
 inventory.mjs builds a SELECT-only inventory for two verified IDs in a trusted administrative session. It counts rows in reviewed areas without returning payloads. A recipient configuration counts as data. Every result blocks live transfers. Review schema drift separately before expanding coverage. A primary URL is only a reference. It does not establish object existence, correct permissions or backup integrity.
 
 protect.mjs compares the invitation snapshot with the locked rehearsal immediately before transfer and again after writes. Changed records require a new review. A post-write mismatch throws inside the database transaction. Synthetic byte fixtures and sample records exercise failure handling. They cannot prove actual R2 coverage or recover missing images. No live records, secrets, device data or account identifiers belong in the test fixtures.
+
+## Offline handover and recovery
+
+handover.test.mjs creates disposable accounts with selected CatShare column types from sample.sql. It exercises owner reassignment in embedded PostgreSQL, including indirect store references, two approval roles, a restored database dump, simulated object permissions, client version checks and rollback after a trigger corrupts stock. No hosted credentials are used. This additional test does not reproduce production triggers, policies, constraints, authentication, queues or external side effects. The table locks and whole-table comparisons are for a tiny isolated database only.
+
+media.mjs provides a read-only AWS SDK adapter (dependency in the root application) for comparing a seller prefix against a separate backup bucket. It checks the supplied keys and every listed file under that prefix. Other asset prefixes, local-only edits and external links need separate inventories. Tests use memory readers. A successful comparison alone cannot authorize a transfer.

@@ -1,1 +1,1 @@
-{"private":true,"scripts":{"test":"node --test postgres.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.6.4"}}
+{"private":true,"scripts":{"test":"node --test --test-concurrency=1 *.test.mjs"},"devDependencies":{"@electric-sql/pglite":"0.6.4"}}
