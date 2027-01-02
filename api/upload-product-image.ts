@@ -1,3 +1,5 @@
+import { mediaOwner } from '../lib/businessMedia.mjs';
+import { randomUUID } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSupabaseUserFromRequest } from "../lib/supabaseAuthRequest.js";
@@ -66,7 +68,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
   }
-  const user = authResult.user;
+  const owner = await mediaOwner(req.headers, authResult.userId);
+  if (!owner) return res.status(403).json({ error: 'Refresh business access' });
+  const uid = owner.id;
 
   const buffer = await readRequestBody(req);
 
@@ -96,7 +100,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     (typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "") : `${Date.now()}_${Math.random().toString(16).slice(2)}`);
   const assetId = rawAsset.slice(0, 80) || "asset";
 
-  const key = `products/${user.id}/${productId}/${assetId}.${safeExt}`;
+  if (owner.scoped && (!/^[a-zA-Z0-9_-]{1,128}$/.test(productId) ||
+      !['image/png','image/jpeg','image/webp'].includes(filePart.contentType || '') ||
+      !['png','jpeg','jpg','webp'].includes(safeExt))) return res.status(400).json({error:'Invalid image'});
+  const key = `products/${uid}/${productId}/${owner.scoped ? randomUUID() : assetId}.${safeExt}`;
 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const endpoint =

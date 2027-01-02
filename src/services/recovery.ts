@@ -27,11 +27,12 @@ export async function dismissRecovery(id:string){
   await transaction('readwrite',s=>s.delete(id));
   window.dispatchEvent(new Event(recoveryEvent));
 }
-export async function protectedSave<T>(uid:string,edits:unknown,action:()=>Promise<T>):Promise<T>{
+export async function protectedSave<T>(uid:string,edits:unknown,action:()=>Promise<T>,requireBackup=false):Promise<T>{
   const id=crypto.randomUUID();
   let stored=false;
   try { await transaction('readwrite',s=>s.put({id,uid,created:Date.now(),edits})); stored=true; }
   catch { /* Browsers may disable IndexedDB. Live saves can still succeed. */ }
+  if(requireBackup && !stored) throw Error('Save stopped. Local recovery storage is unavailable.');
   let result:T;
   try { result=await action(); }
   catch(error){

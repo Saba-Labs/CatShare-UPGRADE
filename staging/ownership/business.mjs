@@ -41,6 +41,11 @@ export async function decide(tx,scope,action,actor,target,expectedId){
     where business_id=$1 and generation=$2 and valid_until>clock_timestamp() for update`,[b.id,b.generation])
   if(['invite','accept','confirm'].includes(action) && (!gate || gate.recipient!==recipient))
     throw Error('Missing verified clearance')
+  if (action==="invite" || action==="confirm") {
+    await tx.query("lock table public.user_subscriptions, public.seller_integrations, public.user_push_tokens in share mode nowait")
+    const {rows:[{holds}]}=await tx.query("select business_private.holds($1,$2,$3) as holds",[b.id,sender,recipient])
+    if(holds.length) throw Error("Transfer blocked. Review billing, integrations, devices and media.")
+  }
   const workspace={id:b.id,owner:sender,version:b.generation,pendingSync:false,billing:false,integrations:false}
   const result=transition({workspace,owner:{id:sender,verified:true},recipient:{id:recipient,verified:true,occupied:false},
     request,history:[]},action,{...actor,nonce:randomUUID()},now)

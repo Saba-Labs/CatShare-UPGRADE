@@ -12,6 +12,9 @@ async function seed(db){
   await db.exec(`
     set catshare.disposable='yes';
     create schema auth;
+    create role anon; create role authenticated;
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.actor',true),'')::uuid $$;
+    alter table products add column updated_at timestamptz;
     create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
     insert into auth.users values ('${a}',now()),('${b}',now());
     alter table products add foreign key(user_id) references auth.users on delete cascade;
@@ -41,6 +44,7 @@ test('migrate, approve, transfer only the owner, retire login, preserve every bu
   t.after(()=>db.close())
   await seed(db)
   await db.exec(await file('business.sql'))
+  await db.exec(await file('workspace.sql'))
   const before=await contents(db)
   const [business]=await mine(db,a),[existing]=await mine(db,b)
   assert.notEqual(business.id,a)
@@ -70,6 +74,13 @@ test('migrate, approve, transfer only the owner, retire login, preserve every bu
   await go('accept',b,id)
   await db.exec('select pg_sleep(0.01)')
   await assert.rejects(go('confirm',b,id))
+  await db.query("insert into user_subscriptions(user_id,product_id) values ($1,'pro')",[b])
+  await assert.rejects(go('confirm',a,id),/Transfer blocked/)
+  await db.query('delete from user_subscriptions where user_id=$1',[b])
+  await db.query('insert into seller_integrations(id,seller_user_id) values(gen_random_uuid(),$1)',[a])
+  await assert.rejects(go('confirm',a,id),/Transfer blocked/)
+  assert.equal((await mine(db,a))[0].id,business.id)
+  await db.query('delete from seller_integrations where seller_user_id=$1',[a])
   assert.equal((await go('confirm',a,id)).status,'confirm')
   await assert.rejects(go('confirm',a,id))
   await assert.rejects(resolve(db,a,business))

@@ -70,7 +70,8 @@ async function uploadBlobWithPresignedUrl(
   apiBase: string,
   productId: string,
   blob: Blob,
-  assetId: string
+  assetId: string,
+  scope?: {id:string;generation:number}
 ): Promise<{ url: string; key: string; imageVersion: number }> {
   let lastError: Error | null = null;
 
@@ -89,6 +90,7 @@ async function uploadBlobWithPresignedUrl(
       const signResponse = await fetch(`${apiBase}/api/get-upload-url`, {
         method: 'POST',
         headers: {
+          ...(scope ? {'x-cs-business':scope.id,'x-cs-generation':String(scope.generation)} : {}),
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
@@ -161,6 +163,7 @@ export async function uploadProductImageToR2(options: {
   dataUrl: string;
   /** Unique per file; omit to generate (recommended). */
   assetId?: string;
+  scope?: {id:string;generation:number};
 }): Promise<{ url: string; key: string; imageVersion?: number }> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) throw new Error('Not authenticated');
@@ -171,7 +174,7 @@ export async function uploadProductImageToR2(options: {
     throw new Error('Cloud sync is disabled (local-only mode).');
   }
 
-  const base = resolveUploadApiBase();
+  const base = options.scope ? window.location.origin : resolveUploadApiBase();
   if (!base) {
     throw new Error(
       'Missing VITE_BACKEND_URL (or VITE_APP_URL). Set it to your deployed API origin (e.g. https://your-app.vercel.app), rebuild, then run npx cap sync for Android.'
@@ -179,21 +182,21 @@ export async function uploadProductImageToR2(options: {
   }
 
   const assetId = (options.assetId && String(options.assetId).trim()) || newUploadAssetId();
-  const flightKey = `${options.productId}:${assetId}`;
+  const flightKey = `${uid}:${options.scope?.id || ""}:${options.scope?.generation || ""}:${options.productId}:${assetId}`;
   const existing = inFlightProductUploads.get(flightKey);
   if (existing) return existing;
 
   const promise = (async () => {
     const blob = await dataUrlToUploadBlob(options.dataUrl);
-    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId);
+    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId, options.scope);
   })();
 
   inFlightProductUploads.set(flightKey, promise);
-  promise.finally(() => {
+  void promise.finally(() => {
     if (inFlightProductUploads.get(flightKey) === promise) {
       inFlightProductUploads.delete(flightKey);
     }
-  });
+  }).catch(() => {});
 
   return promise;
 }
