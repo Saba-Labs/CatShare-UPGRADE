@@ -69,7 +69,7 @@ export async function serve(t:NonNullable<ReturnType<typeof target>>,root:string
     if(xml&&(!publicSite||hosted||host!==domain))return file('',404);
     const needsListing=publicSite&&s.catalogue&&(!s.blush||s.products)&&(xml||path==='collections/all'||path.startsWith('products/'));
     const pages=directory(s,needsListing?await products(s):[]);
-    if(xml)return file(sitemap(base,pages));
+    if(xml)return file(sitemap(base,pages,!!s.blush));
     const upstream=await origin();
     if(!upstream.ok||!upstream.headers.get('content-type')?.includes('text/html'))return upstream;
     const headers=new Headers(upstream.headers);

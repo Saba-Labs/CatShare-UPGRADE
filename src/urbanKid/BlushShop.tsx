@@ -1,3 +1,4 @@
+import { productHandle } from '../utils/websiteStorefront';
 import { CoverContext } from '../hooks/useCategoryCovers';
 import { coverFor } from '../utils/categoryCovers';
 import {sections} from '../variants/showcase';
@@ -210,8 +211,7 @@ export default function BlushShop(p:Props) {
     const action=sold?'sold':cardAction(d);
     const showDetails=()=>{pick(x.id);setPhoto('');enter('detail')};
     const label=action==='bag'?'View bag':action==='options'?'Choose options for '+x.name:'Add '+x.name+' to bag';
-    return <article className="bs-piece" key={x.id}>
-      <button type="button" className="bs-card" onClick={showDetails}>
+    const contents=<>
         <div className="bs-photo" aria-hidden="true"><Picture src={d.src} name={x.name}/></div>
         {(sold||saving)&&<span className={sold?'bs-tag bs-sold':'bs-tag'}>{sold?'Sold out':'Save '+saving}</span>}
         <div className="bs-caption">
@@ -219,7 +219,17 @@ export default function BlushShop(p:Props) {
           {x.subtitle?.trim()&&<span className="bs-subtitle">{x.subtitle}</span>}
           {price(x,d)}
         </div>
-      </button>
+    </>;
+    const handle=productHandle(x);
+    const link=!p.preview && /^[a-z0-9][a-z0-9_-]*$/i.test(handle) && window.location.origin==='https://www.urbankid.in';
+    return <article className="bs-piece" key={x.id}>
+      {link ? <a className="bs-card" href={'/products/'+handle} target="_top"
+        style={{color:'inherit',textDecoration:'none'}}
+        onClick={event=>{
+          if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          showDetails();
+        }}>{contents}</a> : <button type="button" className="bs-card" onClick={showDetails}>{contents}</button>}
       {action!=='sold'&&<button type="button" className="bs-quick" title={label} aria-label={label}
         disabled={busy} onClick={()=>{
           if(action==='options'){showDetails();return}

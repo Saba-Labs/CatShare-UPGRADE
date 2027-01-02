@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
-import {directory,inject,sitemap} from '../edge/search.ts';
+
 registerHooks({resolve(id,ctx,next){
   if(id.startsWith('.')&&!/\.\w+$/.test(id))return next(id+'.ts',ctx);
   return next(id,ctx);
 }});
+const {directory,inject,sitemap}=await import('../edge/search.ts');
 const {serve,target}=await import('../edge/store.ts');
 const {listing}=await import('../edge/listing.ts');
 const shell=readFileSync('index.html','utf8');
@@ -157,4 +158,61 @@ test('Blush search copy covers each brand page and preserves the published route
  delete copy.muslin;
  assert.match(await render('muslin'),/noindex,nofollow/);
  assert.doesNotMatch(await render('sitemap.xml'),/www\.urbankid\.in\/muslin</);
+});
+
+test('each published Blush guide has real answers, reachable links and no unpublished destinations',async()=>{
+ const {blushSeo}=await import('../src/urbanKid/seo.ts');
+ const {readingGuide}=await import('../src/urbanKid/guides.ts');
+ const shop={...s,blush:true,host:'www.urbankid.in',copy:Object.fromEntries(blushSeo)};
+ const pages=directory(shop,[]);
+ const published=[...pages.keys()];
+ const reached=new Set(['']);
+ for(const path of reached){
+   const guide=readingGuide(path,published);
+   assert.ok(guide?.answers.length,path);
+   const html=inject(shell,'https://www.urbankid.in/',path,shop,pages);
+   assert.ok(html.includes('<h2>'+guide.answers[0][0]+'</h2>'),path);
+   assert.doesNotMatch(html,/collections\/all|products\//);
+   for(const related of guide.related){
+     reached.add(related);
+     assert.ok(html.includes('href="https://www.urbankid.in/'+related+'"'));
+   }
+ }
+ assert.deepEqual(reached,new Set(published));
+ pages.delete('business-enquiry');
+ const factory=inject(shell,'https://www.urbankid.in/','babywear-manufacturer-india',shop,pages);
+ assert.doesNotMatch(factory,/business-enquiry/);
+ assert.match(factory,/minimum order quantity/);
+ assert.doesNotMatch(inject(shell,base,'',s,directory(s,[])),/data-blush-pages|urbanKID|minimum order quantity/);
+});
+
+test('Blush uses catalogue variant photos without leaking disabled images or prices',()=>{
+ const shop={...s,blush:true,host:'www.urbankid.in',products:true,copy:{'':['Home','About']}};
+ const image='https://example.org/pink.jpg?v=1&size=500';
+ const variants={groups:[{id:'colour',name:'Colour',options:['Red','Pink']}],disabledIds:['red'],
+   combinations:['Red','Pink'].map(colour=>({id:colour.toLowerCase(),selections:{colour},catalogueDetails:{
+     cat1:{images:[colour==='Pink'?image:'https://example.org/disabled.jpg']},
+     other:{images:['https://example.org/other.jpg']}
+   }}))};
+ const records={products:[{product_id:'p1',name:'Cotton & Rose',variants,price1:100}]};
+ const items=listing(shop,{},{},records,null);
+ assert.equal(items[0]?.image,image);
+ assert.equal(listing(s,{},{},records,null)[0]?.image,undefined);
+ const pages=directory(shop,items);
+ const xml=sitemap('https://www.urbankid.in/',pages,true);
+ assert.ok(xml.includes('<image:loc>https://example.org/pink.jpg?v=1&amp;size=500</image:loc>'));
+ const html=inject(shell,'https://www.urbankid.in/','products/'+items[0].handle,shop,pages);
+ assert.match(html,/alt="Cotton &amp; Rose"/);
+ assert.match(html,/og:image:alt/);
+ assert.match(html,/"manufacturer":/);
+ assert.doesNotMatch(html+xml,/disabled.jpg|other.jpg|"offers"/);
+});
+
+test('products beyond the first group have adjacent crawlable product links',()=>{
+ const shop={...s,blush:true,host:'www.urbankid.in',products:true,copy:{'':['Home','About']}};
+ const items=Array.from({length:100},(_,i)=>({name:'Dress '+i,handle:'dress-'+i}));
+ const pages=directory(shop,items);
+ const html=inject(shell,'https://www.urbankid.in/','products/dress-77',shop,pages);
+ assert.match(html,/href="https:\/\/www.urbankid.in\/products\/dress-78"/);
+ assert.doesNotMatch(html,/href="https:\/\/www.urbankid.in\/products\/dress-0"/);
 });
