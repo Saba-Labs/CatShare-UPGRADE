@@ -1,0 +1,116 @@
+import {PGlite} from '@electric-sql/pglite'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {randomUUID} from 'node:crypto'
+import {decide,mine,resolve,mediaKey,readProduct,editProduct} from './business.mjs'
+import {scopes} from './inventory.mjs'
+const file=name=>readFile(new URL(name,import.meta.url),'utf8')
+const [a,b,c,store]=Array.from({length:4},()=>randomUUID())
+async function seed(db){
+  await db.exec(await file('sample.sql'))
+  await db.exec(`
+    set catshare.disposable='yes';
+    create schema auth;
+    create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+    insert into auth.users values ('${a}',now()),('${b}',now());
+    alter table products add foreign key(user_id) references auth.users on delete cascade;
+    insert into products values(gen_random_uuid(),'${a}','p','c','{"imageUrl":"products/${a}/p/photo.png"}');
+    insert into fields_definition values(gen_random_uuid(),'${b}','{"saved":"retain"}');
+    insert into stores values('${store}','${a}','old-shop');
+    insert into store_homepage_configs values(gen_random_uuid(),'${store}','{"title":"draft"}','{"title":"published"}');
+    insert into orders values(gen_random_uuid(),'${a}','["p"]',100.10,'${store}','old-shop');
+    insert into deleted_products values(gen_random_uuid(),'${a}','archived','{}');
+    create role legacy;
+    grant select on products to legacy;
+    create policy legacy_all on products for select using(true);
+    create function sandbox.fail() returns trigger language plpgsql as $$ begin raise exception 'Side effect'; end $$;
+    create trigger side_effect after update on products for each row execute function sandbox.fail();
+  `)
+}
+async function contents(db){
+  const all={}
+  for(const table of Object.keys(scopes)){
+    if(['public.user_subscriptions','public.user_push_tokens','public.seller_integrations'].includes(table))continue
+    all[table]=(await db.query('select to_jsonb(t)::text v from '+table+' t order by v')).rows
+  }
+  return all
+}
+test('migrate, approve, transfer only the owner, retire login, preserve every business row',async t=>{
+  const db=new PGlite()
+  t.after(()=>db.close())
+  await seed(db)
+  await db.exec(await file('business.sql'))
+  const before=await contents(db)
+  const [business]=await mine(db,a),[existing]=await mine(db,b)
+  assert.notEqual(business.id,a)
+  assert.equal(await mediaKey(db,a,business,'p','photo.png'),'products/'+a+'/p/photo.png')
+  await db.exec("set role legacy")
+  assert.equal((await db.query('select * from products')).rows.length,0)
+  await db.exec('reset role')
+  await assert.rejects(db.query('delete from auth.users where id=$1',[a]),/foreign key/)
+  await assert.rejects(db.query('update products set business_id=$1',[existing.id]),/Cross-business/)
+  await assert.rejects(db.query("update products set data='{}'"),/Side effect/)
+  const go=(action,id,key=null)=>db.transaction(async tx=>{
+    const {rows:[{ms}]}=await tx.query('select floor(extract(epoch from clock_timestamp())*1000)::bigint ms')
+    return decide(tx,business,action,{id,signedInAt:Number(ms)},b,key)
+  })
+  await assert.rejects(go('invite',a),/clearance/)
+  await db.query(`insert into business_private.clearance(business_id,generation,recipient,restore_verified,devices_synced,media_verified,billing_cleared,integrations_cleared,valid_until)
+    values ($1,1,$2,true,true,true,true,true,now()+interval '1 hour')`,[business.id,b])
+  const first=await go('invite',a)
+  await db.query('insert into orders(id,seller_user_id,store_id) values(gen_random_uuid(),$1,$2)',[a,store])
+  await assert.rejects(go('accept',b,first.id),/clearance/)
+  await go('cancel',a,first.id)
+  before['public.orders']=(await contents(db))['public.orders']
+  await db.query(`insert into business_private.clearance(business_id,generation,recipient,restore_verified,devices_synced,media_verified,billing_cleared,integrations_cleared,valid_until)
+    values ($1,1,$2,true,true,true,true,true,now()+interval '1 hour')`,[business.id,b])
+  const {id}=await go('invite',a)
+  await assert.rejects(go('accept',a,id))
+  await go('accept',b,id)
+  await db.exec('select pg_sleep(0.01)')
+  await assert.rejects(go('confirm',b,id))
+  assert.equal((await go('confirm',a,id)).status,'confirm')
+  await assert.rejects(go('confirm',a,id))
+  await assert.rejects(resolve(db,a,business))
+  await assert.rejects(resolve(db,b,business))
+  const owned=await mine(db,b)
+  assert.equal(owned.length,2)
+  assert.deepEqual(owned.find(x=>x.id===existing.id),existing)
+  const current=owned.find(x=>x.id===business.id)
+  assert.equal(current.generation,2)
+  assert.equal(await mediaKey(db,b,current,'p','photo.png'),'products/'+a+'/p/photo.png')
+  const product=JSON.parse(before['public.products'][0].v)
+  await assert.rejects(db.transaction(tx=>readProduct(tx,b,existing,product.id)),/unavailable/)
+  const [empty]=await mine(db,a)
+  assert.notEqual(empty.id,business.id)
+  assert.notEqual((await resolve(db,a,empty)).namespace,a)
+  assert.equal((await db.query('select count(*)::int n from products where business_id=$1',[empty.id])).rows[0].n,0)
+  await assert.rejects(db.query('delete from auth.users where id=$1',[a]),/foreign key/)
+  // Remove only the unused replacement workspace to exercise former-login deletion.
+  await db.query('delete from business_private.businesses where id=$1',[empty.id])
+  await db.query('delete from auth.users where id=$1',[a])
+  assert.deepEqual(await contents(db),before)
+  await db.query('insert into auth.users values ($1,now())',[c])
+  await db.exec('drop trigger side_effect on products')
+  const read=()=>db.transaction(tx=>readProduct(tx,b,current,product.id))
+  const firstRead=await read()
+  const edit=(uid,scope)=>db.transaction(tx=>editProduct(tx,uid,scope,product.id,firstRead.revision,{subtitle:'new'}))
+  await assert.rejects(edit(a,business),/Refresh/)
+  await assert.rejects(edit(b,business),/Refresh/)
+  await edit(b,current)
+  await assert.rejects(edit(b,current),/changed/)
+  assert.deepEqual((await read()).data,{...product.data,subtitle:'new'})
+  const [fresh]=await mine(db,c)
+  assert.notEqual((await resolve(db,c,fresh)).namespace,c)
+})
+test('unmapped records roll back the entire migration',async t=>{
+  const db=new PGlite()
+  t.after(()=>db.close())
+  await seed(db)
+  await db.query('insert into warehouses values(gen_random_uuid(),$1)',[c])
+  await assert.rejects(db.exec(await file('business.sql')),/null/)
+  await db.exec('rollback')
+  assert.equal((await db.query("select to_regnamespace('business_private') as schema")).rows[0].schema,null)
+  assert.equal((await db.query('select * from products')).rows.length,1)
+})

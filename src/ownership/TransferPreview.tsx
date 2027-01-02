@@ -18,7 +18,7 @@ export default function TransferPreview() {
     const now = action === 'expire' ? data.request.expires : Date.now()
     const id = ['accept','decline'].includes(action) ? 'buyer' : 'owner'
     try {
-      update(transition({...data,recipient:{...data.recipient,occupied:busy}}, action,
+      update(transition({...data,workspace:{...data.workspace,pendingSync:busy}}, action,
         {id, signedInAt:now, nonce:crypto.randomUUID()}, now))
       warn('')
     } catch (e) { warn((e as Error).message) }
@@ -30,7 +30,7 @@ export default function TransferPreview() {
     </div>
     <p className="my-3 text-slate-600">Try both roles with sample accounts. Sign-ins are simulated. Nothing is sent or saved.</p>
     <div className="rounded-xl bg-slate-50 p-4">
-      <strong>Aurora Boutique</strong>
+      <strong>Aurora Boutique</strong><p>Business ID · {data.workspace.id}</p>
       <p className="my-1">20 products · 48 orders · 1 warehouse</p>
       <p>Owner · {done ? 'buyer' : 'owner'}@example.com</p>
     </div>
@@ -38,12 +38,12 @@ export default function TransferPreview() {
       <strong>{['1 of 3 · Owner invitation','2 of 3 · Recipient review','3 of 3 · Final owner approval','Practice transfer complete'][step]}</strong>
       <p className="mt-1">{[
         'Invite buyer@example.com to take over this shop. The invitation expires in 24 hours.',
-        'As buyer@example.com, accept this shop or decline the invitation.',
+        'As buyer@example.com, accept this shop as a separate business. Your existing shop and settings stay unchanged.',
         'Give buyer@example.com control of the store, catalogue, stock and orders. The previous owner will lose access. Google logins and payment credentials stay separate.',
-        'The sample shop has a new owner. Your real account is unchanged.'
+        'The buyer now has two separate businesses. The sender has a fresh workspace. Your real account is unchanged.'
       ][step]}</p>
     </div>
-    {!done && <label className="flex gap-2 items-center mb-3"><input type="checkbox" checked={busy} onChange={e=>{setBusy(e.target.checked);warn('')}}/>Simulate a recipient with existing data</label>}
+    {!done && <label className="flex gap-2 items-center mb-3"><input type="checkbox" checked={busy} onChange={e=>{setBusy(e.target.checked);warn('')}}/>Simulate unsynced changes</label>}
     {error && <p role="alert" className="text-red-700 mb-3">{error}</p>}
     <div className="flex gap-3 flex-wrap">
       {done ? <button className="text-blue-700 font-semibold" onClick={()=>{update(sample);setBusy(false)}}>Start again</button> :
