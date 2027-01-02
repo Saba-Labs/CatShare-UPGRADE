@@ -14,3 +14,13 @@ export function builderAccess(pro:boolean,loading:boolean,failed:boolean){
   if(loading)return 'checking';
   return failed?'retry':'locked';
 }
+
+// Only the two reviewed Blush aliases use their own authenticated API.
+const blushPreviews = new Set([
+  'https://cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app',
+  'https://cat-share-upgrade-git-feature-dadbf3-bazelwings-7854s-projects.vercel.app',
+]);
+
+export function planApiBase(origin: string, configured: string): string {
+  return blushPreviews.has(origin) ? origin : configured;
+}

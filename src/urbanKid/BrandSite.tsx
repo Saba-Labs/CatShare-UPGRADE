@@ -1,9 +1,13 @@
+import enquiryStyles from './enquiry.css?inline';
+import { bindEnquiry } from './enquiry';
+import { ReadingGuide } from './ReadingGuide';
 import { createPortal } from 'react-dom';
 import { Hangers } from './Clothesline';
 import { hangerTiles,type categorySection } from './hangers';
 import { bindContent, type Binding, type Edits } from './edits';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { blushSeo } from './seo';
 import { brandPages } from './policy';
 
 export interface SiteProps {
@@ -23,6 +27,7 @@ export interface SiteProps {
 // Keep original typography, document scrolling, media queries and scripts isolated from the app.
 // Only load our own packaged documents. No HTML, scripts or URLs are accepted from seller data.
 export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onPage, localPage, page = '', base = '/', preview = false, showProducts = false }: SiteProps) {
+  const [guideHost,setGuideHost]=useState<HTMLElement>();
   const [rail,setRail]=useState<HTMLElement>();
   const tiles=hangerTiles(showcase,edits||{});
   const [sample, setSample] = useState('');
@@ -42,6 +47,7 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
   const navigate = useNavigate();
   const location = useLocation();
   const prefix = base.replace(/\/$/, '');
+  const shopRoute = /^(products|collections|checkout)(\/|$)/.test(location.pathname.slice(prefix.length).replace(/^\//, ''));
   const anchor = preview ? '' : location.hash;
 
   useEffect(() => {
@@ -92,20 +98,26 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       } else setRail(undefined);
     }
     onBind?.(binding.current);
+    if (current === "business-enquiry") bindEnquiry(doc,preview,enquiryStyles);
     if (!preview) {
       const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
-      if (!marker || marker.dataset.route!==current) {
-        document.title=doc.title;
+      // The shop renders the home frame behind product and checkout overlays.
+      // Keep the metadata for the requested URL while that frame loads.
+      setGuideHost(doc.querySelector<HTMLElement>('footer') || doc.querySelector<HTMLElement>('main') || undefined);
+      if (!shopRoute && (!marker || marker.dataset.route!==current)) {
+        const metadata = marker?.content === 'https://www.urbankid.in/' ? blushSeo.get(current) : undefined;
+        const title = metadata?.[0] ?? doc.title;
+        document.title=title;
         if (marker) {
           const canonical=marker.content+current;
-          const description=doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
+          const description=metadata?.[1] || doc.querySelector<HTMLMetaElement>('meta[name="description"]')?.content || '';
           document.querySelector('link[rel="canonical"]')?.setAttribute('href',canonical);
           for (const field of ['description','og:description','twitter:description','og:title','twitter:title','og:url','og:type']) {
-            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?doc.title:description;
+            const content=field==='og:url'?canonical:field==='og:type'?(current.startsWith('parent-guides/')?'article':'website'):field.endsWith('title')?title:description;
             document.querySelector('meta[name="'+field+'"],meta[property="'+field+'"]')?.setAttribute('content',content);
           }
           const json=document.getElementById('storefront-jsonld');
-          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:doc.title,url:canonical,description});
+          if(json) json.textContent=JSON.stringify({'@context':'https://schema.org','@type':current.startsWith('parent-guides/')?'Article':'WebPage',name:title,url:canonical,description});
           marker.dataset.route=current;
         }
       }
@@ -165,6 +177,7 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       if(preview)(onPage||setSample)('business-enquiry');
       else navigate(prefix+'/business-enquiry/');
     }}/>,rail)}
+    {!preview && !shopRoute && guideHost && <ReadingGuide key={current} path={current} host={guideHost}/>}
     <iframe ref={frame} title="urbanKID" srcDoc={storeId ? html.replace("img-src data: 'self'", "img-src data: blob: https: 'self'") : html} onLoad={ready}
     style={{ border: 0, display: 'block', background: '#fffaf8', width: '100%', height: '100%',
       ...(preview ? {} : { position: 'fixed', inset: 0, zIndex: 10 }) }} /></>;

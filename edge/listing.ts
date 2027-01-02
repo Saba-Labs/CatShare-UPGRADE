@@ -1,3 +1,4 @@
+import {blushGallery} from '../src/urbanKid/gallery';
 import {buildStock,listProducts} from '../src/utils/storefrontListing';
 import {buildInventoryAvailabilityMap} from '../src/utils/inventoryAvailability';
 import {normalizeBehaviorSettings} from '../src/types/storeBehaviorSettings';
@@ -27,10 +28,11 @@ export function listing(s:Profile, profile:any, behavior:any, records:any, inven
   })));
   const stock=buildStock(rows,id,cat,map,inventory?.inventoryId??inventory?.inventory_id??null);
   return listProducts(rows,id,prefs,stock).map(p=>{
-    const variant=getProductVariantGroups(p).length>0;
+    const groups=getProductVariantGroups(p);
+    const variant=groups.length>0;
     const price=prefs.showPrice&&!variant&&cat?getStorefrontPriceAndUnit(getCatalogueData(p,id),cat,p):null;
     return {handle:productHandle(p),name:p.name,description:String(p.description||p.subtitle||''),
-      image:variant?undefined:getWebsiteProductImageUrl(p),price:price&&!price.hasSlabs&&price.price>0?price.price:undefined,
+      image:variant?(s.blush?blushGallery(p,groups,{},false,undefined,id)[0]:undefined):getWebsiteProductImageUrl(p),price:price&&!price.hasSlabs&&price.price>0?price.price:undefined,
       available:prefs.showAvailability?stock.get(p.id)?.available():undefined};
   });
 }

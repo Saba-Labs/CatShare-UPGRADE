@@ -1,4 +1,4 @@
-import {planSession} from '../utils/planSession';
+import {planSession, planApiBase} from '../utils/planSession';
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import { TRIAL_DAYS_UI_FALLBACK } from '../config/freeTierLimits';
@@ -80,11 +80,7 @@ function parseSubscriptionResponse(json: unknown): CachedEntitlement | null {
 }
 
 async function fetchSubscriptionFromServer(accessToken: string): Promise<CachedEntitlement | null> {
-  // Keep the Blush preview's authenticated request on its own Vercel deployment.
-  // Production, native apps and all other deployments keep their configured API.
-  const baseUrl = window.location.origin === 'https://cat-share-upgrade-git-feature-cf53df-bazelwings-7854s-projects.vercel.app'
-    ? window.location.origin
-    : resolveApiBaseUrl();
+  const baseUrl = planApiBase(window.location.origin, resolveApiBaseUrl());
   if (!baseUrl) return null;
 
   const controller = new AbortController();
