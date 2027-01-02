@@ -28,6 +28,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
   }
+  if (req.headers['x-cs-business'] !== undefined || req.headers['x-cs-generation'] !== undefined)
+    return res.status(403).json({error:'Scoped deletions require a verified cleanup job'});
   const binding=await loginBusiness(req.headers.authorization,authResult.userId);
   if(!binding)return res.status(503).json({error:'Business unavailable. Retry before deleting.'});
   const userId=binding.namespace;

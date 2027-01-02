@@ -43,6 +43,15 @@ end $$;
 revoke all on function public.cs_device_open(uuid,integer) from public,anon;
 grant execute on function public.cs_device_open(uuid,integer) to authenticated;
 
+-- Keep the review lock in force until outstanding signed PUTs have expired.
+-- Use the same row lock and expiry as offline devices. No separate client grant.
+create or replace function public.cs_media_namespace(bid uuid,epoch integer)
+returns uuid language sql security definer set search_path='' as $$
+ select public.cs_device_open(bid,epoch)
+$$;
+revoke all on function public.cs_media_namespace(uuid,integer) from public,anon;
+grant execute on function public.cs_media_namespace(uuid,integer) to authenticated;
+
 create function business_private.require_idle() returns trigger language plpgsql security definer set search_path='' as $$
 declare until_time timestamptz;
 begin

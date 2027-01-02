@@ -1,4 +1,4 @@
-import {identity as businessIdentity} from '../ownership/identity.mjs'
+import {checkedBusiness,identity as businessIdentity} from '../ownership/identity.mjs'
 import {businessStage} from '../ownership/sellerScope.mjs'
 import { protectedSave } from './recovery';
 import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
@@ -976,13 +976,19 @@ export async function processR2CleanupQueue(userId: string): Promise<void> {
 
     console.log(`🧹 Processing ${pending.length} R2 cleanup queue items`);
 
+    // Skip offline/stale sessions before sending a queued deletion.
+    const verified=await client.rpc('cs_my_business_v1');
+    if(verified.error)return;
+    checkedBusiness(userId,verified.data);
     for (const item of pending) {
       const result = await deleteImageFromR2(item.image_url);
       if (result.success) {
         await client
           .from('r2_cleanup_queue')
           .delete()
-          .eq('id', item.id);
+          .eq('id', item.id)
+          .eq('user_id', userId)
+          .eq('image_url', item.image_url);
         console.log(`✅ Cleaned up R2 image: ${item.image_url}`);
       } else {
         console.warn(`⚠️ R2 cleanup retry failed for ${item.image_url}: ${result.error}`);
@@ -1022,12 +1028,14 @@ export async function deleteUserAccount(userId: string): Promise<SyncResult> {
       .select('product_id, data')
       .eq('user_id', userId);
 
-    if (activeError && activeError.code !== 'PGRST116') {
-      console.warn('⚠️ Error fetching active products:', activeError);
+    if (activeError || deletedError) {
+      return {success:false,error:'Could not verify product images. Account deletion stopped.'};
     }
-    if (deletedError && deletedError.code !== 'PGRST116') {
-      console.warn('⚠️ Error fetching deleted products:', deletedError);
-    }
+    // Recheck against the signed session after reading the inventory. The
+    // offline folder fallback is never evidence of ownership.
+    const verified=await client.rpc('cs_my_business_v1');
+    if(verified.error)return {success:false,error:'Unable to verify ownership. Sign in again.'};
+    checkedBusiness(userId,verified.data);
 
     const allProducts = [...(activeProducts || []), ...(deletedProducts || [])];
     const imageRows = allProducts.filter((r: any) => getAllProductImageUrlsForDeletion(r.data).length > 0);
@@ -1068,6 +1076,7 @@ export async function deleteUserAccount(userId: string): Promise<SyncResult> {
       return { success: false, error: error.message };
     }
 
+    if(data?.success!==true)return {success:false,error:'Deletion was not confirmed.'};
     console.log(`✅ Account deletion complete for user ${userId}`, data);
     return { success: true, data };
   } catch (err) {

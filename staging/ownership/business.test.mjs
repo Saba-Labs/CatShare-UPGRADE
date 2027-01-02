@@ -126,7 +126,99 @@ test('unmapped records roll back the entire migration',async t=>{
   await seed(db)
   await db.query('insert into warehouses values(gen_random_uuid(),$1)',[c])
   await assert.rejects(db.exec(await file('business.sql')),/null/)
-  await db.exec('rollback')
+  await db.exec('rollback;reset role')
   assert.equal((await db.query("select to_regnamespace('business_private') as schema")).rows[0].schema,null)
   assert.equal((await db.query('select * from products')).rows.length,1)
+})
+
+test('all 13 seller cascades leave the login while notifications remain personal',async t=>{
+ const db=new PGlite()
+ t.after(()=>db.close())
+ await seed(db)
+ const tables=['products','catalogues_definition','categories','deleted_products','fields_definition',
+   'product_history','user_settings','category_covers','variant_libraries','orders','share_links',
+   'user_subscriptions','r2_cleanup_queue']
+ for(const table of [...tables,'user_push_tokens']){
+   const key=scopes['public.'+table]
+   if(table!=='products')await db.exec('alter table public.'+table+' add foreign key('+key+') references auth.users on delete cascade')
+   await db.query('insert into public.'+table+'('+key+') values($1)',[a])
+ }
+ await db.exec(await file('business.sql'))
+ const remaining=await db.query("select conrelid::regclass::text tbl from pg_constraint where confrelid='auth.users'::regclass and confdeltype='c'")
+ assert.deepEqual(remaining.rows,[{tbl:'user_push_tokens'}])
+ const snapshot=async()=>Promise.all(tables.map(async table=>(await db.query('select to_jsonb(t) as data from public.'+table+' t order by 1')).rows))
+ const before=await snapshot()
+ await db.query('update business_private.businesses set owner_uid=$1,generation=generation+1 where owner_uid=$2',[b,a])
+ await db.query('delete from auth.users where id=$1',[a])
+ assert.deepEqual(await snapshot(),before)
+ assert.equal((await db.query('select * from user_push_tokens')).rows.length,0)
+ await assert.rejects(db.query('delete from auth.users where id=$1',[b]),/foreign key/)
+})
+test('only individually reviewed orphan rows stay frozen, private and unassigned',async t=>{
+ const db=new PGlite()
+ t.after(()=>db.close())
+ await seed(db)
+ const missing=randomUUID()
+ await db.exec(`
+  insert into stores values('${c}','${c}','orphan');
+  insert into warehouses values('${c}','${c}');
+  insert into inventories values('${c}','${c}','${c}');
+  insert into store_homepage_configs values(gen_random_uuid(),'${missing}','{}','{}'),(gen_random_uuid(),'${c}','{}','{}');
+  ${await file('isolation.sql')}
+ `)
+ const areas=['stores','store_homepage_configs','warehouses','inventories']
+ for(const area of areas){
+   await db.exec(`insert into cs_identity.held_rows select 'public.${area}',id::text,
+      sha256(convert_to(to_jsonb(t)::text,'UTF8')) from public.${area} t
+      where id::text in(select id::text from cs_identity.${area} where business_id is null)`)
+ }
+ const install=async()=>db.exec(await file('business.sql'))
+ await db.exec("update stores set store_slug='changed' where store_slug='orphan'")
+ await assert.rejects(install(),/Held record mismatch/)
+ await db.exec("rollback;update stores set store_slug='orphan' where store_slug='changed'")
+ await install()
+ for(const area of areas){
+   const rows=await db.query('select * from public.'+area+' where business_id is null')
+   assert.equal(rows.rows.length,area==='store_homepage_configs'?2:1)
+   await assert.rejects(db.exec('delete from public.'+area+' where business_id is null'),/Held record/)
+ }
+ await assert.rejects(db.query('update stores set seller_user_id=$1 where business_id is null',[a]),/Held record/)
+ await assert.rejects(db.query("insert into stores(id,seller_user_id) values($1,$2)",[missing,b]),/reserved/)
+ await assert.rejects(db.query('insert into store_homepage_configs(store_id) values($1)',[c]),/Cross-business/)
+ await db.exec('set role authenticated')
+ await assert.rejects(db.query('select * from cs_identity.held_rows'),/permission/)
+})
+
+test('legacy deletion requires a fresh matching identity and is retired at cutover',async t=>{
+ const db=new PGlite()
+ t.after(()=>db.close())
+ await seed(db)
+ await db.exec(`
+   create function public.delete_user_account(user_id uuid) returns json language plpgsql
+   security definer set search_path=public as $$
+   begin
+     delete from auth.users where id=user_id;
+     return json_build_object('success',true);
+   end $$;
+   begin;
+   ${await file('../../supabase/migrations/20270102183126_guard_legacy_account_deletion.sql')}
+   commit;
+   set role anon;
+ `)
+ const remove=uid=>db.query('select public.delete_user_account($1) result',[uid])
+ await assert.rejects(remove(a),/permission/)
+ await db.exec('set role authenticated')
+ await assert.rejects(remove(a),/Sign in/)
+ await db.exec("set test.actor='"+a+"'")
+ await assert.rejects(remove(b),/Sign in/)
+ await assert.rejects(remove(null),/Sign in/)
+ await assert.rejects(db.query('select cs_identity.delete_user_account($1)',[a]),/permission/)
+ await db.exec('begin')
+ assert.equal((await remove(a)).rows[0].result.success,true)
+ await db.exec('rollback;reset role')
+ await db.exec(await file('business.sql'))
+ await db.exec('set role authenticated')
+ await assert.rejects(remove(a),/permission/)
+ await db.exec('reset role')
+ assert.equal((await db.query('select count(*)::int n from auth.users')).rows[0].n,2)
 })

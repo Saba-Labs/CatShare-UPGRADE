@@ -65,11 +65,13 @@ test('regular seller paths address only the selected business after transfer',as
  await sign(a)
  assert.equal(await originals(),1)
  await assert.rejects(step('invite'),/Review backup/)
- await db.query('select cs_device_open($1,1)',[id])
+ const upload=async epoch=>(await db.query('select cs_media_namespace($1,$2) ns',[id,epoch])).rows[0].ns
+ assert.equal(await upload(1),a)
  await assert.rejects(clear(),/active devices/)
  await db.exec(`reset role;update business_private.businesses set device_until=now()-interval '1 second' where id='${id}'`)
  await clear()
  await assert.rejects(db.query('select cs_device_open($1,1)',[id]),/under review/)
+ await assert.rejects(upload(1),/under review/)
  await step('invite')
  let rid=(await list())[0].request_id
  await assert.rejects(step('accept',rid),/Wrong account/)
@@ -116,6 +118,7 @@ test('regular seller paths address only the selected business after transfer',as
  await sign(a)
  await step('confirm',rid)
  const plan=async (bid,epoch)=>(await db.query('select cs_business_plan($1,$2) p',[bid,epoch])).rows[0].p
+ await assert.rejects(upload(2),/Refresh/)
  await assert.rejects(plan(id,1),/Refresh/)
  await assert.rejects(plan(id,2),/Refresh/)
  const service=async epoch=>(await db.query('select cs_service_scope($1,$2) uid',[id,epoch])).rows[0].uid
@@ -143,6 +146,7 @@ test('regular seller paths address only the selected business after transfer',as
  assert.equal(paid.status,'active')
  assert.equal('purchase_token' in paid,false)
  await assert.rejects(db.query('select * from user_subscriptions'),/permission/)
+ assert.equal(await upload(2),a)
  assert.equal(await service(2),a)
  await assert.rejects(service(1),/Refresh/)
  assert.equal(await blush(2),true)
