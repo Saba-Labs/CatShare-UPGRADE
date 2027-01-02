@@ -105,4 +105,13 @@ function DesignPreview() {
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<MemoryRouter><DesignPreview /></MemoryRouter>);
+// Show only the new form, with no private archive, session or delivery capability.
+if (new URLSearchParams(location.search).has('enquiry')) {
+  const main = document.createElement('main');
+  document.getElementById('root')!.append(main);
+  document.title = 'urbanKID · Business enquiry preview';
+  void Promise.all([import('./enquiry'),import('./enquiry.css?inline')]).then(([form,styles]) =>
+    form.bindEnquiry(document,true,styles.default));
+} else {
+  createRoot(document.getElementById('root')!).render(<MemoryRouter><DesignPreview /></MemoryRouter>);
+}

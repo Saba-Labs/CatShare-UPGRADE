@@ -1,3 +1,4 @@
+import enquiryStyles from './enquiry.css?inline';
 import { bindEnquiry } from './enquiry';
 import { ReadingGuide } from './ReadingGuide';
 import { createPortal } from 'react-dom';
@@ -97,7 +98,7 @@ export default function BrandSite({ showcase,onShop, storeId, edits, onBind, onP
       } else setRail(undefined);
     }
     onBind?.(binding.current);
-    if (current === "business-enquiry") bindEnquiry(doc,preview);
+    if (current === "business-enquiry") bindEnquiry(doc,preview,enquiryStyles);
     if (!preview) {
       const marker=document.querySelector<HTMLMetaElement>('meta[name="store-base"]');
       // The shop renders the home frame behind product and checkout overlays.
