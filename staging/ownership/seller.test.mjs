@@ -109,11 +109,14 @@ test('regular seller paths address only the selected business after transfer',as
  await db.exec('reset role;alter table business_private.events drop constraint force_abort')
  const checkServices=async uid=>{
    assert.equal((await db.query('select user_id from user_subscriptions')).rows[0].user_id,uid)
-   assert.deepEqual((await db.query('select seller_user_id from seller_integrations')).rows.map(x=>x.seller_user_id),[uid,uid])
+   assert.deepEqual((await db.query('select seller_user_id from seller_integrations')).rows.map(x=>x.seller_user_id),[a,a])
  }
  await checkServices(a)
  await sign(a)
  await step('confirm',rid)
+ const service=async epoch=>(await db.query('select cs_service_scope($1,$2) uid',[id,epoch])).rows[0].uid
+ await assert.rejects(service(1),/Refresh/)
+ await assert.rejects(service(2),/Refresh/)
  assert.equal(await blush(2),false)
  await db.exec('reset role')
  await checkServices(b)
@@ -128,6 +131,8 @@ test('regular seller paths address only the selected business after transfer',as
  await assert.rejects(snap,/Refresh/)
  await assert.rejects(commit([{id:k,active:revisions[k],data:{id:'hat'}}]),/Refresh/)
  await login(b,2)
+ assert.equal(await service(2),a)
+ await assert.rejects(service(1),/Refresh/)
  assert.equal(await blush(2),true)
  assert.equal(await originals(),0)
  const snapshot=await snap()

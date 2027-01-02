@@ -1,3 +1,4 @@
+import {reviewDownload} from "../lib/reviewDownload.js";
 import { mediaOwner } from '../lib/businessMedia.mjs';
 import { randomUUID } from 'node:crypto';
 // api/get-upload-url.ts
@@ -37,6 +38,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authResult = await getSupabaseUserFromRequest(req.headers.authorization);
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
+  }
+  if (req.body?.reviewMedia) {
+    return reviewDownload(req,res,r2,authResult.userId);
   }
   const owner = await mediaOwner(req.headers, authResult.userId);
   if (!owner) return res.status(403).json({ error: 'Refresh business access' });

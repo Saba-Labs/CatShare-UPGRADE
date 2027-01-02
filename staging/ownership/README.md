@@ -2,9 +2,9 @@
 
 The separate /ownership.html page is practice only. Normal preview builds use Settings → Account → Transfer ownership for a private review between two enrolled logins. The sample outcome never authorizes a live move.
 
-Run node review.mjs to emit the independent review migration. Only a database administrator can enroll the verified pair. The review captures same-database snapshots and excludes push tokens, integration metadata, provider account IDs and purchase tokens. It does not copy media files. Each participant sees their own counts, the other email and shared review status for seven days. Expiry closes access. Administrators must remove expired copies and pilot rows after the recovery window. No review action alters business records or authorizes a handover.
+Run node review.mjs to emit the independent review migration. Only a database administrator can enroll the verified pair. The review captures same-database snapshots and excludes push tokens, integration metadata, provider account IDs and purchase tokens. It does not copy media files. Each participant sees their own counts, the other email and shared review status for seven days. Expiry closes access. Administrators must remove expired checkpoints, copies and pilot rows after the recovery window. No review action alters business records or authorizes a handover.
 
-All business cutover files below remain disposable-only. In the isolated transfer RPC an administrator can bind clearance.approved_services to the exact business_private.services result after separately verifying provider authorization, routing, subscription eligibility, restore and theme access. Recipient services block the operation. The transaction updates CatShare subscription and integration associations and resolves private theme access by business and generation. It cannot change external merchant ownership or Google Play billing. Legacy clients must stay excluded until those paths use business-aware authorization.
+All business cutover files below remain disposable-only. In the isolated transfer RPC an administrator can bind clearance.approved_services to the exact business_private.services result after separately verifying provider authorization, routing, subscription eligibility, restore and theme access. Recipient services block the operation. The transaction updates the CatShare subscription association and resolves integration and private theme access by business and generation. It cannot change external merchant ownership or Google Play billing. Legacy clients must stay excluded until those paths use business-aware authorization.
 
 Run npm install and npm test in this directory. PGlite runs a new in-memory database. The reference adapter only models one pair and a stable business ID. Duplicate calls are serialized in this test environment. Exercise real concurrent PostgreSQL sessions separately before release.
 
@@ -44,7 +44,7 @@ The account panel requires a Vercel preview build with VITE_CS_BUSINESS_STAGE=1.
 
 The panel pages through products, Shelf, categories, catalogue definitions, orders, storefronts, page presence and stock. Scoped subtitle and gallery edits require an IndexedDB recovery write, server revision and matching business generation. Reopen or refresh to read remote edits. Browser tabs also invalidate one another. Conflicts keep the local draft for comparison without replay. A presigned PUT can remain valid for 30 seconds. It targets a fresh key and attaching it to a product requires a separate ownership check. A failed attachment can leave an unreferenced test object.
 
-Subscription and provider records remain login-bound. Both parties are checked at invitation and confirmation, including changes made after acceptance. The checks block transfers and never return credentials. They do not migrate paid plans or reconnect providers. Existing seller screens, automatic offline queues, live payments, public checkout and cleanup workers remain on legacy paths. The migration still blocks legacy table access. Do not deploy it to a live project.
+In the original workspace-only test, subscriptions and providers are blocked by default. Both parties are checked at invitation and confirmation, including changes made after acceptance. The checks block transfers and never return credentials. They do not migrate paid plans or reconnect providers. Existing seller screens, automatic offline queues, live payments, public checkout and cleanup workers remain on legacy paths. The migration still blocks legacy table access. Do not deploy it to a live project.
 
 ## Regular seller screens in isolated builds
 
@@ -56,7 +56,7 @@ Only test with disposable data. Existing legacy functions, storage listeners, na
 
 ## Test transfers with verified sessions
 
-On a disposable database only, install transfer.sql after workspace.sql and the generated seller SQL. The account panel in the isolated build uses Check transfers. Ordinary previews retain the fictional rehearsal. No production migration or browser-issued clearance is supplied.
+On a disposable database only, install transfer.sql after workspace.sql and the generated seller SQL. The account panel in the isolated build uses Check transfers. Ordinary previews use the separate read-only readiness checks. No production migration or browser-issued clearance is supplied.
 
 1. Use separate verified test logins and an isolated backup. Before review, close the seller workspace on every device and reconcile unconfirmed drafts, including local-only images. Stop all writers and verify restoration and object coverage. Leaving a browser open can renew its permit. A timeout alone does not prove that edits have synced.
 2. Only the trusted test administrator may record clearance for the exact business, generation and intended recipient after the independent checks. The database blocks review during an active device permit and blocks new permits during review. Wait up to six minutes after the last device check. New data changes invalidate clearance. Never force approval or edit owner IDs directly.
@@ -68,3 +68,12 @@ On a disposable database only, install transfer.sql after workspace.sql and the 
 The isolated seller build wraps Capacitor filesystem operations in a business, generation and actor directory. Startup requires a server check. Sharing from an already open session works offline for up to five minutes since the last successful permit request. Reconnect, focus, page restoration and same-origin transfer notifications recheck access. Scope checks protect app operations and cannot recall previously exported files.
 
 For a native test upgrade, a trusted administrator can populate business_private.originals with the business ID, product ID, current product xmin revision and lowercase SHA-256 of an independently verified source file. Only a first-generation original owner may copy matching canonical Products photos. Existing files are preserved. Unverified or noncanonical originals, Shelf and variants require separate reconciliation. Price renders are rebuilt from current data. No manifest is inferred from the old folder alone. Native bridge and share-sheet tests on physical devices, full hosted integration, older clients, public and background workers, rate limiting and production migration remain release gates.
+
+
+## Reviewed pair media export
+
+Apply readiness.sql then checkpoint.sql after the separate review migration. A trusted administrator can call cs_review_private.checkpoint for an already reviewed pair to capture later edits without replacing the original. No checkpoint authorizes a transfer. Account checks compare against the latest saved copy. A browser recovery count covers that browser and origin only.
+
+On the ordinary preview, the sender can download a media ZIP and verify the saved copy against a fresh R2 listing and byte comparison. Both products/UID/ and UID/ are required inventory scopes. Account changes, incomplete pages, unsupported objects, files over 32 MiB and inventories over 180 MiB or 1500 files block the export. These checks are specific to the enrolled R2 public origin. The browser result is informational and never creates server clearance.
+
+The disposable seller RPC keeps provider references at the stable order namespace. Production service handlers still require business-aware authorization and live provider validation. Never enable the isolated SQL bundle on the shared database.

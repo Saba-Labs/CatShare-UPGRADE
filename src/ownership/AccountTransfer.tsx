@@ -1,3 +1,4 @@
+import TransferChecks from "./TransferChecks"
 import React,{useEffect,useState} from 'react'
 import {FiRepeat} from 'react-icons/fi'
 import {supabase} from '../supabaseClient'
@@ -18,6 +19,7 @@ export default function AccountTransfer({uid}:{uid:string}){
  const [busy,wait]=useState(false),[msg,say]=useState('')
  async function refresh(action?:'request'|'review'|'withdraw'){
    if(busy)return
+   set(null)
    wait(true);say('')
    try{
      if((await supabase.auth.getSession()).data.session?.user.id!==uid)throw Error()
@@ -53,6 +55,7 @@ export default function AccountTransfer({uid}:{uid:string}){
       <p className="mt-2">{[...row.connections,row.subscription&&'Active plan',row.theme&&'Private Blush',row.storeOpen&&'Live store'].filter(Boolean).join(' · ')}</p>
      </details>
      <p><strong>Proposed scope</strong><br/>Business records, images, store, Razorpay, Shiprocket, CatShare plan and private Blush access. The recipient’s existing settings stay separate.</p>
+     {row.phase==="reviewed"&&<TransferChecks uid={uid} pair={row.id} revision={row.revision} sender={sender}/>}
      <p>Live transfer is locked pending restore, media, device sync and service checks. Reviewing this scope grants no access and moves no data.</p>
      <p role="status" className="font-semibold">{row.phase==='reviewed'?'Scope reviewed by both parties. Fresh approvals will be required for a live move.':
        row.phase==='requested'?'Waiting for recipient review.':row.phase==='withdrawn'?'Review withdrawn.':'Ready for sender review.'}</p>

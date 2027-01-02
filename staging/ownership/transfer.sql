@@ -126,9 +126,10 @@ begin
  elsif step='confirm' and info ? 'accepted' and extract(epoch from signed_at)*1000 > (info->>'accepted')::bigint then
    -- Same transaction as the ownership switch. Never merge recipient services.
    update public.user_subscriptions set user_id=target where user_id=sender;
-   update public.seller_integrations set seller_user_id=target::text where seller_user_id=sender::text;
+   -- Provider keys stay bound to the order namespace. The new owner gets
+   -- business-scoped control without changing historical checkout lookups.
    if exists(select 1 from public.user_subscriptions where user_id=sender)
-     or exists(select 1 from public.seller_integrations where seller_user_id=sender::text)
+
      then raise exception 'Service reassignment incomplete'; end if;
    update business_private.businesses set owner_uid=target,generation=generation+1
      where id=bid and generation=epoch and owner_uid=sender;

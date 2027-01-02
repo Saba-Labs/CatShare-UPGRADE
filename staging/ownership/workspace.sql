@@ -36,10 +36,19 @@ create function business_private.services(bid uuid,source_uid uuid,dest_uid uuid
 returns jsonb language sql stable security invoker set search_path='' as $$
  select jsonb_build_object('business',bid,'from',source_uid,'to',dest_uid,
  'plans',(select jsonb_agg(xmin::text order by xmin::text) from public.user_subscriptions where user_id=source_uid),
- 'connections',(select jsonb_object_agg(id::text,xmin::text) from public.seller_integrations where seller_user_id=source_uid::text),
+ 'connections',(select jsonb_object_agg(id::text,xmin::text) from public.seller_integrations where seller_user_id=(select namespace::text from business_private.businesses where id=bid and owner_uid=source_uid)),
  'themes',(select jsonb_object_agg(store_id::text,xmin::text) from catshare_blush.assignments where business_id=bid))
 $$;
 revoke all on function business_private.services(uuid,uuid,uuid) from public,anon,authenticated;
+
+-- Orders, settlement records and integrations must share one stable namespace.
+-- Only an authenticated current owner may resolve the service scope.
+create function public.cs_service_scope(bid uuid,epoch integer)
+returns uuid language sql security definer set search_path='' as $$
+ select business_private.lock_scope(bid,epoch)
+$$;
+revoke all on function public.cs_service_scope(uuid,integer) from public,anon;
+grant execute on function public.cs_service_scope(uuid,integer) to authenticated;
 
 -- Scope Blush to the assigned store and the current business owner, never the old login.
 create function public.cs_owns_blush(bid uuid,epoch integer,store uuid)
@@ -66,8 +75,9 @@ returns text[] language sql security definer set search_path='' as $$
  select array_remove(array[
    case when exists(select 1 from public.user_subscriptions where user_id=recipient or (user_id=sender and not verified.ok))
      then 'Review subscriptions' end,
-   case when exists(select 1 from public.seller_integrations where seller_user_id=recipient::text or (seller_user_id=sender::text and not verified.ok))
-     then 'Disconnect seller integrations' end,
+   case when exists(select 1 from public.seller_integrations i join business_private.businesses s on s.namespace::text=i.seller_user_id
+     where s.owner_uid=recipient or (s.id=bid and not verified.ok))
+     then 'Review seller integrations' end,
    case when exists(select 1 from public.user_push_tokens where user_id=sender)
      then 'Revoke seller notifications' end,
    case when exists(select 1 from public.r2_cleanup_queue where business_id=bid)

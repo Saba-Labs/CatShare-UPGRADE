@@ -36,7 +36,7 @@ test('staging RPCs enforce roles, ownership changes, lost-update checks and bill
  for(const name of ['stores','orders','catalogues','products']) assert.equal((await rows(name)).length,1)
  await assert.rejects(rows('seller_integrations'),/Unsupported/)
  const check=async()=> (await db.query('select cs_business_checks($1,1) c',[id])).rows[0].c
- assert.deepEqual(await check(),['Review subscriptions','Disconnect seller integrations'])
+ assert.deepEqual(await check(),['Review subscriptions','Review seller integrations'])
  const [first]=await rows('products')
  const edit=()=>db.query('select cs_business_subtitle($1,1,$2,$3,$4)',[id,pid,first.revision,'Cotton'])
  await edit();await assert.rejects(edit(),/changed/)
