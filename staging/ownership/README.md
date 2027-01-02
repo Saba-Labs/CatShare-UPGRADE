@@ -1,3 +1,9 @@
+## Production compatibility
+
+The three Phase 2 migrations in supabase/migrations are separate from the isolated transfer SQL. Apply them in timestamp order after the Phase 1 registry and account guard. The bridge validates the 13 existing keys and reuses the registry namespace. Removing a login alone leaves the business intact. Explicit self-deletion remains limited to a verified first-generation owner of their original namespace. The access migration adds restrictive seller policies without granting any new direct access. Public storefront reads and customer order intake retain their existing rules. The checkout lookup requires the service role. Historical unassigned keys are reserved against accidental reuse without granting access.
+
+Rollback the application independently if necessary. The previous client can still use its original UID and image folders. Never restore login cascades after a login has been retired. Keep reassignment locked until the isolated test covers old clients, device sync, backups, checkout, webhooks and provider authorization. A compatibility deployment does not authorize a transfer.
+
 ## Phase 2 rehearsal
 
 Start with a disposable restore containing the Phase 1 registry and guarded legacy account deletion. The cutover revokes legacy deletion and keeps login-bound notification tokens separate from the 13 business foreign keys. Run business.sql, workspace.sql, the generated seller SQL and transfer.sql in that order. The rehearsal upgrades the original registry in place and retires the single-login lookup. An unmatched account or record stops the transaction. Roll back and reconcile the original ownership before retrying. Never assign an unknown row to the currently signed-in user.

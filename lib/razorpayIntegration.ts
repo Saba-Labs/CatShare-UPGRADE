@@ -1,3 +1,4 @@
+import { verifyOrderBusiness } from './orderBusiness.mjs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decryptSecret, encryptSecret } from './integrationSecrets.js';
 import { getIntegration, upsertIntegration } from './integrationsServer.js';
@@ -161,6 +162,7 @@ export async function beginRazorpayCheckoutForOrder(
     throw new Error('This order is not a prepaid checkout');
   }
 
+  await verifyOrderBusiness(supabase, orderRow.id, orderRow.seller_user_id);
   const integrationRow = await getIntegration(supabase, orderRow.seller_user_id, 'razorpay');
   if (!integrationRow || integrationRow.status !== 'connected') {
     throw new Error('Seller has not connected Razorpay');
@@ -233,6 +235,7 @@ export async function confirmRazorpayCheckoutForOrder(
   if (!order) throw new Error('Order not found');
 
   const orderRow = order as StoreOrderRow;
+  await verifyOrderBusiness(supabase, orderRow.id, orderRow.seller_user_id);
   const integrationRow = await getIntegration(supabase, orderRow.seller_user_id, 'razorpay');
   if (!integrationRow || integrationRow.status !== 'connected') {
     throw new Error('Seller has not connected Razorpay');

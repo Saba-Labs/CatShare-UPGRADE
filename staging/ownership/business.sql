@@ -38,6 +38,10 @@ alter table business_private.businesses
  alter column owner_uid set not null,
  add foreign key(owner_uid) references auth.users(id) on delete restrict,
  add check(generation>0), add unique(id,namespace);
+-- Preserve the locked private lookup used by the checkout service.
+create view cs_identity.businesses with (security_invoker=true) as
+ select id as business_id,namespace,owner_uid,generation,created_at from business_private.businesses;
+revoke all on cs_identity.businesses from public,authenticated,anon,service_role;
 create index businesses_by_owner on business_private.businesses(owner_uid);
 create table business_private.events(
   request_id uuid primary key, business_id uuid not null references business_private.businesses,
@@ -139,6 +143,11 @@ begin
       execute format('alter table %s drop constraint %I, add foreign key (%I) references business_private.businesses(namespace) on delete restrict',rel,fk.conname,item.col);
     end loop;
     execute format('create trigger bind_business before insert or update or delete on %s for each row execute function business_private.bind_business(%L)',rel,item.col);
+    -- Replace compatibility restrictions with the selected-workspace rules.
+    for tr in select polname from pg_policy where polrelid=rel and polname in
+      ('cs_business_guard','cs_business_read','cs_business_add','cs_business_edit','cs_business_remove') loop
+      execute format('drop policy %I on %s',tr.polname,rel);
+    end loop;
     -- Deny direct legacy callers after cutover. Existing privileged routes MUST be
     -- replaced before release. The staging service uses a trusted database connection.
     execute format('alter table %s enable row level security',rel);

@@ -1,6 +1,6 @@
 import {activeBusiness} from '../ownership/sellerScope.mjs'
 import { Capacitor } from '@capacitor/core';
-import { supabase, getSupabaseAccessToken } from '../supabaseClient';
+import { supabase, getSupabaseAccessToken, loadBusinessIdentity } from '../supabaseClient';
 
 const MAX_UPLOAD_ATTEMPTS = 4;
 const BASE_BACKOFF_MS = 400;
@@ -188,6 +188,8 @@ export async function uploadProductImageToR2(options: {
     );
   }
 
+  const binding=options.scope || await loadBusinessIdentity(uid);
+  if(!binding)throw Error('Reconnect to verify business access');
   const assetId = (options.assetId && String(options.assetId).trim()) || newUploadAssetId();
   const flightKey = `${uid}:${options.scope?.id || ""}:${options.scope?.generation || ""}:${options.productId}:${assetId}`;
   const existing = inFlightProductUploads.get(flightKey);
@@ -195,7 +197,7 @@ export async function uploadProductImageToR2(options: {
 
   const promise = (async () => {
     const blob = await dataUrlToUploadBlob(options.dataUrl);
-    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId, options.scope);
+    return uploadBlobWithPresignedUrl(base, options.productId, blob, assetId, binding);
   })();
 
   inFlightProductUploads.set(flightKey, promise);
