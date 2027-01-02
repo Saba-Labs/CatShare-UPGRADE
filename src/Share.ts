@@ -1,3 +1,4 @@
+import {identity as businessIdentity} from './ownership/identity.mjs'
 import {businessStage,deviceAccess,verifyShare} from './ownership/sellerScope.mjs'
 import { Share } from "@capacitor/share";
 import { hydrateProductSourceForRender } from "./utils/productSourceImage";
@@ -81,7 +82,7 @@ export async function handleShare({
     alert('Reconnect and reopen the business before sharing.')
     return
   }
-  const authUserId = getPersistedAuthUserId();
+  const authUserId = businessIdentity.namespace(getPersistedAuthUserId());
   const catalogue = resolveCatalogueRef(mode, catalogueLabel, authUserId);
   const fileUris: string[] = [];
 

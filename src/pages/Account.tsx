@@ -1,5 +1,5 @@
+import BusinessNumber from '../ownership/BusinessNumber';
 import BusinessWorkspace from '../ownership/BusinessWorkspace';
-import AccountTransfer from '../ownership/AccountTransfer';
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -327,6 +327,7 @@ export default function Account() {
                       {user.email}
                     </p>
                   ) : null}
+                  {user?.uid && <BusinessNumber key={user.uid} uid={user.uid}/>}
                   {isSessionFallback ? (
                     <p
                       className={`text-xs mt-1 ${isSessionExpired ? 'text-red-700 font-medium' : 'text-amber-700'}`}
@@ -377,7 +378,9 @@ export default function Account() {
           </SectionCard>
 
           {import.meta.env.OWNERSHIP_PREVIEW && import.meta.env.VITE_CS_BUSINESS_STAGE !== "1" &&
-            user?.uid && <AccountTransfer key={user.uid} uid={user.uid}/>}
+            user?.uid && <p id="transfer" className="rounded-xl border p-3 text-sm text-gray-600 dark:text-gray-300">
+              Ownership changes are paused. Your business and sign-in stay linked.
+            </p>}
 
           {/* Pro Plan Card */}
           <SectionCard>

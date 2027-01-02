@@ -1,3 +1,4 @@
+import {identity as businessIdentity} from '../ownership/identity.mjs'
 import {businessStage} from '../ownership/sellerScope.mjs'
 import { protectedSave } from './recovery';
 import { catalogue, deltaEnabled, saveChanges, sendChanges, snapshot } from './catalogueTransport';
@@ -48,6 +49,7 @@ export async function syncProducts(
   products: any[],
   syncOptions?: SyncProductsOptions
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(products)) {
       return { success: false, error: 'Invalid input: userId or products array missing' };
@@ -213,6 +215,7 @@ export async function syncDeletedProducts(
   deletedProducts: any[],
   syncOptions?: { skipImageUrlAssertion?: boolean }
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(deletedProducts)) {
       return { success: false, error: 'Invalid input: userId or deletedProducts array missing' };
@@ -349,6 +352,7 @@ export async function syncCategories(
   userId: string,
   categories: any[]
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !Array.isArray(categories)) {
       return { success: false, error: 'Invalid input: userId or categories array missing' };
@@ -409,6 +413,7 @@ export async function syncCataloguesDefinition(
   userId: string,
   cataloguesDefinition: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !cataloguesDefinition) {
       return { success: false, error: 'Invalid input: userId or cataloguesDefinition missing' };
@@ -458,6 +463,7 @@ export async function syncFieldsDefinition(
   userId: string,
   fieldsDefinition: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId || !fieldsDefinition) {
       return { success: false, error: 'Invalid input: userId or fieldsDefinition missing' };
@@ -528,6 +534,7 @@ export async function syncUserSettings(
   userId: string,
   settings: any
 ): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -610,6 +617,7 @@ export function fetchAllUserData(userId: string, startup = false): Promise<SyncR
 }
 
 async function readUserData(userId: string, signal?: AbortSignal): Promise<SyncResult> {
+  userId = businessIdentity.namespace(userId);
   try {
     if (!userId) {
       return { success: false, error: 'Invalid input: userId missing' };
@@ -932,6 +940,7 @@ export async function isSyncNeeded(
  * Queue a failed R2 image deletion for later retry.
  */
 export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<void> {
+  userId = businessIdentity.namespace(userId);
   if(businessStage()) return;
   try {
     const { error } = await getSupabaseClient()
@@ -953,6 +962,7 @@ export async function queueR2Cleanup(userId: string, imageUrl: string): Promise<
  * Retries deleting orphaned images and removes successful entries.
  */
 export async function processR2CleanupQueue(userId: string): Promise<void> {
+  userId = businessIdentity.namespace(userId);
   if(businessStage()) return;
   try {
     const client = getSupabaseClient();

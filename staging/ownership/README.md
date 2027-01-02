@@ -1,6 +1,10 @@
+> **Phase 1** uses supabase/migrations/20270102133000_business_identity.sql only. The private cs_identity registry assigns a permanent business ID and keeps the login UUID as its storage namespace. A new auth user gets a mapping in the signup transaction. The 24 private views resolve existing rows, including later writes from older clients. Unmatched rows remain visible to administrators with a null business_id. Existing tables, row policies, foreign keys and storage paths are unchanged. Anonymous callers cannot read the resolver. The ordinary client keeps the legacy offline namespace even when disconnected.
+>
+> The owner is locked during coexistence. Before future cutover, reuse these IDs, validate unassigned rows and replace all login-bound access checks, old app versions, deletion cascades and background jobs. Do not install the disposable scripts below in production.
+
 # Store ownership rehearsal
 
-The separate /ownership.html page is practice only. Normal preview builds use Settings → Account → Transfer ownership for a private review between two enrolled logins. The sample outcome never authorizes a live move.
+The separate /ownership.html page is practice only. The normal preview pauses the ZIP workflow and shows Business UID in Settings → Account. The sample outcome never authorizes a live move.
 
 Run node review.mjs to emit the independent review migration. Only a database administrator can enroll the verified pair. The review captures same-database snapshots and excludes push tokens, integration metadata, provider account IDs and purchase tokens. It does not copy media files. Each participant sees their own counts, the other email and shared review status for seven days. Expiry closes access. Administrators must remove expired checkpoints, copies and pilot rows after the recovery window. No review action alters business records or authorizes a handover.
 
@@ -74,6 +78,6 @@ For a native test upgrade, a trusted administrator can populate business_private
 
 Apply readiness.sql then checkpoint.sql after the separate review migration. A trusted administrator can call cs_review_private.checkpoint for an already reviewed pair to capture later edits without replacing the original. No checkpoint authorizes a transfer. Account checks compare against the latest saved copy. A browser recovery count covers that browser and origin only.
 
-On the ordinary preview, the sender can download a media ZIP and verify the saved copy against a fresh R2 listing and byte comparison. Both products/UID/ and UID/ are required inventory scopes. Account changes, incomplete pages, unsupported objects, files over 32 MiB and inventories over 180 MiB or 1500 files block the export. These checks are specific to the enrolled R2 public origin. The browser result is informational and never creates server clearance.
+The paused review component previously let the sender download a media ZIP and verify the saved copy against a fresh R2 listing and byte comparison. Both products/UID/ and UID/ are required inventory scopes. Account changes, incomplete pages, unsupported objects, files over 32 MiB and inventories over 180 MiB or 1500 files block the export. These checks are specific to the enrolled R2 public origin. The browser result is informational and never creates server clearance.
 
 The disposable seller RPC keeps provider references at the stable order namespace. Production service handlers still require business-aware authorization and live provider validation. Never enable the isolated SQL bundle on the shared database.

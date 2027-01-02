@@ -62,7 +62,18 @@ test('upload grant never falls back for missing, expired or foreign scopes',asyn
  assert.equal(await mediaOwner({},a,env),null)
  assert.equal(await mediaOwner(h,a,{}),null)
  assert.equal(await mediaOwner(h,a,env,async()=>({ok:false})),null)
- assert.deepEqual(await mediaOwner({},a,{}),{id:a,scoped:false})
+ assert.equal(await mediaOwner({},a,{}),null)
+ const normal={authorization:'Bearer owner'}
+ const live={...env,CS_BUSINESS_STAGE:'0'}
+ const resolve=namespace=>async(url,options)=>{
+   assert.equal(url.pathname,'/rest/v1/rpc/cs_my_business_v1')
+   assert.equal(options.headers.Authorization,normal.authorization)
+   assert.equal(options.body,'{}')
+   return {ok:true,json:async()=>({id:store,generation:1,namespace})}
+ }
+ assert.deepEqual(await mediaOwner(normal,a,live,resolve(a)),{id:a,scoped:false})
+ assert.equal(await mediaOwner(normal,a,live,resolve(b)),null)
+ assert.equal(await mediaOwner(normal,a,live,async()=>{throw Error()}),null)
  const result=await mediaOwner(h,b,env,async(url,init)=>{
    assert.equal(init.headers.Authorization,h.authorization)
    assert.deepEqual(JSON.parse(init.body),{bid:store,epoch:2})

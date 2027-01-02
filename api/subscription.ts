@@ -1,3 +1,4 @@
+import {loginBusiness} from '../lib/loginBusiness.mjs';
 // api/subscription.ts — Pro entitlement: paid subscription OR 14-day trial from account creation
 import { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
@@ -27,7 +28,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
   }
-  const userId = authResult.userId;
+  // A trial belongs to the login. The paid record follows the existing
+  // business namespace. Never downgrade a plan on a failed lookup.
+  const isolated=process.env.VERCEL_ENV==='preview' && process.env.CS_BUSINESS_STAGE==='1';
+  const binding=isolated ? {namespace:authResult.userId} :
+    await loginBusiness(req.headers.authorization,authResult.userId);
+  if(!binding)return res.status(503).json({error:'Unable to verify the current business'});
+  const userId=binding.namespace;
 
   try {
     const trialEndsAt = computeTrialEndsAtIso(authResult.user.created_at);
@@ -68,3 +75,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(500).json({ error: "Failed to load subscription" });
   }
 }
+

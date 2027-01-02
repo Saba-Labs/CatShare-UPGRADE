@@ -1,3 +1,4 @@
+import {identity as businessIdentity} from './ownership/identity.mjs'
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { getCatalogueData } from "./config/catalogueProductUtils";
 import { safeGetFromStorage } from "./utils/safeStorage";
@@ -25,7 +26,7 @@ import {
 function getUserFolderForRenderedImages(product) {
   // Always use the currently logged-in Supabase user to avoid cross-user mixing.
   try {
-    const authUserId = getPersistedAuthUserId() || "anonymous";
+    const authUserId = businessIdentity.namespace(getPersistedAuthUserId()) || "anonymous";
     return `user-${authUserId}`;
   } catch {
     return "user-anonymous";
@@ -41,7 +42,7 @@ export async function deleteRenderedImageForProduct(productId) {
 
   try {
     const catalogues = getAllCatalogues();
-    const authUserId = getPersistedAuthUserId() || "anonymous";
+    const authUserId = businessIdentity.namespace(getPersistedAuthUserId()) || "anonymous";
     const userFolder = `user-${authUserId}`;
     for (const cat of catalogues) {
       const folder = cat.folder || cat.label;
@@ -102,7 +103,7 @@ export async function renameRenderedImagesForCatalogue(oldFolder, newFolder, old
   try {
     console.log(`📁 Renaming rendered images from folder "${oldFolder}" (label: "${oldLabel}") to folder "${newFolder}" (label: "${newLabel}")`);
 
-    const authUserId = getPersistedAuthUserId() || "anonymous";
+    const authUserId = businessIdentity.namespace(getPersistedAuthUserId()) || "anonymous";
     const userFolder = `user-${authUserId}`;
 
     const renameInDir = async (baseDirOld, baseDirNew) => {
@@ -205,7 +206,7 @@ export async function deleteRenderedImagesFromFolder(folderName) {
 
     // 2) User folder: user-<uid>/<folderName>/
     try {
-      const authUserId = getPersistedAuthUserId() || "anonymous";
+      const authUserId = businessIdentity.namespace(getPersistedAuthUserId()) || "anonymous";
       const userFolder = `user-${authUserId}`;
       const productsDir = `${userFolder}/${folderName}`;
       const result2 = await Filesystem.readdir({
@@ -226,7 +227,7 @@ export async function deleteRenderedImagesFromFolder(folderName) {
 
     // 3) Old user layout: user-<uid>/<folderName>/products/
     try {
-      const authUserId = getPersistedAuthUserId() || "anonymous";
+      const authUserId = businessIdentity.namespace(getPersistedAuthUserId()) || "anonymous";
       const userFolder = `user-${authUserId}`;
       const oldDir = `${userFolder}/${folderName}/products`;
       const result3 = await Filesystem.readdir({

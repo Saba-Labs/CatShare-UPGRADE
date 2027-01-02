@@ -1,3 +1,4 @@
+import {loginBusiness} from '../lib/loginBusiness.mjs';
 import { VercelRequest, VercelResponse } from "@vercel/node";
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSupabaseUserFromRequest } from "../lib/supabaseAuthRequest.js";
@@ -27,7 +28,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (authResult.ok === false) {
     return res.status(401).json({ error: authResult.error });
   }
-  const userId = authResult.userId;
+  const binding=await loginBusiness(req.headers.authorization,authResult.userId);
+  if(!binding)return res.status(503).json({error:'Business unavailable. Retry before deleting.'});
+  const userId=binding.namespace;
 
   const { key } = req.body;
   if (!key) return res.status(400).json({ error: "key is required" });
